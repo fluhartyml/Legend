@@ -10,13 +10,13 @@ struct SysopMenu: View {
     var body: some View {
         MenuFrame(page: "Sysop Menu") {
             Section {
-                PlannedRow(title: "User List", icon: "person.3.fill", renegade: "*U")
-                PlannedRow(title: "New Crew Members", icon: "person.crop.circle.badge.plus", renegade: "*S")
-                PlannedRow(title: "Groups Editor", icon: "rectangle.3.group.fill", renegade: "*R")
-                PlannedRow(title: "Challenge Boards Editor", icon: "bubble.left.fill", renegade: "*B")
+                PlannedRow(title: "User Editor", icon: "person.3.fill", renegade: "*U")
+                PlannedRow(title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S")
+                PlannedRow(title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R")
+                PlannedRow(title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B")
                 PlannedRow(title: "System Name", icon: "character.cursor.ibeam", renegade: "*P")
-                PlannedRow(title: "Access Levels", icon: "list.number", renegade: "*P")
-                PlannedRow(title: "Coaches", icon: "person.2.badge.gearshape.fill")
+                PlannedRow(title: "Security Levels", icon: "list.number", renegade: "*P")
+                PlannedRow(title: "Co-Sysops", icon: "person.2.badge.gearshape.fill")
                 PlannedRow(title: "View Home As", icon: "eye.fill")
             }
         }

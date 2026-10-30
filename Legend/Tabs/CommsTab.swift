@@ -11,8 +11,8 @@ struct CommsTab: View {
     var body: some View {
         MenuFrame(page: "Comms") {
             Section {
-                PlannedRow(title: "Inbox", icon: "tray.full.fill", renegade: "MM")
-                PlannedRow(title: "Send Mail", icon: "square.and.pencil", renegade: "ME")
+                PlannedRow(title: "Read E-mail", icon: "tray.full.fill", renegade: "MM")
+                PlannedRow(title: "Send E-mail", icon: "square.and.pencil", renegade: "ME")
             }
         }
     }

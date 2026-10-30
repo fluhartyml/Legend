@@ -10,9 +10,9 @@ struct UsersMenu: View {
     var body: some View {
         MenuFrame(page: "Users Menu") {
             Section {
-                PlannedRow(title: "Crew Directory", icon: "person.text.rectangle.fill", renegade: "OU")
-                PlannedRow(title: "Who Logged Today", icon: "clock.fill", renegade: "OL")
-                PlannedRow(title: "Groups", icon: "person.3.sequence.fill", renegade: "OR")
+                PlannedRow(title: "User List", icon: "person.text.rectangle.fill", renegade: "OU")
+                PlannedRow(title: "Last Callers", icon: "clock.fill", renegade: "OL")
+                PlannedRow(title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR")
                 PlannedRow(title: "Events", icon: "pin.fill")
             }
         }

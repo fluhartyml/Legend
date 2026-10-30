@@ -10,7 +10,7 @@ struct FeedTab: View {
     var body: some View {
         MenuFrame(page: "Feed") {
             Section {
-                PlannedRow(title: "Lobby", icon: "bubble.left.and.bubble.right.fill", renegade: "MA")
+                PlannedRow(title: "Main Message Base", icon: "bubble.left.and.bubble.right.fill", renegade: "MA")
             }
         }
     }

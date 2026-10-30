@@ -11,8 +11,8 @@ struct LeaderboardTab: View {
     var body: some View {
         MenuFrame(page: "Leaderboard") {
             Section {
-                PlannedRow(title: "Points Leaderboard", icon: "star.circle.fill")
-                PlannedRow(title: "Challenge Leaderboards", icon: "rectangle.stack.fill")
+                PlannedRow(title: "High Scores", icon: "star.circle.fill")
+                PlannedRow(title: "Door Scores", icon: "rectangle.stack.fill")
             }
         }
     }

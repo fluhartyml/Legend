@@ -12,12 +12,12 @@ struct ProfileTab: View {
     var body: some View {
         MenuFrame(page: "Profile") {
             Section {
-                PlannedRow(title: "Your Profile and Score", icon: "person.crop.circle.fill", renegade: "OB")
+                PlannedRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
             }
             Section {
                 PlannedRow(title: "Settings", icon: "gearshape")
                 PlannedRow(title: "About", icon: "info.circle")
-                PlannedRow(title: "Sign Out", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
+                PlannedRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
             }
         }
     }
