@@ -13,7 +13,6 @@ struct DoorsMenu: View {
                 PlannedRow(title: "Your Challenges", icon: "flag.checkered", renegade: "DD")
                 PlannedRow(title: "New Challenge", icon: "plus.circle.fill")
                 PlannedRow(title: "My Week", icon: "calendar")
-                PlannedRow(title: "Leaderboards", icon: "chart.bar.fill")
             }
         }
     }

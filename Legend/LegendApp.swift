@@ -14,8 +14,8 @@ struct LegendApp: App {
     var body: some Scene {
         WindowGroup {
             // REM: the logon sequence (Shuttle, Application, Welcome) comes first in the tree but is designed
-            // next; until then the app opens straight on the Main Menu.
-            MainMenu()
+            // next; until then the app opens straight on the five tabs.
+            RootTabs()
         }
     }
 }

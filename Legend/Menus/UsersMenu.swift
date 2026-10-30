@@ -12,7 +12,6 @@ struct UsersMenu: View {
             Section {
                 PlannedRow(title: "Crew Directory", icon: "person.text.rectangle.fill", renegade: "OU")
                 PlannedRow(title: "Who Logged Today", icon: "clock.fill", renegade: "OL")
-                PlannedRow(title: "Your Profile and Score", icon: "person.crop.circle.fill", renegade: "OB")
                 PlannedRow(title: "Groups", icon: "person.3.sequence.fill", renegade: "OR")
                 PlannedRow(title: "Events", icon: "pin.fill")
             }
