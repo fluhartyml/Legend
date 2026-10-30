@@ -3,7 +3,7 @@
 //  Rep Crew
 //
 //  The crew's shared space in iCloud (CloudKit public database, container
-//  iCloud.com.sandbox.legendapp). Two record types:
+//  iCloud.com.sandbox.playground). Two record types:
 //
 //    CrewChallenge  name = crewID. Written by the leader: the challenge plus the IDs of the
 //                   crew members checked off for it. A checked member's phone finds it and
@@ -26,7 +26,7 @@ import UIKit
 final class CrewCloud {
     static let shared = CrewCloud()
 
-    private let container = CKContainer(identifier: "iCloud.com.sandbox.legendapp")
+    private let container = CKContainer(identifier: "iCloud.com.sandbox.playground")
     var db: CKDatabase { container.publicCloudDatabase }
 
     /// This person's iCloud user record name; nil until iCloud answers.

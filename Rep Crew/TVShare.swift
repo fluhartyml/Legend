@@ -29,7 +29,7 @@ struct TVWeekEntry: Codable, Equatable {
 }
 
 extension CrewCloud {
-    private var personalDB: CKDatabase { CKContainer(identifier: "iCloud.com.sandbox.legendapp").privateCloudDatabase }
+    private var personalDB: CKDatabase { CKContainer(identifier: "iCloud.com.sandbox.playground").privateCloudDatabase }
     private static let personalID = CKRecord.ID(recordName: "mine")
 
     /// Your week for the TV: every challenge not yet finished, with the weekdays it's on.
@@ -62,7 +62,7 @@ extension CrewCloud {
 
     /// Fetch-then-save so the week and View Home As never overwrite each other.
     private func savePersonal(_ change: (CKRecord) -> Void) async {
-        guard (try? await CKContainer(identifier: "iCloud.com.sandbox.legendapp").accountStatus()) == .available else { return }
+        guard (try? await CKContainer(identifier: "iCloud.com.sandbox.playground").accountStatus()) == .available else { return }
         let record = (try? await personalDB.record(for: Self.personalID)) ?? CKRecord(recordType: "PersonalBoard", recordID: Self.personalID)
         change(record)
         _ = try? await personalDB.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)

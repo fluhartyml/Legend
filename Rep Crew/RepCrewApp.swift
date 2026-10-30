@@ -31,7 +31,7 @@ struct RepCrewApp: App {
     /// on the phone alone — nothing is lost, it just isn't backed up until iCloud works.
     private let container: ModelContainer = {
         let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self, CrewMember.self, HealthMatch.self])
-        let synced = ModelConfiguration(schema: schema, cloudKitDatabase: .private("iCloud.com.sandbox.legendapp"))
+        let synced = ModelConfiguration(schema: schema, cloudKitDatabase: .private("iCloud.com.sandbox.playground"))
         #if DEBUG
         initializeCloudKitSchema(at: synced.url)
         #endif
@@ -63,7 +63,7 @@ private func initializeCloudKitSchema(at url: URL) {
                                                                          CrewMember.self, HealthMatch.self]) else { return }
     autoreleasepool {
         let description = NSPersistentStoreDescription(url: url)
-        description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.com.sandbox.legendapp")
+        description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.com.sandbox.playground")
         description.shouldAddStoreAsynchronously = false
         let container = NSPersistentCloudKitContainer(name: "RepCrew", managedObjectModel: model)
         container.persistentStoreDescriptions = [description]

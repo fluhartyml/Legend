@@ -74,7 +74,7 @@ struct TVAnnouncement: Identifiable, Equatable {
 final class TVCloud {
     static let shared = TVCloud()
 
-    private let container = CKContainer(identifier: "iCloud.com.sandbox.legendapp")
+    private let container = CKContainer(identifier: "iCloud.com.sandbox.playground")
     private var db: CKDatabase { container.publicCloudDatabase }
 
     /// Mirrors GodMode.ids on the phone.

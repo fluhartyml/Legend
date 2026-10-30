@@ -116,7 +116,7 @@ struct LogRepsIntent: AppIntent {
     private func postProgress(_ board: WidgetBoard) async {
         guard let day = board.dayNumber(), board.me.id != "me" else { return }
         let (me, _) = board.withTaps(WidgetBoardStore.taps())
-        let db = CKContainer(identifier: "iCloud.com.sandbox.legendapp").publicCloudDatabase
+        let db = CKContainer(identifier: "iCloud.com.sandbox.playground").publicCloudDatabase
         let id = CKRecord.ID(recordName: "\(crewID).\(board.me.id).\(day)")
         let record = (try? await db.record(for: id)) ?? CKRecord(recordType: "Progress", recordID: id)
         if record["memberID"] == nil {
@@ -182,7 +182,7 @@ struct BoardProvider: AppIntentTimelineProvider {
             byID[row.id] = board.othersDay == day ? row : .init(id: row.id, name: row.name, reps: 0, complete: false)
         }
         if fetch {
-            let db = CKContainer(identifier: "iCloud.com.sandbox.legendapp").publicCloudDatabase
+            let db = CKContainer(identifier: "iCloud.com.sandbox.playground").publicCloudDatabase
             let query = CKQuery(recordType: "Progress",
                                 predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", board.id, day))
             if let (results, _) = try? await db.records(matching: query, desiredKeys: ["memberID", "name", "reps", "complete"]) {
