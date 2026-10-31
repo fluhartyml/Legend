@@ -1,0 +1,50 @@
+//
+//  ShuttleLogon.swift
+//  Legend
+//
+//  The Shuttle Logon Menu (Renegade's ShuttleLogonMenu): the door before you're in. Sign in with Apple does both
+//  of Renegade's choices at once, O1 "sign in" for a known caller and O2 "new user" for everyone else.
+//  REM: his word, 2026-10-30: Sign in with Apple must ask for an email address, Share My Email or Hide My Email,
+//  "but an email address".
+
+import AuthenticationServices
+import SwiftUI
+
+struct ShuttleLogon: View {
+    @EnvironmentObject private var session: Session
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(System.name).font(AppFont.title)
+                Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
+            }
+            Text("Sign in to call the board. New callers fill out a short application next.")
+                .font(AppFont.body)
+            Spacer()
+            if let problem {
+                Text(problem).font(AppFont.body).foregroundStyle(.red)
+            }
+            SignInWithAppleButton(.signIn) { request in
+                request.requestedScopes = [.email]
+            } onCompletion: { result in
+                switch result {
+                case .success(let authorization):
+                    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
+                    problem = nil
+                    Task { await session.signedIn(credential) }
+                case .failure(let error):
+                    // REM: tapping Cancel on Apple's sheet isn't a problem worth a red line.
+                    if (error as? ASAuthorizationError)?.code != .canceled {
+                        problem = error.localizedDescription
+                    }
+                }
+            }
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            .frame(height: 56)
+        }
+        .padding(24)
+    }
+}

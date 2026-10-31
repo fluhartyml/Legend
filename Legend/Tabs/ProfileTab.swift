@@ -9,16 +9,35 @@
 import SwiftUI
 
 struct ProfileTab: View {
+    @EnvironmentObject private var session: Session
+    @State private var email: String?
+
     var body: some View {
         MenuFrame(page: "Profile") {
+            Section {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.me?.handle ?? "").font(AppFont.heading)
+                    Text(session.me?.realName ?? "").font(AppFont.body).foregroundStyle(.secondary)
+                    if let email {
+                        // REM: only you see this; it lives in your private iCloud database.
+                        Text(email).font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated caller" : "Waiting for the Sysop to validate you")
+                        .font(AppFont.body)
+                }
+                .padding(.vertical, 4)
+            }
             Section {
                 PlannedRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
             }
             Section {
                 PlannedRow(title: "Settings", icon: "gearshape")
                 PlannedRow(title: "About", icon: "info.circle")
-                PlannedRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
+                Button { session.logoff() } label: {
+                    MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
+                }
             }
         }
+        .task { email = await Board.myEmail() }
     }
 }

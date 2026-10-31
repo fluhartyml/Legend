@@ -2,7 +2,8 @@
 //  DoorsMenu.swift
 //  Legend
 //
-//  Renegade's D commands. In Legend the doors are the challenges.
+//  Renegade's D commands: the doors.
+//  REM: his word, 2026-10-30: "challenges are part of rep acountabilities vernacular not legend apps". Legend says doors.
 
 import SwiftUI
 

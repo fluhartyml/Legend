@@ -1,0 +1,75 @@
+//
+//  ValidationScreen.swift
+//  Legend
+//
+//  The Sysop's validation (Renegade's *S): new callers waiting, one tap to validate each.
+
+import SwiftUI
+
+struct ValidationScreen: View {
+    @EnvironmentObject private var session: Session
+    @State private var waiting: [Caller] = []
+    @State private var loading = true
+    @State private var working: String?
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: "Validation") {
+            if !session.isSysop {
+                Section { Text("Only the Sysop can validate callers.").font(AppFont.body) }
+            } else if loading {
+                Section { ProgressView() }
+            } else if waiting.isEmpty && problem == nil {
+                Section { Text("No new callers waiting.").font(AppFont.body) }
+            } else {
+                Section {
+                    ForEach(waiting) { caller in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(caller.handle).font(AppFont.bodyBold)
+                                Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if working == caller.id {
+                                ProgressView()
+                            } else {
+                                Button("Validate") { Task { await validate(caller) } }
+                                    .font(AppFont.bodyBold)
+                                    .buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                }
+            }
+            if let problem {
+                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        }
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard session.isSysop, let me = session.myKey else { loading = false; return }
+        problem = nil
+        do {
+            let callers = try await Board.allCallers().filter { $0.id != me }
+            let done = try await Board.validated(callers.map(\.id), sysop: me, myKey: me)
+            waiting = callers.filter { !done.contains($0.id) }
+        } catch {
+            problem = Board.explain(error)
+        }
+        loading = false
+    }
+
+    private func validate(_ caller: Caller) async {
+        working = caller.id
+        do {
+            try await Board.validate(caller.id)
+            waiting.removeAll { $0.id == caller.id }
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = nil
+    }
+}

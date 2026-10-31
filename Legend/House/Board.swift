@@ -1,0 +1,167 @@
+//
+//  Board.swift
+//  Legend
+//
+//  The board's storage: CloudKit, container iCloud.com.sandbox.playground. Written fresh, nothing from Rep Crew.
+//  REM: his word, 2026-10-30: "no from scratch first bring over only as the element comes up with explicit concent".
+//
+//  Public database (every caller can read):
+//    System      record "system"            the board itself. Whoever creates it is the Sysop (caller #1, the BBS way).
+//    Caller      record "caller-<key>"      one per caller: handle, real name. Only its owner can change it.
+//    Validation  record "validation-<key>"  made by the Sysop; it counts only when the Sysop created it.
+//  Private database (only you):
+//    Account     record "account"           your Sign in with Apple ID and email.
+//  <key> is the caller's iCloud user record name, so a caller's own records are fetched by name, never searched.
+//
+//  REM: CloudKit lets only a record's creator change it, so the Sysop can't flip a flag on someone else's Caller.
+//  Validation is the Sysop's own record instead, and "who made it" is the proof.
+
+import CloudKit
+import Foundation
+
+/// One caller, as everyone on the board sees them.
+struct Caller: Identifiable, Hashable {
+    let id: String
+    var handle: String
+    var realName: String
+    var applied: Date?
+}
+
+enum Board {
+    static let containerID = "iCloud.com.sandbox.playground"
+    private static let container = CKContainer(identifier: containerID)
+    private static var board: CKDatabase { container.publicCloudDatabase }
+    private static var mine: CKDatabase { container.privateCloudDatabase }
+
+    private static let systemID = CKRecord.ID(recordName: "system")
+    private static func callerID(_ key: String) -> CKRecord.ID { CKRecord.ID(recordName: "caller-\(key)") }
+    private static func validationID(_ key: String) -> CKRecord.ID { CKRecord.ID(recordName: "validation-\(key)") }
+
+    /// Your key on the board: your iCloud user record name in this container.
+    static func myKey() async throws -> String {
+        try await container.userRecordID().recordName
+    }
+
+    // MARK: Account (private)
+
+    /// Saves your Sign in with Apple ID and email. Apple sends the email only on the very first sign-in,
+    /// so a later sign-in (email nil) keeps the one already saved.
+    /// REM: his word, 2026-10-30: "i want it to ask log in with apple for an email address either share my or hide my
+    /// but an email address".
+    static func saveAccount(appleUserID: String, email: String?) async throws {
+        let id = CKRecord.ID(recordName: "account")
+        let record = (try? await mine.record(for: id)) ?? CKRecord(recordType: "Account", recordID: id)
+        record["appleUserID"] = appleUserID
+        if let email, !email.isEmpty { record["email"] = email }
+        _ = try await mine.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Your saved email, if Apple ever sent one.
+    static func myEmail() async -> String? {
+        let record = try? await mine.record(for: CKRecord.ID(recordName: "account"))
+        return record?["email"] as? String
+    }
+
+    // MARK: Callers (public)
+
+    static func caller(_ key: String) async throws -> Caller? {
+        do {
+            return caller(from: try await board.record(for: callerID(key)), key: key)
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    static func saveCaller(_ caller: Caller) async throws {
+        let record = CKRecord(recordType: "Caller", recordID: callerID(caller.id))
+        record["handle"] = caller.handle
+        record["realName"] = caller.realName
+        // REM: "kind" exists only so the Sysop can search for callers; CloudKit can't list a record type without a field to ask on.
+        record["kind"] = "caller"
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Every caller on the board, oldest application first.
+    static func allCallers() async throws -> [Caller] {
+        let query = CKQuery(recordType: "Caller", predicate: NSPredicate(format: "kind == %@", "caller"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result in
+            guard let record = try? result.get() else { return nil }
+            return caller(from: record, key: String(id.recordName.dropFirst("caller-".count)))
+        }
+        .sorted { ($0.applied ?? .distantPast) < ($1.applied ?? .distantPast) }
+    }
+
+    private static func caller(from record: CKRecord, key: String) -> Caller {
+        Caller(id: key,
+               handle: record["handle"] as? String ?? "",
+               realName: record["realName"] as? String ?? "",
+               applied: record.creationDate)
+    }
+
+    // MARK: Sysop and validation
+
+    /// Tries to create the board. The first caller to apply gets it and is the Sysop; everyone after finds it taken.
+    static func claimSysop() async throws -> Bool {
+        let record = CKRecord(recordType: "System", recordID: systemID)
+        record["name"] = System.name
+        let (saved, _) = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+        switch saved[systemID] {
+        case .success: return true
+        case .failure(let error as CKError) where error.code == .serverRecordChanged: return false
+        case .failure(let error): throw error
+        case nil: return false
+        }
+    }
+
+    /// The Sysop's key, or nil while the board has no Sysop yet.
+    static func sysopKey(myKey: String) async throws -> String? {
+        do {
+            let record = try await board.record(for: systemID)
+            return creator(of: record, myKey: myKey)
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    /// The Sysop validates a caller.
+    static func validate(_ key: String) async throws {
+        let record = CKRecord(recordType: "Validation", recordID: validationID(key))
+        record["caller"] = key
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Which of these callers the Sysop has validated.
+    static func validated(_ keys: [String], sysop: String, myKey: String) async throws -> Set<String> {
+        guard !keys.isEmpty else { return [] }
+        let found = try await board.records(for: keys.map(validationID))
+        var result = Set<String>()
+        for key in keys {
+            if case .success(let record)? = found[validationID(key)], creator(of: record, myKey: myKey) == sysop {
+                result.insert(key)
+            }
+        }
+        return result
+    }
+
+    /// CloudKit names your own records' creator "__defaultOwner__" instead of your key.
+    private static func creator(of record: CKRecord, myKey: String) -> String? {
+        guard let name = record.creatorUserRecordID?.recordName else { return nil }
+        return name == CKCurrentUserDefaultName ? myKey : name
+    }
+
+    // MARK: Errors
+
+    /// A plain sentence for whatever CloudKit said.
+    static func explain(_ error: Error) -> String {
+        guard let error = error as? CKError else { return error.localizedDescription }
+        switch error.code {
+        case .notAuthenticated:
+            return "Sign in to iCloud in the Settings app, then try again."
+        case .networkUnavailable, .networkFailure:
+            return "No connection to iCloud. Check Wi-Fi or cellular, then try again."
+        default:
+            return error.localizedDescription
+        }
+    }
+}

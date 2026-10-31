@@ -10,8 +10,15 @@
 import SwiftUI
 
 struct MainMenu: View {
+    @EnvironmentObject private var session: Session
+
     var body: some View {
         MenuFrame(page: "Home") {
+            if !session.isValidated {
+                Section {
+                    Text("Your application is with the Sysop. Pull down to check again.").font(AppFont.body)
+                }
+            }
             Section {
                 NavigationLink { MessageMenu() } label: { MenuRow(title: "Message Menu", icon: "envelope.fill", renegade: "M") }
                 NavigationLink { DoorsMenu() } label: { MenuRow(title: "Doors Menu", icon: "flag.checkered", renegade: "D") }
@@ -26,5 +33,6 @@ struct MainMenu: View {
                 Text("Build \(BuildStamp.number) · \(BuildStamp.commit)").font(AppFont.body)
             }
         }
+        .refreshable { try? await session.refreshAccess() }
     }
 }

@@ -11,7 +11,9 @@ struct SysopMenu: View {
         MenuFrame(page: "Sysop Menu") {
             Section {
                 PlannedRow(title: "User Editor", icon: "person.3.fill", renegade: "*U")
-                PlannedRow(title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S")
+                NavigationLink { ValidationScreen() } label: {
+                    MenuRow(title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S")
+                }
                 PlannedRow(title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R")
                 PlannedRow(title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B")
                 PlannedRow(title: "System Name", icon: "character.cursor.ibeam", renegade: "*P")

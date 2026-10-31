@@ -13,9 +13,9 @@ import SwiftUI
 struct LegendApp: App {
     var body: some Scene {
         WindowGroup {
-            // REM: the logon sequence (Shuttle, Application, Welcome) comes first in the tree but is designed
-            // next; until then the app opens straight on the five tabs.
-            RootTabs()
+            // REM: the logon sequence comes first (Shuttle, then the Application for new callers), then the five tabs.
+            // His word, 2026-10-30: "lets get legend working on its own". Welcome screens aren't built yet.
+            LogonGate()
         }
     }
 }
