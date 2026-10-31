@@ -65,6 +65,11 @@ struct ContactSysop: View {
                 }
             }
         }
+        // REM: on the Mac a sheet sizes to its content, and a List has none of its own, so the
+        // sheet came up empty with only Cancel (his screen, build 24, 2026-10-31). Give it room.
+        #if os(macOS)
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 620)
+        #endif
         .onAppear { if from.isEmpty { from = handle } }
     }
 
