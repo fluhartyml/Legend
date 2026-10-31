@@ -135,10 +135,10 @@ struct CallerEditor: View {
 
             if session.isSysop {
                 Section {
-                    TextField("Level 0–255", text: $levelText).font(AppFont.body).keyboardType(.numberPad)
+                    TextField("Level 0–255", text: $levelText).font(AppFont.body).phoneKeyboard(.numberPad)
                     TextField("Flags, like G or AA", text: $flagText)
                         .font(AppFont.body)
-                        .textInputAutocapitalization(.characters)
+                        .capitalizeOnPhone(.characters)
                         .autocorrectionDisabled()
                     TextField("Title", text: $title).font(AppFont.body)
                     Button { Task { await saveAccess() } } label: {

@@ -70,7 +70,7 @@ struct SurveyRunner<Header: View>: View {
         case .number:
             TextField("A number", text: typedBinding(question.id))
                 .font(SurveyFont.body)
-                .keyboardType(.decimalPad)
+                .phoneKeyboard(.decimalPad)
         }
     }
 

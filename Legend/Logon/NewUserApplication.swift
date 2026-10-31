@@ -54,7 +54,7 @@ struct NewUserApplication: View {
             Section {
                 TextField("Handle", text: $handle)
                     .font(AppFont.body)
-                    .textInputAutocapitalization(.words)
+                    .capitalizeOnPhone(.words)
                     .autocorrectionDisabled()
             } header: {
                 Text("Your name on the board").font(AppFont.body)

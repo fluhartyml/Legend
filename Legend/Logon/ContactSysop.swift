@@ -31,9 +31,9 @@ struct ContactSysop: View {
                         TextField("Your handle or name", text: $from).font(AppFont.body)
                         TextField("Email for a reply (optional)", text: $replyTo)
                             .font(AppFont.body)
-                            .keyboardType(.emailAddress)
+                            .phoneKeyboard(.emailAddress)
                             .textContentType(.emailAddress)
-                            .textInputAutocapitalization(.never)
+                            .capitalizeOnPhone(.never)
                             .autocorrectionDisabled()
                     }
                     Section {

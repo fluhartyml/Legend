@@ -74,7 +74,7 @@ struct SecurityLevels: View {
                 }
             }
         }
-        .toolbar { if session.isSysop { EditButton().font(AppFont.body) } }
+        .toolbar { if session.isSysop { EditButtonOnPhone().font(AppFont.body) } }
         .onAppear {
             if !loaded { table = session.table; loaded = true }
         }
@@ -113,7 +113,7 @@ private struct LevelField: View {
     var body: some View {
         TextField(title, text: $text)
             .font(AppFont.body)
-            .keyboardType(.numberPad)
+            .phoneKeyboard(.numberPad)
             .frame(maxWidth: 90)
             .onAppear { text = String(value) }
             .onChange(of: text) { _, new in
@@ -131,7 +131,7 @@ private struct FlagField: View {
     var body: some View {
         TextField(title, text: $text)
             .font(AppFont.body)
-            .textInputAutocapitalization(.characters)
+            .capitalizeOnPhone(.characters)
             .autocorrectionDisabled()
             .onAppear { text = flags.joined(separator: " ") }
             .onChange(of: text) { _, new in flags = SurveyFlag.parse(new) }

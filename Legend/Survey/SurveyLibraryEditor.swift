@@ -55,7 +55,7 @@ struct SurveyList: View {
             }
         }
         .navigationTitle(status.label)
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitleOnPhone()
     }
 
     private func copy(_ saved: SavedSurvey) {
@@ -148,8 +148,8 @@ struct SavedSurveyEditor: View {
             SurveyEditor(survey: $saved.survey)
         }
         .navigationTitle(saved.title.isEmpty ? "Survey" : saved.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { EditButton().font(SurveyFont.body) }
+        .inlineTitleOnPhone()
+        .toolbar { EditButtonOnPhone().font(SurveyFont.body) }
     }
 }
 

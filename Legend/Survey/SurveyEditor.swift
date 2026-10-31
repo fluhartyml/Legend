@@ -99,7 +99,7 @@ struct QuestionEditor: View {
             }
         }
         .navigationTitle("Question")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitleOnPhone()
     }
 
     /// Every place this question could lead: the next question, any other question, or the end.
@@ -126,7 +126,7 @@ private struct ChoiceEditor: View {
             TextField("Answer", text: $choice.label).font(SurveyFont.body)
             TextField("Flags it sets, like G or AA", text: $flagText)
                 .font(SurveyFont.body)
-                .textInputAutocapitalization(.characters)
+                .capitalizeOnPhone(.characters)
                 .autocorrectionDisabled()
                 .onChange(of: flagText) { _, text in choice.flags = SurveyFlag.parse(text) }
             if branches {
@@ -154,6 +154,6 @@ private struct StepPicker: View {
             }
         }
         .font(SurveyFont.body)
-        .pickerStyle(.navigationLink)
+        .navigationLinkPickerOnPhone()
     }
 }

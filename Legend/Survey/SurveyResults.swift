@@ -50,7 +50,7 @@ struct SurveyResults: View {
             }
         }
         .navigationTitle("Results")
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitleOnPhone()
         .task {
             guard responses == nil else { return }
             do {
@@ -150,11 +150,8 @@ struct SurveyResults: View {
 
 /// The one chart color: blue, stepped for light and dark (the dataviz reference palette's slot 1).
 enum SurveyChartColor {
-    static let mark = Color(UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0x39 / 255, green: 0x87 / 255, blue: 0xE5 / 255, alpha: 1)
-            : UIColor(red: 0x2A / 255, green: 0x78 / 255, blue: 0xD6 / 255, alpha: 1)
-    })
+    static let mark = Color.lightDark(light: (0x2A / 255, 0x78 / 255, 0xD6 / 255),
+                                      dark: (0x39 / 255, 0x87 / 255, 0xE5 / 255))
 }
 
 /// Horizontal bars, one per answer, largest first, each labeled with its count.

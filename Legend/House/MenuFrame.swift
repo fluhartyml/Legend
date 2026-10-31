@@ -27,7 +27,7 @@ struct MenuFrame<Rows: View>: View {
             }
             rows
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .inlineTitleOnPhone()
     }
 }
 
