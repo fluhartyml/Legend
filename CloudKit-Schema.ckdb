@@ -1,0 +1,326 @@
+DEFINE SCHEMA
+
+    RECORD TYPE Account (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        appleUserID     STRING,
+        email           STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Approval (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        approvedAt      TIMESTAMP QUERYABLE SORTABLE,
+        memberID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_Challenge (
+        CD_createdAt           TIMESTAMP QUERYABLE SORTABLE,
+        CD_crewID              STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_crewID_ckAsset      ASSET,
+        CD_days                INT64 QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_isPublic            INT64 QUERYABLE SORTABLE,
+        CD_leaderID            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_leaderID_ckAsset    ASSET,
+        CD_moveReceipt         BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset ASSET,
+        CD_restoredDay         INT64 QUERYABLE SORTABLE,
+        CD_restoredFromCrew    INT64 QUERYABLE SORTABLE,
+        CD_restoredRepsToday   INT64 QUERYABLE SORTABLE,
+        CD_startDate           TIMESTAMP QUERYABLE SORTABLE,
+        CD_title               STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_title_ckAsset       ASSET,
+        CD_weekdays            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_weekdays_ckAsset    ASSET,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_CrewMember (
+        CD_addedAt             TIMESTAMP QUERYABLE SORTABLE,
+        CD_cloudID             STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_cloudID_ckAsset     ASSET,
+        CD_crewNumber          INT64 QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_moveReceipt         BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset ASSET,
+        CD_name                STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_name_ckAsset        ASSET,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_ExerciseGoal (
+        CD_challenge           STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_dailyTarget         INT64 QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_moveReceipt         BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset ASSET,
+        CD_name                STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_name_ckAsset        ASSET,
+        CD_order               INT64 QUERYABLE SORTABLE,
+        CD_unitName            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_unitName_ckAsset    ASSET,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_HealthMatch (
+        CD_countRaw            STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_countRaw_ckAsset    ASSET,
+        CD_createdAt           TIMESTAMP QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_goal                STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_moveReceipt         BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset ASSET,
+        CD_sourceName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_sourceName_ckAsset  ASSET,
+        CD_workoutKey          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_workoutKey_ckAsset  ASSET,
+        CD_workoutName         STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_workoutName_ckAsset ASSET,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CD_RepEntry (
+        CD_count               INT64 QUERYABLE SORTABLE,
+        CD_entityName          STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_goal                STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_loggedAt            TIMESTAMP QUERYABLE SORTABLE,
+        CD_moveReceipt         BYTES QUERYABLE SORTABLE,
+        CD_moveReceipt_ckAsset ASSET,
+        CD_startedAt           TIMESTAMP QUERYABLE SORTABLE,
+        "___createTime"        TIMESTAMP,
+        "___createdBy"         REFERENCE,
+        "___etag"              STRING,
+        "___modTime"           TIMESTAMP,
+        "___modifiedBy"        REFERENCE,
+        "___recordID"          REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Caller (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        handle          STRING,
+        kind            STRING QUERYABLE,
+        realName        STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CrewMessage (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        crewID          STRING QUERYABLE SEARCHABLE SORTABLE,
+        kind            STRING QUERYABLE SEARCHABLE SORTABLE,
+        senderID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        senderName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        sentAt          TIMESTAMP QUERYABLE SORTABLE,
+        text            STRING QUERYABLE SEARCHABLE SORTABLE,
+        title           STRING QUERYABLE SEARCHABLE SORTABLE,
+        toID            STRING QUERYABLE SEARCHABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE CrewPhoto (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        crewID          STRING QUERYABLE SEARCHABLE SORTABLE,
+        image           ASSET,
+        senderID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        senderName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        takenAt         TIMESTAMP QUERYABLE SORTABLE,
+        thumb           ASSET,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE LibraryHidden (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        crewID          STRING QUERYABLE SEARCHABLE SORTABLE,
+        hiddenAt        TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE PersonalBoard (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        week            STRING QUERYABLE SEARCHABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Profile (
+        "___createTime"   TIMESTAMP,
+        "___createdBy"    REFERENCE,
+        "___etag"         STRING,
+        "___modTime"      TIMESTAMP,
+        "___modifiedBy"   REFERENCE,
+        "___recordID"     REFERENCE,
+        contactPreference STRING QUERYABLE SEARCHABLE SORTABLE,
+        email             STRING QUERYABLE SEARCHABLE SORTABLE,
+        facetime          STRING QUERYABLE SEARCHABLE SORTABLE,
+        name              STRING QUERYABLE SEARCHABLE SORTABLE,
+        phone             STRING QUERYABLE SEARCHABLE SORTABLE,
+        photo             ASSET,
+        photoID           STRING QUERYABLE SEARCHABLE SORTABLE,
+        updatedAt         TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE StartOver (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        memberID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        requestedAt     TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE StartOverDone (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        memberID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        requestedAt     TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE System (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        name            STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Users (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        roles           LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Validation (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        caller          STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Welcomed (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        memberID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        welcomedAt      TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
