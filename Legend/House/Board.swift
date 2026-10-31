@@ -194,6 +194,139 @@ enum Board {
         return name == CKCurrentUserDefaultName ? myKey : name
     }
 
+    // MARK: Officers and security levels (on the System record, Sysop only)
+
+    /// The Sysop, the Co-Sysops and the security level table; nil while the board has no Sysop.
+    static func systemInfo(myKey: String) async throws -> SystemInfo? {
+        do {
+            let record = try await board.record(for: systemID)
+            guard let sysop = creator(of: record, myKey: myKey) else { return nil }
+            var info = SystemInfo(sysop: sysop)
+            info.coSysops = record["coSysops"] as? [String] ?? []
+            if let json = record["accessTable"] as? String,
+               let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
+                info.table = table
+            }
+            return info
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    /// The Sysop saves the Co-Sysops and the table. Only the Sysop made the System record, so only the Sysop can change it.
+    static func saveSystemInfo(_ info: SystemInfo) async throws {
+        let record = try await board.record(for: systemID)
+        record["coSysops"] = info.coSysops
+        record["accessTable"] = String(decoding: try JSONEncoder().encode(info.table), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    private static func accessID(_ key: String) -> CKRecord.ID { CKRecord.ID(recordName: "access-\(key)") }
+
+    /// What the Sysop has set for these callers. A record anyone else made is ignored.
+    static func access(_ keys: [String], sysop: String, myKey: String) async throws -> [String: CallerAccess] {
+        guard !keys.isEmpty else { return [:] }
+        let found = try await board.records(for: keys.map(accessID))
+        var result: [String: CallerAccess] = [:]
+        for key in keys {
+            guard case .success(let record)? = found[accessID(key)], creator(of: record, myKey: myKey) == sysop else { continue }
+            result[key] = CallerAccess(level: (record["level"] as? Int) ?? 0,
+                                       flags: record["flags"] as? [String] ?? [],
+                                       title: record["title"] as? String ?? "",
+                                       pardoned: record["pardoned"] as? Date)
+        }
+        return result
+    }
+
+    static func saveAccess(_ access: CallerAccess, for key: String) async throws {
+        let record = CKRecord(recordType: "Access", recordID: accessID(key))
+        record["level"] = access.level
+        record["flags"] = access.flags.isEmpty ? nil : access.flags
+        record["title"] = access.title
+        record["pardoned"] = access.pardoned
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    // MARK: Bans
+
+    private static func banID(_ caller: String, by officer: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "ban-\(caller)-\(officer)")
+    }
+
+    /// The bans on these callers that still count: made by the Sysop or a Co-Sysop (checked by who wrote them),
+    /// and not lifted by a later pardon from the Sysop.
+    static func bans(on keys: [String], info: SystemInfo, access: [String: CallerAccess], myKey: String) async throws -> [String: [Ban]] {
+        let officers = [info.sysop] + info.coSysops
+        let ids = keys.flatMap { key in officers.map { banID(key, by: $0) } }
+        guard !ids.isEmpty else { return [:] }
+        let found = try await board.records(for: ids)
+        var result: [String: [Ban]] = [:]
+        for key in keys {
+            for officer in officers {
+                guard case .success(let record)? = found[banID(key, by: officer)],
+                      creator(of: record, myKey: myKey) == officer else { continue }
+                if let pardoned = access[key]?.pardoned, let made = record.creationDate, made <= pardoned { continue }
+                result[key, default: []].append(Ban(caller: key, by: officer,
+                                                    reason: record["reason"] as? String ?? "",
+                                                    made: record.creationDate))
+            }
+        }
+        return result
+    }
+
+    /// I ban a caller. One ban per officer per caller; banning again replaces the reason.
+    static func ban(_ caller: String, reason: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "Ban", recordID: banID(caller, by: myKey))
+        record["caller"] = caller
+        record["reason"] = reason
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// I lift my own ban. (Only its maker can delete it; the Sysop lifts anyone's with a pardon.)
+    static func liftBan(_ caller: String, myKey: String) async throws {
+        do {
+            _ = try await board.modifyRecords(saving: [], deleting: [banID(caller, by: myKey)])
+        } catch let error as CKError where error.code == .unknownItem {
+            return
+        }
+    }
+
+    // MARK: Sysop mail (the Contact the Sysop form)
+
+    struct SysopMail: Identifiable, Equatable {
+        let id: String
+        let from: String
+        let replyTo: String
+        let text: String
+        let sent: Date?
+    }
+
+    /// Anyone, even a banned caller or someone not on the board, can write to the Sysop.
+    /// REM: his word, 2026-10-30: "shuttle login needs a send an email to the sysop or a contact sysop form incase the
+    /// user has been banned by a co sysop". It goes to the Sysop alone, so a Co-Sysop can't stand in its way.
+    static func sendSysopMail(from: String, replyTo: String, text: String) async throws {
+        let record = CKRecord(recordType: "SysopMail", recordID: CKRecord.ID(recordName: "mail-\(UUID().uuidString)"))
+        record["kind"] = "sysopmail"
+        record["fromHandle"] = from
+        record["replyTo"] = replyTo
+        record["text"] = text
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func sysopMail() async throws -> [SysopMail] {
+        let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind == %@", "sysopmail"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result in
+            guard let record = try? result.get() else { return nil }
+            return SysopMail(id: id.recordName,
+                             from: record["fromHandle"] as? String ?? "",
+                             replyTo: record["replyTo"] as? String ?? "",
+                             text: record["text"] as? String ?? "",
+                             sent: record.creationDate)
+        }
+        .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
+    }
+
     // MARK: Errors
 
     /// A plain sentence for whatever CloudKit said.

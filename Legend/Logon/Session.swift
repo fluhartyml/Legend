@@ -15,6 +15,8 @@ final class Session: ObservableObject {
         case shuttle
         case application
         case onBoard
+        /// Banned by the Sysop or a Co-Sysop: the reasons, and the Contact the Sysop form.
+        case banned([Ban])
         case trouble(String)
     }
 
@@ -23,6 +25,30 @@ final class Session: ObservableObject {
     @Published private(set) var myKey: String?
     @Published private(set) var isSysop = false
     @Published private(set) var isValidated = false
+    @Published private(set) var isCoSysop = false
+    /// The board's officers and security level table; nil until there's a Sysop.
+    @Published private(set) var system: SystemInfo?
+    /// Your level: the higher of what you earned and what the Sysop set.
+    @Published private(set) var level = 0
+    /// Your flags: the survey's and the Sysop's together.
+    @Published private(set) var flags: [String] = []
+    @Published private(set) var title = ""
+
+    var table: AccessTable { system?.table ?? .starter }
+
+    /// May you use this command? The Sysop always may; anyone else needs the level and the flags it asks for.
+    func can(_ command: Command) -> Bool {
+        if isSysop { return true }
+        let rule = table.access(command)
+        let mine = Set(flags)
+        return level >= rule.minLevel && Set(rule.requires).isSubset(of: mine) && mine.isDisjoint(with: rule.blockedBy)
+    }
+
+    /// The Sysop changed the officers or the table: everyone's view of it updates now.
+    func systemChanged(_ info: SystemInfo) {
+        system = info
+        isCoSysop = info.coSysops.contains(myKey ?? "")
+    }
 
     /// Your Sign in with Apple ID, kept on this phone so the next launch skips the Shuttle.
     private var appleUserID: String? {
@@ -63,6 +89,13 @@ final class Session: ObservableObject {
             if let caller = try await Board.caller(key) {
                 me = caller
                 try await refreshAccess()
+                if let key = myKey, let system, !system.isOfficer(key) {
+                    let access = try await Board.access([key], sysop: system.sysop, myKey: key)
+                    if let bans = try await Board.bans(on: [key], info: system, access: access, myKey: key)[key], !bans.isEmpty {
+                        stage = .banned(bans)
+                        return
+                    }
+                }
                 stage = .onBoard
             } else {
                 stage = .application
@@ -90,18 +123,29 @@ final class Session: ObservableObject {
         stage = .onBoard
     }
 
-    /// Who's the Sysop, and has the Sysop validated you?
+    /// Who's the Sysop, has the Sysop validated you, and what's your level and flags?
     func refreshAccess() async throws {
         guard let key = myKey else { return }
-        let sysop = try await Board.sysopKey(myKey: key)
-        isSysop = sysop == key
+        system = try await Board.systemInfo(myKey: key)
+        guard let system else {
+            isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []
+            return
+        }
+        isSysop = system.sysop == key
+        isCoSysop = system.coSysops.contains(key)
         if isSysop {
             isValidated = true
-        } else if let sysop {
-            isValidated = try await Board.validated([key], sysop: sysop, myKey: key).contains(key)
         } else {
-            isValidated = false
+            isValidated = try await Board.validated([key], sysop: system.sysop, myKey: key).contains(key)
         }
+        let set = try await Board.access([key], sysop: system.sysop, myKey: key)[key] ?? CallerAccess()
+        var earned = me == nil ? 0 : Earned.applied
+        if isValidated { earned = Earned.validated }
+        if isCoSysop { earned = Earned.coSysop }
+        if isSysop { earned = Earned.sysop }
+        level = max(earned, set.level)
+        flags = SurveyFlag.sorted(Set((me?.flags ?? []) + set.flags))
+        title = set.title
     }
 
     /// Logoff. Your caller record stays on the board; this phone forgets the sign-in.
@@ -110,6 +154,11 @@ final class Session: ObservableObject {
         me = nil
         isSysop = false
         isValidated = false
+        isCoSysop = false
+        system = nil
+        level = 0
+        flags = []
+        title = ""
         stage = .shuttle
     }
 

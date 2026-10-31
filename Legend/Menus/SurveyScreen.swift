@@ -24,8 +24,12 @@ final class SurveyStore: ObservableObject {
 
     var allSaved: Bool { library == saved }
 
-    func load(sysop: String, myKey: String) async {
+    /// Only the Sysop's saves stick: CloudKit lets only the record's maker, the Sysop, change it.
+    private var canSave = false
+
+    func load(sysop: String, myKey: String, canSave: Bool) async {
         guard !loaded else { return }
+        self.canSave = canSave
         do {
             library = try await Board.surveyLibrary(sysop: sysop, myKey: myKey)
             saved = library
@@ -36,6 +40,7 @@ final class SurveyStore: ObservableObject {
     }
 
     private func scheduleSave() {
+        guard canSave else { return }
         pending?.cancel()
         pending = Task {
             try? await Task.sleep(for: .seconds(1))
@@ -93,8 +98,8 @@ struct SurveyScreen: View {
 
     var body: some View {
         MenuFrame(page: "Survey Menu") {
-            if !session.isSysop {
-                Section { Text("Only the Sysop can write surveys.").font(AppFont.body) }
+            if !session.can(.surveyMenu) {
+                Section { Text("Your security level doesn't open the Survey Menu.").font(AppFont.body) }
             } else if !store.loaded {
                 Section { ProgressView() }
             } else {
@@ -116,7 +121,8 @@ struct SurveyScreen: View {
                 }
                 Section {
                     HStack {
-                        Text(store.saving ? "Saving…" : store.allSaved ? "All changes saved" : "Saving soon…")
+                        Text(!session.isSysop ? "Changes here aren't saved; only the Sysop's are."
+                             : store.saving ? "Saving…" : store.allSaved ? "All changes saved" : "Saving soon…")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         Spacer()
                         if store.saving { ProgressView() }
@@ -138,8 +144,8 @@ struct SurveyScreen: View {
             }
         }
         .task {
-            guard session.isSysop, let me = session.myKey else { return }
-            await store.load(sysop: me, myKey: me)
+            guard session.can(.surveyMenu), let me = session.myKey, let sysop = session.system?.sysop else { return }
+            await store.load(sysop: sysop, myKey: me, canSave: session.isSysop)
         }
     }
 

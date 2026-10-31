@@ -1,0 +1,127 @@
+//
+//  Access.swift
+//  Legend
+//
+//  Security levels 0–255 in bands the Sysop names, plus letter flags: Renegade's ACS, brought over from Rep Crew's
+//  Access.swift with his word, 2026-10-30: "can you use the acs levels we had in the rep crew app?" Rep Crew's own
+//  words are translated to BBS ones (Coach → Co-Sysop, Head Coach → Sysop); the numbers are Rep Crew's.
+//  REM: Rep Crew, his words 2026-10-24: "a table with 0 to 255 access levels and letter flags" · "ranges set per line
+//  like 0-5 new user but no application submitted 6-10 new user application not verified 11-15 verified new user and
+//  so on all configurable".
+//  REM: THE LOWER LEVELS ARE EARNED, not granted (Rep Crew, his words 2026-10-24: "i want the lower access levels to be
+//  automatic"). In Legend so far: 0 signed in · 6 application in · 11 validated · 250 Co-Sysop · 255 Sysop.
+//  A caller's level is the HIGHER of what they earned and what the Sysop set, so setting a title never holds anyone back.
+//  ⚠️ The phone checks levels before showing a command. CloudKit's public database can't enforce them on its own, so,
+//  as in Rep Crew, this keeps honest people on the right side.
+
+import Foundation
+
+struct AccessBand: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var low: Int
+    var high: Int
+    var name: String
+
+    var range: ClosedRange<Int> { min(low, high)...max(low, high) }
+}
+
+/// A menu command's ACS: the lowest level allowed in, flags it needs (all of them), flags that keep you out (any).
+/// REM: Rep Crew, his words 2026-10-24: "you had to have a key flagged to use a menu command or if you had another key
+/// flagged you were denied access". Legend, his words 2026-10-30: "the survey menu needs either an acs or flag
+/// privelage to access".
+struct CommandAccess: Codable, Equatable {
+    var minLevel: Int
+    var requires: [String] = []
+    var blockedBy: [String] = []
+}
+
+/// The menu commands that carry an ACS, with where each starts.
+/// REM: only commands someone besides the Sysop can really use are here. Validation, Security Levels and Sysop Mail stay
+/// the Sysop's alone: CloudKit counts only the Sysop's validations and table, and Sysop Mail is private to the Sysop
+/// (his rule: the contact form reaches the Sysop so a Co-Sysop can't stand in its way). Offering them to a lower
+/// level would be a permission that does nothing.
+/// REM: his words, 2026-10-30: "in renegade every menu had an acs level or flag to designate privelages to be able to use
+/// like unverified users could log in but they didnt have high enough acs to acccess files doors or message boards".
+/// So every menu carries one; Messages, Doors and Files start at validated (11), the Users menu at application in (6).
+enum Command: String, CaseIterable, Identifiable {
+    case messageMenu, doorsMenu, filesMenu, usersMenu, sysopMenu, userEditor, surveyMenu
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .messageMenu: return "Message Menu"
+        case .doorsMenu: return "Doors Menu"
+        case .filesMenu: return "Files Menu"
+        case .usersMenu: return "Users Menu"
+        case .sysopMenu: return "Sysop Menu"
+        case .userEditor: return "User Editor"
+        case .surveyMenu: return "Survey Menu"
+        }
+    }
+
+    /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
+    var starter: CommandAccess {
+        switch self {
+        case .messageMenu, .doorsMenu, .filesMenu: return CommandAccess(minLevel: Earned.validated)
+        case .usersMenu: return CommandAccess(minLevel: Earned.applied)
+        case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
+        case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
+        }
+    }
+}
+
+struct AccessTable: Codable, Equatable {
+    var bands: [AccessBand]
+    /// Per command (Command raw value). Missing = the command's starter. Optional so older saved tables still read.
+    var commands: [String: CommandAccess]? = nil
+
+    func access(_ command: Command) -> CommandAccess { commands?[command.rawValue] ?? command.starter }
+
+    static let starter = AccessTable(bands: [
+        AccessBand(low: 0, high: 5, name: "New user, no application"),
+        AccessBand(low: 6, high: 10, name: "New user, not validated"),
+        AccessBand(low: 11, high: 15, name: "Validated new user"),
+        AccessBand(low: 16, high: 49, name: "Member"),
+        AccessBand(low: 50, high: 54, name: "Message base member"),
+        AccessBand(low: 55, high: 249, name: "Moderator"),
+        AccessBand(low: 250, high: 254, name: "Co-Sysop"),
+        AccessBand(low: 255, high: 255, name: "Sysop"),
+    ])
+
+    func band(for level: Int) -> AccessBand? { bands.first { $0.range.contains(level) } }
+    func name(for level: Int) -> String { band(for: level)?.name ?? "Level \(level)" }
+}
+
+/// What the Sysop has set for one caller. Counts only when the Sysop wrote it.
+struct CallerAccess: Equatable {
+    var level = 0
+    var flags: [String] = []
+    var title = ""
+    /// Every ban made before this moment is lifted (the Sysop's pardon).
+    var pardoned: Date?
+}
+
+/// A ban on a caller, made by the Sysop or a Co-Sysop. Counts only while its maker is still one of them.
+struct Ban: Identifiable, Equatable {
+    var id: String { caller + "-" + by }
+    let caller: String
+    let by: String
+    let reason: String
+    let made: Date?
+}
+
+/// The board's officers and table, kept on the System record that only the Sysop can write.
+struct SystemInfo: Equatable {
+    var sysop: String
+    var coSysops: [String] = []
+    var table: AccessTable = .starter
+
+    func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
+}
+
+enum Earned {
+    static let applied = 6
+    static let validated = 11
+    static let coSysop = 250
+    static let sysop = 255
+}

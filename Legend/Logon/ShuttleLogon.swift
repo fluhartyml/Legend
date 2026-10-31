@@ -14,6 +14,7 @@ struct ShuttleLogon: View {
     @EnvironmentObject private var session: Session
     @Environment(\.colorScheme) private var colorScheme
     @State private var problem: String?
+    @State private var contacting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -44,7 +45,13 @@ struct ShuttleLogon: View {
             }
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
             .frame(height: 56)
+            // REM: his word, 2026-10-30: the Shuttle needs a way to reach the Sysop, for someone banned or locked out.
+            Button { contacting = true } label: {
+                Label("Contact the Sysop", systemImage: "envelope.fill").font(AppFont.bodyBold)
+            }
+            .frame(maxWidth: .infinity)
         }
         .padding(24)
+        .sheet(isPresented: $contacting) { ContactSysop() }
     }
 }

@@ -20,15 +20,25 @@ struct MainMenu: View {
                 }
             }
             Section {
-                NavigationLink { MessageMenu() } label: { MenuRow(title: "Message Menu", icon: "envelope.fill", renegade: "M") }
-                NavigationLink { DoorsMenu() } label: { MenuRow(title: "Doors Menu", icon: "flag.checkered", renegade: "D") }
-                NavigationLink { FilesMenu() } label: { MenuRow(title: "Files Menu", icon: "books.vertical.fill", renegade: "F") }
-                NavigationLink { UsersMenu() } label: { MenuRow(title: "Users Menu", icon: "person.3.fill", renegade: "O") }
+                if session.can(.messageMenu) {
+                    NavigationLink { MessageMenu() } label: { MenuRow(title: "Message Menu", icon: "envelope.fill", renegade: "M") }
+                }
+                if session.can(.doorsMenu) {
+                    NavigationLink { DoorsMenu() } label: { MenuRow(title: "Doors Menu", icon: "flag.checkered", renegade: "D") }
+                }
+                if session.can(.filesMenu) {
+                    NavigationLink { FilesMenu() } label: { MenuRow(title: "Files Menu", icon: "books.vertical.fill", renegade: "F") }
+                }
+                if session.can(.usersMenu) {
+                    NavigationLink { UsersMenu() } label: { MenuRow(title: "Users Menu", icon: "person.3.fill", renegade: "O") }
+                }
             }
             Section {
-                // REM: the sysop's menu is its own branch (Renegade's * commands). Who may open it comes with
-                // access levels; for now everyone on this R&D build can.
-                NavigationLink { SysopMenu() } label: { MenuRow(title: "Sysop Menu", icon: "key.fill", renegade: "*") }
+                // REM: the sysop's menu is its own branch (Renegade's * commands), behind its ACS (Security Levels):
+                // Co-Sysops and the Sysop to start.
+                if session.can(.sysopMenu) {
+                    NavigationLink { SysopMenu() } label: { MenuRow(title: "Sysop Menu", icon: "key.fill", renegade: "*") }
+                }
             } footer: {
                 Text("Build \(BuildStamp.number) · \(BuildStamp.commit)").font(AppFont.body)
             }

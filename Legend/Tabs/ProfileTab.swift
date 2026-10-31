@@ -25,6 +25,8 @@ struct ProfileTab: View {
                     if let flags = session.me?.flags, !flags.isEmpty {
                         Text("Flags \(flags.joined(separator: " "))").font(AppFont.body).monospaced()
                     }
+                    Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
+                        .font(AppFont.body)
                     Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated caller" : "Waiting for the Sysop to validate you")
                         .font(AppFont.body)
                 }

@@ -23,6 +23,8 @@ struct LogonGate: View {
                 NewUserApplication()
             case .onBoard:
                 RootTabs()
+            case .banned(let bans):
+                NavigationStack { BannedScreen(bans: bans) }
             case .trouble(let message):
                 VStack(spacing: 20) {
                     Text(message).font(AppFont.body).multilineTextAlignment(.center)

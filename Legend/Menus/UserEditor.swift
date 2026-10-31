@@ -1,0 +1,292 @@
+//
+//  UserEditor.swift
+//  Legend
+//
+//  Renegade's *U: every caller, their level, flags, title and bans. The Sysop sets levels, flags and titles and makes
+//  Co-Sysops; a Co-Sysop can ban, and lift their own bans. The Sysop lifts anyone's ban with a pardon.
+//  REM: his word, 2026-10-30: "yes build bans and co-sysops next can you use the acs levels we had in the rep crew app?"
+
+import SwiftUI
+
+/// One caller as the User Editor sees them.
+struct CallerRow: Identifiable, Equatable {
+    var caller: Caller
+    var access: CallerAccess
+    var bans: [Ban]
+    var validated: Bool
+    var id: String { caller.id }
+}
+
+struct UserEditor: View {
+    @EnvironmentObject private var session: Session
+    /// Show only the Co-Sysops (Sysop Menu → Co-Sysops).
+    var coSysopsOnly = false
+    @State private var rows: [CallerRow] = []
+    @State private var loading = true
+    @State private var problem: String?
+
+    private var shown: [CallerRow] {
+        coSysopsOnly ? rows.filter { session.system?.coSysops.contains($0.id) == true } : rows
+    }
+
+    var body: some View {
+        MenuFrame(page: coSysopsOnly ? "Co-Sysops" : "User Editor") {
+            if !session.can(.userEditor) {
+                Section { Text("Your security level doesn't open the User Editor.").font(AppFont.body) }
+            } else if loading {
+                Section { ProgressView() }
+            } else {
+                Section {
+                    if shown.isEmpty {
+                        Text(coSysopsOnly ? "No Co-Sysops yet. Make one from the User Editor." : "No callers yet.")
+                            .font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    ForEach(shown) { row in
+                        NavigationLink {
+                            CallerEditor(row: row) { updated in
+                                if let index = rows.firstIndex(where: { $0.id == updated.id }) { rows[index] = updated }
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.caller.handle).font(AppFont.bodyBold)
+                                Text("\(level(row)) · \(session.table.name(for: level(row)))")
+                                    .font(AppFont.body).foregroundStyle(.secondary)
+                                if !row.bans.isEmpty {
+                                    Label("Banned", systemImage: "nosign").font(AppFont.bodyBold).foregroundStyle(.red)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if let problem {
+                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        }
+        .refreshable { await load() }
+        .task { if loading { await load() } }
+    }
+
+    private func level(_ row: CallerRow) -> Int {
+        UserEditor.level(of: row, system: session.system)
+    }
+
+    /// The higher of what they earned and what the Sysop set.
+    static func level(of row: CallerRow, system: SystemInfo?) -> Int {
+        var earned = Earned.applied
+        if row.validated { earned = Earned.validated }
+        if system?.coSysops.contains(row.id) == true { earned = Earned.coSysop }
+        if system?.sysop == row.id { earned = Earned.sysop }
+        return max(earned, row.access.level)
+    }
+
+    private func load() async {
+        guard let me = session.myKey, let system = session.system else { loading = false; return }
+        problem = nil
+        do {
+            let callers = try await Board.allCallers()
+            let keys = callers.map(\.id)
+            let access = try await Board.access(keys, sysop: system.sysop, myKey: me)
+            let bans = try await Board.bans(on: keys, info: system, access: access, myKey: me)
+            let validated = try await Board.validated(keys, sysop: system.sysop, myKey: me)
+            rows = callers.map { CallerRow(caller: $0, access: access[$0.id] ?? CallerAccess(),
+                                           bans: bans[$0.id] ?? [], validated: validated.contains($0.id)) }
+        } catch {
+            problem = Board.explain(error)
+        }
+        loading = false
+    }
+}
+
+/// One caller: who they are, their survey answers, their level, flags and title, Co-Sysop, and bans.
+struct CallerEditor: View {
+    @EnvironmentObject private var session: Session
+    @State var row: CallerRow
+    let changed: (CallerRow) -> Void
+
+    @State private var levelText = ""
+    @State private var flagText = ""
+    @State private var title = ""
+    @State private var banReason = ""
+    @State private var working = false
+    @State private var problem: String?
+    @State private var note: String?
+
+    private var me: String { session.myKey ?? "" }
+    private var isSysopRow: Bool { session.system?.sysop == row.id }
+    private var isCoSysopRow: Bool { session.system?.coSysops.contains(row.id) == true }
+    /// A Co-Sysop can't ban the Sysop or another Co-Sysop; the Sysop can ban anyone but themself.
+    private var canBan: Bool {
+        guard row.id != me, !isSysopRow else { return false }
+        return session.isSysop || (session.isCoSysop && !isCoSysopRow)
+    }
+    private var myBan: Ban? { row.bans.first { $0.by == me } }
+
+    var body: some View {
+        MenuFrame(page: row.caller.handle) {
+            Section {
+                Text(row.caller.realName).font(AppFont.body)
+                let level = UserEditor.level(of: row, system: session.system)
+                Text("Level \(level) · \(session.table.name(for: level))").font(AppFont.bodyBold)
+                let flags = SurveyFlag.sorted(Set(row.caller.flags + row.access.flags))
+                if !flags.isEmpty { Text("Flags \(flags.joined(separator: " "))").font(AppFont.body).monospaced() }
+                if !row.access.title.isEmpty { Text(row.access.title).font(AppFont.body) }
+            }
+
+            if session.isSysop {
+                Section {
+                    TextField("Level 0–255", text: $levelText).font(AppFont.body).keyboardType(.numberPad)
+                    TextField("Flags, like G or AA", text: $flagText)
+                        .font(AppFont.body)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                    TextField("Title", text: $title).font(AppFont.body)
+                    Button { Task { await saveAccess() } } label: {
+                        Text("Save Level, Flags and Title").font(AppFont.bodyBold)
+                    }
+                    .disabled(working || Int(levelText).map { !(0...255).contains($0) } ?? !levelText.isEmpty)
+                } header: {
+                    Text("Set by the Sysop").font(AppFont.body)
+                } footer: {
+                    Text("Their level is the higher of this and what they've earned. Survey flags are kept too.")
+                        .font(AppFont.body)
+                }
+                if !isSysopRow {
+                    Section {
+                        Toggle(isOn: Binding(get: { isCoSysopRow }, set: { on in Task { await setCoSysop(on) } })) {
+                            Text("Co-Sysop").font(AppFont.bodyBold)
+                        }
+                        .disabled(working)
+                    } footer: {
+                        Text("Co-Sysops open the Sysop Menu and the User Editor, and can ban callers.").font(AppFont.body)
+                    }
+                }
+            }
+
+            if !row.bans.isEmpty {
+                Section {
+                    ForEach(row.bans) { ban in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Banned by \(ban.by == session.system?.sysop ? "the Sysop" : ban.by == me ? "you" : "a Co-Sysop")")
+                                .font(AppFont.bodyBold)
+                            if !ban.reason.isEmpty { Text(ban.reason).font(AppFont.body) }
+                        }
+                    }
+                    if myBan != nil {
+                        Button("Lift My Ban") { Task { await liftMyBan() } }.font(AppFont.bodyBold).disabled(working)
+                    }
+                    if session.isSysop {
+                        // REM: only a ban's maker can delete it in CloudKit, so the Sysop lifts everyone's with a pardon
+                        // stamped on the caller's access: every ban older than it stops counting.
+                        Button("Pardon: Lift Every Ban") { Task { await pardon() } }.font(AppFont.bodyBold).disabled(working)
+                    }
+                } header: {
+                    Text("Bans").font(AppFont.body)
+                }
+            }
+
+            if canBan && myBan == nil {
+                Section {
+                    TextField("Reason (the caller sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
+                    Button(role: .destructive) { Task { await ban() } } label: {
+                        Text("Ban \(row.caller.handle)").font(AppFont.bodyBold)
+                    }
+                    .disabled(working)
+                } header: {
+                    Text("Ban").font(AppFont.body)
+                }
+            }
+
+            if !row.caller.answers.isEmpty {
+                Section {
+                    ForEach(row.caller.answers, id: \.self) { answer in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(answer.question).font(AppFont.body).foregroundStyle(.secondary)
+                            Text(answer.answer).font(AppFont.bodyBold)
+                        }
+                    }
+                } header: {
+                    Text("Survey answers").font(AppFont.body)
+                }
+            }
+
+            if let note {
+                Section { Text(note).font(AppFont.body).foregroundStyle(.secondary) }
+            }
+            if let problem {
+                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        }
+        .onAppear {
+            levelText = row.access.level == 0 ? "" : String(row.access.level)
+            flagText = row.access.flags.joined(separator: " ")
+            title = row.access.title
+        }
+    }
+
+    private func run(_ work: () async throws -> Void, done: String) async {
+        working = true
+        problem = nil
+        note = nil
+        do {
+            try await work()
+            note = done
+            changed(row)
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+
+    private func saveAccess() async {
+        var access = row.access
+        access.level = Int(levelText) ?? 0
+        access.flags = SurveyFlag.parse(flagText)
+        access.title = title.trimmingCharacters(in: .whitespaces)
+        await run({
+            try await Board.saveAccess(access, for: row.id)
+            row.access = access
+        }, done: "Saved.")
+    }
+
+    private func setCoSysop(_ on: Bool) async {
+        guard var info = session.system else { return }
+        if on {
+            if !info.coSysops.contains(row.id) { info.coSysops.append(row.id) }
+        } else {
+            info.coSysops.removeAll { $0 == row.id }
+        }
+        await run({
+            try await Board.saveSystemInfo(info)
+            session.systemChanged(info)
+        }, done: on ? "\(row.caller.handle) is a Co-Sysop." : "\(row.caller.handle) is no longer a Co-Sysop.")
+    }
+
+    private func ban() async {
+        let reason = banReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        await run({
+            try await Board.ban(row.id, reason: reason, myKey: me)
+            row.bans.append(Ban(caller: row.id, by: me, reason: reason, made: Date()))
+            banReason = ""
+        }, done: "\(row.caller.handle) is banned.")
+    }
+
+    private func liftMyBan() async {
+        await run({
+            try await Board.liftBan(row.id, myKey: me)
+            row.bans.removeAll { $0.by == me }
+        }, done: "Your ban is lifted.")
+    }
+
+    private func pardon() async {
+        var access = row.access
+        access.pardoned = Date()
+        await run({
+            // REM: lift the Sysop's own ban outright too, so a later re-ban isn't hidden by an old record.
+            try await Board.liftBan(row.id, myKey: me)
+            try await Board.saveAccess(access, for: row.id)
+            row.access = access
+            row.bans = []
+        }, done: "Every ban on \(row.caller.handle) is lifted.")
+    }
+}
