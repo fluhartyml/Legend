@@ -32,6 +32,7 @@ struct NewUserApplication: View {
                 SurveyRunner(survey: survey) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(System.name).font(AppFont.title)
+                        BuildLine()
                         Text("New User Survey").font(AppFont.heading).foregroundStyle(.secondary)
                     }
                 } onFinish: { result in

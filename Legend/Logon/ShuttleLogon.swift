@@ -20,6 +20,7 @@ struct ShuttleLogon: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(System.name).font(AppFont.title)
+                BuildLine()
                 Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
             }
             Text("Sign in to call the board. New callers fill out a short application next.")

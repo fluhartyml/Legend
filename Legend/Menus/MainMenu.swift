@@ -39,8 +39,6 @@ struct MainMenu: View {
                 if session.can(.sysopMenu) {
                     NavigationLink { SysopMenu() } label: { MenuRow(title: "Sysop Menu", icon: "key.fill", renegade: "*") }
                 }
-            } footer: {
-                Text("Build \(BuildStamp.number) · \(BuildStamp.commit)").font(AppFont.body)
             }
         }
         .refreshable { try? await session.refreshAccess() }

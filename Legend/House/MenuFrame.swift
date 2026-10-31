@@ -18,6 +18,7 @@ struct MenuFrame<Rows: View>: View {
             Section {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(System.name).font(AppFont.title).foregroundStyle(.primary)
+                    BuildLine()
                     Text(page).font(AppFont.heading).foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -27,6 +28,18 @@ struct MenuFrame<Rows: View>: View {
             rows
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The build number and commit, right under the board's name on every screen.
+/// REM: his TestFlight note, 2026-10-30 21:41 (build 16): "I don't see a build number in an obvious location" · his word:
+/// "yes put it under legend app on every screen". Standing order: every build on his devices shows its commit number.
+struct BuildLine: View {
+    var body: some View {
+        Text("Build \(BuildStamp.number) · \(BuildStamp.commit)")
+            .font(AppFont.body)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
     }
 }
 
