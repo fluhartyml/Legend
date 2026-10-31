@@ -17,7 +17,7 @@ struct SysopMenu: View {
                 // REM: Renegade's NEWUSER.INF, the questionnaire after the application. Its own row: Renegade had no menu
                 // command for it (the sysop edited the file), so no Renegade letter shows.
                 NavigationLink { SurveyScreen() } label: {
-                    MenuRow(title: "Surveys", icon: "list.bullet.clipboard.fill")
+                    MenuRow(title: "Survey Menu", icon: "list.bullet.clipboard.fill")
                 }
                 PlannedRow(title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R")
                 PlannedRow(title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B")

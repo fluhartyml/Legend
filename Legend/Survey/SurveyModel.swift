@@ -123,6 +123,28 @@ struct SavedSurvey: Codable, Equatable, Identifiable {
     var title = "New survey"
     var saved = Date()
     var survey = Survey()
+    /// Optional window. Before it opens or after it expires, the survey isn't given to anyone.
+    /// REM: his idea, 2026-10-30: "maybe a survey has a calendar or expiration date?"
+    var opens: Date?
+    var expires: Date?
+}
+
+/// Where a survey stands, for the survey menu's lists.
+enum SurveyStatus: CaseIterable {
+    /// In use, and inside its dates.
+    case open
+    /// Its expiration date has passed.
+    case past
+    /// Not put to any use yet, or put to one with an opening date still ahead.
+    case notInUse
+
+    var label: String {
+        switch self {
+        case .open: return "Open Surveys"
+        case .past: return "Past Surveys"
+        case .notInUse: return "Not in Use"
+        }
+    }
 }
 
 /// Every survey ever written, kept so a past one can be reopened, copied or put back in use.
@@ -134,21 +156,28 @@ struct SurveyLibrary: Codable, Equatable {
     /// Use → the survey that fills it, e.g. "newUser" → a survey's id.
     var assignments: [String: UUID] = [:]
 
-    /// The survey in use for this purpose; empty when none is.
-    func survey(for use: String) -> Survey {
-        guard let id = assignments[use] else { return Survey() }
-        return surveys.first { $0.id == id }?.survey ?? Survey()
+    /// The survey in use for this purpose; empty when none is, or when it's outside its dates.
+    func survey(for use: String, now: Date = Date()) -> Survey {
+        guard let id = assignments[use], let saved = surveys.first(where: { $0.id == id }),
+              status(of: saved, now: now) == .open else { return Survey() }
+        return saved.survey
+    }
+
+    func status(of saved: SavedSurvey, now: Date = Date()) -> SurveyStatus {
+        if let expires = saved.expires, expires <= now { return .past }
+        if assignments.values.contains(saved.id), (saved.opens ?? .distantPast) <= now { return .open }
+        return .notInUse
     }
 }
 
 import SwiftUI
 
-extension Binding {
+extension Binding where Value: Identifiable {
     /// A binding to the element with this id that can't crash once the element is gone: reads fall back to the
     /// last value, writes to a removed element are dropped.
     /// REM: build 13 crashed (2026-10-30 20:51, his TestFlight): a question's text box finished editing after its
     /// question had left the array, and the index-based binding read past the end. Bind by id, never by index.
-    static func element<E: Identifiable>(_ id: E.ID, in array: Binding<[E]>, fallback: E) -> Binding<E> where Value == E {
+    static func element(_ id: Value.ID, in array: Binding<[Value]>, fallback: Value) -> Binding<Value> {
         Binding(get: { array.wrappedValue.first { $0.id == id } ?? fallback },
                 set: { new in
                     if let index = array.wrappedValue.firstIndex(where: { $0.id == id }) { array.wrappedValue[index] = new }

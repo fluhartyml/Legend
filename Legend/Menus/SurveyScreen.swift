@@ -2,40 +2,127 @@
 //  SurveyScreen.swift
 //  Legend
 //
-//  Sysop Menu → Surveys: every survey the Sysop has written, and which one new callers answer after the application
-//  (Renegade's NEWUSER.INF). Legend's wrapper around the portable survey module's library editor.
-//  REM: his word, 2026-10-30: "yes keep past surveys".
-//  REM: build 13 crashed (2026-10-30 20:51): coming back from a question re-ran the load, the unsaved survey was
-//  replaced by the saved one, and the question being typed vanished under its text box. So: load ONCE, and save on
-//  every change (a second after typing stops, and when leaving), so there's no unsaved copy to lose.
+//  Sysop Menu → Survey Menu: open surveys, past surveys, the ones not in use, and a new one. Each survey opens to its
+//  name, use, dates, results (charts) and questions. Legend's wrapper around the portable survey module.
+//  REM: his idea, 2026-10-30: "can the survey have a taylored menue for thhe survey engine? maybe it shows past surveys
+//  open surveys maybe a survey pie chart or scatterpoint chart?" · "maybe a survey has a calendar or expiration date?"
+//  · "build the survey menu".
+//  REM: build 13 crashed (2026-10-30 20:51): coming back from a question re-ran the load and replaced the unsaved survey
+//  under its text box. So the library loads ONCE, into a store that outlives every screen under this menu, and every
+//  change saves itself a second later; there's no unsaved copy to lose.
 
 import SwiftUI
 
+@MainActor
+final class SurveyStore: ObservableObject {
+    @Published var library = SurveyLibrary() { didSet { if loaded { scheduleSave() } } }
+    @Published private(set) var loaded = false
+    @Published private(set) var saving = false
+    @Published private(set) var problem: String?
+    private var saved = SurveyLibrary()
+    private var pending: Task<Void, Never>?
+
+    var allSaved: Bool { library == saved }
+
+    func load(sysop: String, myKey: String) async {
+        guard !loaded else { return }
+        do {
+            library = try await Board.surveyLibrary(sysop: sysop, myKey: myKey)
+            saved = library
+        } catch {
+            problem = Board.explain(error)
+        }
+        loaded = true
+    }
+
+    private func scheduleSave() {
+        pending?.cancel()
+        pending = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            await save()
+        }
+    }
+
+    private func save() async {
+        guard !saving else { return }
+        saving = true
+        problem = nil
+        // REM: keeps going until what's on screen is what's saved, so a change made during a save isn't left behind.
+        while library != saved {
+            var sending = library
+            // Each survey's "saved" time moves only when that survey itself changed.
+            for index in sending.surveys.indices {
+                let survey = sending.surveys[index]
+                if saved.surveys.first(where: { $0.id == survey.id }) != survey { sending.surveys[index].saved = Date() }
+            }
+            do {
+                try await Board.saveSurveyLibrary(sending)
+                saved = sending
+                if library.surveys.map(\.id) == sending.surveys.map(\.id) {
+                    // Show the new saved times without undoing anything typed during the save.
+                    for index in library.surveys.indices where library.surveys[index].saved != sending.surveys[index].saved {
+                        var survey = library.surveys[index]
+                        survey.saved = sending.surveys[index].saved
+                        if survey == sending.surveys[index] { library.surveys[index] = survey }
+                    }
+                }
+            } catch {
+                problem = Board.explain(error)
+                break
+            }
+        }
+        saving = false
+    }
+}
+
 struct SurveyScreen: View {
     @EnvironmentObject private var session: Session
-    @State private var library = SurveyLibrary()
-    @State private var saved = SurveyLibrary()
-    @State private var loaded = false
-    @State private var saving = false
-    @State private var problem: String?
+    @StateObject private var store = SurveyStore()
+    @State private var opened: SavedSurvey.ID?
+
+    private var results: SurveyResultsSource {
+        SurveyResultsSource(note: "Answers come from new callers' applications.") { saved in
+            // REM: each caller's answers, kept to this survey's own questions.
+            let prompts = Set(saved.survey.questions.map(\.prompt))
+            return try await Board.allCallers()
+                .map { $0.answers.filter { prompts.contains($0.question) } }
+                .filter { !$0.isEmpty }
+        }
+    }
 
     var body: some View {
-        MenuFrame(page: "Surveys") {
+        MenuFrame(page: "Survey Menu") {
             if !session.isSysop {
                 Section { Text("Only the Sysop can write surveys.").font(AppFont.body) }
-            } else if !loaded {
+            } else if !store.loaded {
                 Section { ProgressView() }
             } else {
-                SurveyLibraryEditor(library: $library, uses: [Board.newUserUse])
+                Section {
+                    ForEach(SurveyStatus.allCases, id: \.self) { status in
+                        NavigationLink {
+                            SurveyList(library: $store.library, status: status, uses: [Board.newUserUse], results: results)
+                        } label: {
+                            HStack {
+                                MenuRow(title: status.label, icon: icon(status))
+                                Text("\(store.library.surveys.filter { store.library.status(of: $0) == status }.count)")
+                                    .font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Button { newSurvey() } label: {
+                        MenuRow(title: "New Survey", icon: "plus.circle.fill")
+                    }
+                }
                 Section {
                     HStack {
-                        Text(saving ? "Saving…" : library == saved ? "All changes saved" : "Not saved yet")
+                        Text(store.saving ? "Saving…" : store.allSaved ? "All changes saved" : "Saving soon…")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         Spacer()
-                        if saving { ProgressView() }
+                        if store.saving { ProgressView() }
                     }
                 } footer: {
-                    if let problem {
+                    if let problem = store.problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
                     } else {
                         Text("New callers answer the survey in use for them after the application. Each answer can set flags on their account.")
@@ -44,50 +131,30 @@ struct SurveyScreen: View {
                 }
             }
         }
-        .task { await loadOnce() }
-        .task(id: library) {
-            // REM: saves a second after the last change; a newer change cancels this wait and starts its own.
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            await save()
+        .navigationDestination(item: $opened) { id in
+            if let saved = store.library.surveys.first(where: { $0.id == id }) {
+                SavedSurveyEditor(saved: .element(id, in: $store.library.surveys, fallback: saved),
+                                  library: $store.library, uses: [Board.newUserUse], results: results)
+            }
         }
-        .onDisappear {
-            if loaded && library != saved { Task { await save() } }
+        .task {
+            guard session.isSysop, let me = session.myKey else { return }
+            await store.load(sysop: me, myKey: me)
         }
     }
 
-    private func loadOnce() async {
-        guard !loaded else { return }
-        guard session.isSysop, let me = session.myKey else { loaded = true; return }
-        do {
-            library = try await Board.surveyLibrary(sysop: me, myKey: me)
-            saved = library
-        } catch {
-            problem = Board.explain(error)
-        }
-        loaded = true
+    /// A new survey opens straight away; it sits under Not in Use until it's put to a use.
+    private func newSurvey() {
+        let survey = SavedSurvey()
+        store.library.surveys.insert(survey, at: 0)
+        opened = survey.id
     }
 
-    private func save() async {
-        guard loaded, session.isSysop, !saving else { return }
-        saving = true
-        problem = nil
-        // REM: keeps going until what's on screen is what's saved, so a change made during a save isn't left behind.
-        while library != saved {
-            // Each survey's "saved" time moves only when that survey itself changed.
-            for index in library.surveys.indices {
-                let survey = library.surveys[index]
-                if saved.surveys.first(where: { $0.id == survey.id }) != survey { library.surveys[index].saved = Date() }
-            }
-            let sending = library
-            do {
-                try await Board.saveSurveyLibrary(sending)
-                saved = sending
-            } catch {
-                problem = Board.explain(error)
-                break
-            }
+    private func icon(_ status: SurveyStatus) -> String {
+        switch status {
+        case .open: return "checklist"
+        case .past: return "clock.arrow.circlepath"
+        case .notInUse: return "tray.full.fill"
         }
-        saving = false
     }
 }
