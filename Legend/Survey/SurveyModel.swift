@@ -116,3 +116,42 @@ enum SurveyFlag {
         flags.sorted { $0.count != $1.count ? $0.count < $1.count : $0 < $1 }
     }
 }
+
+/// One survey kept in the library, with its name and when it was last saved.
+struct SavedSurvey: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var title = "New survey"
+    var saved = Date()
+    var survey = Survey()
+}
+
+/// Every survey ever written, kept so a past one can be reopened, copied or put back in use.
+/// REM: his word, 2026-10-30: "yes keep past surveys".
+/// The host decides what a survey is used FOR (new callers, next logon…) and names those uses; the library only
+/// remembers which survey fills each one.
+struct SurveyLibrary: Codable, Equatable {
+    var surveys: [SavedSurvey] = []
+    /// Use → the survey that fills it, e.g. "newUser" → a survey's id.
+    var assignments: [String: UUID] = [:]
+
+    /// The survey in use for this purpose; empty when none is.
+    func survey(for use: String) -> Survey {
+        guard let id = assignments[use] else { return Survey() }
+        return surveys.first { $0.id == id }?.survey ?? Survey()
+    }
+}
+
+import SwiftUI
+
+extension Binding {
+    /// A binding to the element with this id that can't crash once the element is gone: reads fall back to the
+    /// last value, writes to a removed element are dropped.
+    /// REM: build 13 crashed (2026-10-30 20:51, his TestFlight): a question's text box finished editing after its
+    /// question had left the array, and the index-based binding read past the end. Bind by id, never by index.
+    static func element<E: Identifiable>(_ id: E.ID, in array: Binding<[E]>, fallback: E) -> Binding<E> where Value == E {
+        Binding(get: { array.wrappedValue.first { $0.id == id } ?? fallback },
+                set: { new in
+                    if let index = array.wrappedValue.firstIndex(where: { $0.id == id }) { array.wrappedValue[index] = new }
+                })
+    }
+}

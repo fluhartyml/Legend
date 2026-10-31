@@ -12,9 +12,9 @@ struct SurveyEditor: View {
 
     var body: some View {
         Section {
-            ForEach($survey.questions) { $question in
+            ForEach(survey.questions) { question in
                 NavigationLink {
-                    QuestionEditor(question: $question, survey: survey)
+                    QuestionEditor(question: .element(question.id, in: $survey.questions, fallback: question), survey: survey)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(question.prompt.isEmpty ? "New question" : question.prompt)
@@ -75,8 +75,9 @@ struct QuestionEditor: View {
                 .font(SurveyFont.body)
             }
             if question.kind.hasChoices {
-                ForEach($question.choices) { $choice in
-                    ChoiceEditor(choice: $choice, branches: question.kind == .pickOne, steps: steps) {
+                ForEach(question.choices) { choice in
+                    ChoiceEditor(choice: .element(choice.id, in: $question.choices, fallback: choice),
+                                 branches: question.kind == .pickOne, steps: steps) {
                         question.choices.removeAll { $0.id == choice.id }
                     }
                 }

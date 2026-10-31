@@ -75,7 +75,7 @@ final class Session: ObservableObject {
     /// The board's new user survey, if the Sysop has written one. Empty on a board with no Sysop yet.
     func newUserSurvey() async throws -> Survey {
         guard let key = myKey, let sysop = try await Board.sysopKey(myKey: key) else { return Survey() }
-        return try await Board.survey(sysop: sysop, myKey: key)
+        return try await Board.surveyLibrary(sysop: sysop, myKey: key).survey(for: Board.newUserUse.key)
     }
 
     /// The new user application is sent, with the survey's answers and flags. The first caller ever becomes the Sysop.

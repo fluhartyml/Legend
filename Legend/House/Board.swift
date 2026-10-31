@@ -115,23 +115,31 @@ enum Board {
 
     private static let surveyID = CKRecord.ID(recordName: "survey")
 
-    /// The board's new user survey; empty when the Sysop hasn't written one.
+    /// What Legend puts surveys to. The module stores the keys; Legend names them.
+    static let newUserUse = SurveyUse(key: "newUser", label: "New callers")
+
+    /// Every survey the Sysop has written; empty when there are none.
     /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.
-    static func survey(sysop: String, myKey: String) async throws -> Survey {
+    /// REM: build 13 stored one survey here; it opens as the first survey in the library, still in use for new callers.
+    static func surveyLibrary(sysop: String, myKey: String) async throws -> SurveyLibrary {
         do {
             let record = try await board.record(for: surveyID)
-            guard creator(of: record, myKey: myKey) == sysop,
-                  let json = record["json"] as? String,
-                  let survey = try? JSONDecoder().decode(Survey.self, from: Data(json.utf8)) else { return Survey() }
-            return survey
+            guard creator(of: record, myKey: myKey) == sysop, let json = record["json"] as? String else { return SurveyLibrary() }
+            let data = Data(json.utf8)
+            if let library = try? JSONDecoder().decode(SurveyLibrary.self, from: data) { return library }
+            if let single = try? JSONDecoder().decode(Survey.self, from: data), !single.isEmpty {
+                let saved = SavedSurvey(title: "New User Survey", saved: record.modificationDate ?? Date(), survey: single)
+                return SurveyLibrary(surveys: [saved], assignments: [newUserUse.key: saved.id])
+            }
+            return SurveyLibrary()
         } catch let error as CKError where error.code == .unknownItem {
-            return Survey()
+            return SurveyLibrary()
         }
     }
 
-    static func saveSurvey(_ survey: Survey) async throws {
+    static func saveSurveyLibrary(_ library: SurveyLibrary) async throws {
         let record = CKRecord(recordType: "Survey", recordID: surveyID)
-        record["json"] = String(decoding: try JSONEncoder().encode(survey), as: UTF8.self)
+        record["json"] = String(decoding: try JSONEncoder().encode(library), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
