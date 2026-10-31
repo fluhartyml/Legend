@@ -24,13 +24,6 @@ struct SysopMenu: View {
                         MenuRow(title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S")
                     }
                 }
-                if session.can(.surveyMenu) {
-                    // REM: Renegade's NEWUSER.INF, the questionnaire after the application. Renegade had no menu command
-                    // for it (the sysop edited the file), so no Renegade letter shows.
-                    NavigationLink { SurveyScreen() } label: {
-                        MenuRow(title: "Survey Menu", icon: "list.bullet.clipboard.fill")
-                    }
-                }
                 if session.isSysop {
                     NavigationLink { SysopMailScreen() } label: {
                         MenuRow(title: "Sysop Mail", icon: "envelope.open.fill")
