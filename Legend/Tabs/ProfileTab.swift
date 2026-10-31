@@ -22,6 +22,9 @@ struct ProfileTab: View {
                         // REM: only you see this; it lives in your private iCloud database.
                         Text(email).font(AppFont.body).foregroundStyle(.secondary)
                     }
+                    if let flags = session.me?.flags, !flags.isEmpty {
+                        Text("Flags \(flags.joined(separator: " "))").font(AppFont.body).monospaced()
+                    }
                     Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated caller" : "Waiting for the Sysop to validate you")
                         .font(AppFont.body)
                 }

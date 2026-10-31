@@ -28,6 +28,22 @@ struct ValidationScreen: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(caller.handle).font(AppFont.bodyBold)
                                 Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+                                if !caller.flags.isEmpty {
+                                    Text("Flags \(caller.flags.joined(separator: " "))").font(AppFont.body).monospaced()
+                                }
+                                if !caller.answers.isEmpty {
+                                    // REM: the survey's answers, for the Sysop to read before validating.
+                                    DisclosureGroup("Survey answers") {
+                                        ForEach(caller.answers, id: \.self) { answer in
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(answer.question).font(AppFont.body).foregroundStyle(.secondary)
+                                                Text(answer.answer).font(AppFont.bodyBold)
+                                            }
+                                            .padding(.vertical, 2)
+                                        }
+                                    }
+                                    .font(AppFont.body)
+                                }
                             }
                             Spacer()
                             if working == caller.id {

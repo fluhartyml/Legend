@@ -25,6 +25,10 @@ struct Caller: Identifiable, Hashable {
     var handle: String
     var realName: String
     var applied: Date?
+    /// Renegade's AR flags: A–Z now, AA… later. Set by the new user survey.
+    var flags: [String] = []
+    /// The new user survey, as answered, for the Sysop to read.
+    var answers: [SurveyAnswer] = []
 }
 
 enum Board {
@@ -78,6 +82,10 @@ enum Board {
         record["realName"] = caller.realName
         // REM: "kind" exists only so the Sysop can search for callers; CloudKit can't list a record type without a field to ask on.
         record["kind"] = "caller"
+        if !caller.flags.isEmpty { record["flags"] = caller.flags }
+        if !caller.answers.isEmpty, let json = try? JSONEncoder().encode(caller.answers) {
+            record["answers"] = String(decoding: json, as: UTF8.self)
+        }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -93,10 +101,38 @@ enum Board {
     }
 
     private static func caller(from record: CKRecord, key: String) -> Caller {
-        Caller(id: key,
-               handle: record["handle"] as? String ?? "",
-               realName: record["realName"] as? String ?? "",
-               applied: record.creationDate)
+        let answers = (record["answers"] as? String)
+            .flatMap { try? JSONDecoder().decode([SurveyAnswer].self, from: Data($0.utf8)) } ?? []
+        return Caller(id: key,
+                      handle: record["handle"] as? String ?? "",
+                      realName: record["realName"] as? String ?? "",
+                      applied: record.creationDate,
+                      flags: record["flags"] as? [String] ?? [],
+                      answers: answers)
+    }
+
+    // MARK: New user survey (public, written by the Sysop)
+
+    private static let surveyID = CKRecord.ID(recordName: "survey")
+
+    /// The board's new user survey; empty when the Sysop hasn't written one.
+    /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.
+    static func survey(sysop: String, myKey: String) async throws -> Survey {
+        do {
+            let record = try await board.record(for: surveyID)
+            guard creator(of: record, myKey: myKey) == sysop,
+                  let json = record["json"] as? String,
+                  let survey = try? JSONDecoder().decode(Survey.self, from: Data(json.utf8)) else { return Survey() }
+            return survey
+        } catch let error as CKError where error.code == .unknownItem {
+            return Survey()
+        }
+    }
+
+    static func saveSurvey(_ survey: Survey) async throws {
+        let record = CKRecord(recordType: "Survey", recordID: surveyID)
+        record["json"] = String(decoding: try JSONEncoder().encode(survey), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
     // MARK: Sysop and validation

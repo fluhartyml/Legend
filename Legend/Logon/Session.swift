@@ -72,10 +72,17 @@ final class Session: ObservableObject {
         }
     }
 
-    /// The new user application is sent. The first caller ever becomes the Sysop.
-    func apply(handle: String, realName: String) async throws {
+    /// The board's new user survey, if the Sysop has written one. Empty on a board with no Sysop yet.
+    func newUserSurvey() async throws -> Survey {
+        guard let key = myKey, let sysop = try await Board.sysopKey(myKey: key) else { return Survey() }
+        return try await Board.survey(sysop: sysop, myKey: key)
+    }
+
+    /// The new user application is sent, with the survey's answers and flags. The first caller ever becomes the Sysop.
+    func apply(handle: String, realName: String, survey: SurveyResult = SurveyResult()) async throws {
         guard let key = myKey else { return }
-        let caller = Caller(id: key, handle: handle, realName: realName, applied: Date())
+        let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
+                            flags: survey.flags, answers: survey.answers)
         try await Board.saveCaller(caller)
         _ = try await Board.claimSysop()
         me = caller
