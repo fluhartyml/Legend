@@ -13,6 +13,19 @@ struct ValidationScreen: View {
     @State private var working: String?
     @State private var problem: String?
 
+    /// The caller's survey answers, question over answer. Shared by the tvOS list and the
+    /// iPhone/Mac disclosure group so both read the same.
+    @ViewBuilder
+    private func surveyAnswers(_ answers: [SurveyAnswer]) -> some View {
+        ForEach(answers, id: \.self) { answer in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(answer.question).font(AppFont.body).foregroundStyle(.secondary)
+                Text(answer.answer).font(AppFont.bodyBold)
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
     var body: some View {
         MenuFrame(page: "Validation") {
             if !session.isSysop {
@@ -33,16 +46,18 @@ struct ValidationScreen: View {
                                 }
                                 if !caller.answers.isEmpty {
                                     // REM: the survey's answers, for the Sysop to read before validating.
+                                    // REM: tvOS has no DisclosureGroup, so the answers are always shown there.
+                                    #if os(tvOS)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Survey answers").font(AppFont.bodyBold)
+                                        surveyAnswers(caller.answers)
+                                    }
+                                    #else
                                     DisclosureGroup("Survey answers") {
-                                        ForEach(caller.answers, id: \.self) { answer in
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(answer.question).font(AppFont.body).foregroundStyle(.secondary)
-                                                Text(answer.answer).font(AppFont.bodyBold)
-                                            }
-                                            .padding(.vertical, 2)
-                                        }
+                                        surveyAnswers(caller.answers)
                                     }
                                     .font(AppFont.body)
+                                    #endif
                                 }
                             }
                             Spacer()

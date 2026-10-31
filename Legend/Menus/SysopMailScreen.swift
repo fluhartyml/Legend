@@ -27,7 +27,10 @@ struct SysopMailScreen: View {
                         Text(letter.text).font(AppFont.body)
                         if !letter.replyTo.isEmpty {
                             Text("Reply to \(letter.replyTo)").font(AppFont.body).foregroundStyle(.secondary)
+                            // REM: tvOS has no text selection (no pointer, no copy), so it reads the address only.
+                            #if !os(tvOS)
                                 .textSelection(.enabled)
+                            #endif
                         }
                     } header: {
                         Text("\(letter.from.isEmpty ? "No name" : letter.from) · \(letter.sent?.formatted(date: .abbreviated, time: .shortened) ?? "")")

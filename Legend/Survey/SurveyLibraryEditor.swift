@@ -43,15 +43,27 @@ struct SurveyList: View {
                     } label: {
                         SurveyRow(saved: saved, library: library, uses: uses)
                     }
+                    // REM: tvOS has no swipe, so Copy and Delete live on press-and-hold there.
+                    #if os(tvOS)
+                    .contextMenu {
+                        Button { copy(saved) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        Button(role: .destructive) { delete(saved) } label: { Label("Delete", systemImage: "trash") }
+                    }
+                    #else
                     .swipeActions(edge: .leading) {
                         Button { copy(saved) } label: { Label("Copy", systemImage: "doc.on.doc") }.tint(.blue)
                     }
                     .swipeActions(edge: .trailing) {
                         Button(role: .destructive) { delete(saved) } label: { Label("Delete", systemImage: "trash") }
                     }
+                    #endif
                 }
             } footer: {
+                #if os(tvOS)
+                Text("Press and hold a survey to copy or delete it.").font(SurveyFont.body)
+                #else
                 Text("Swipe right to copy a survey, left to delete it.").font(SurveyFont.body)
+                #endif
             }
         }
         .navigationTitle(status.label)
@@ -165,9 +177,24 @@ private struct DateRow: View {
             Text(title).font(SurveyFont.body)
         }
         if let current = date {
+            #if os(tvOS)
+            // REM: tvOS has no DatePicker. The date steps a day or an hour at a time with
+            // the remote, which covers the "open on / close on" use without a keyboard.
+            VStack(alignment: .leading, spacing: 12) {
+                Text(current.formatted(date: .abbreviated, time: .shortened)).font(SurveyFont.body)
+                HStack {
+                    Button("− Day")  { date = current.addingTimeInterval(-86_400) }
+                    Button("+ Day")  { date = current.addingTimeInterval(86_400) }
+                    Button("− Hour") { date = current.addingTimeInterval(-3_600) }
+                    Button("+ Hour") { date = current.addingTimeInterval(3_600) }
+                }
+                .font(SurveyFont.body)
+            }
+            #else
             DatePicker(title, selection: Binding(get: { current }, set: { date = $0 }), displayedComponents: [.date, .hourAndMinute])
                 .font(SurveyFont.body)
                 .labelsHidden()
+            #endif
         }
     }
 }
