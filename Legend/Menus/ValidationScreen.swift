@@ -29,11 +29,11 @@ struct ValidationScreen: View {
     var body: some View {
         MenuFrame(page: "Validation") {
             if !session.isSysop {
-                Section { Text("Only the Sysop can validate callers.").font(AppFont.body) }
+                Section { Text("Only the Sysop can validate users.").font(AppFont.body) }
             } else if loading {
                 Section { ProgressView() }
             } else if waiting.isEmpty && problem == nil {
-                Section { Text("No new callers waiting.").font(AppFont.body) }
+                Section { Text("No new users waiting.").font(AppFont.body) }
             } else {
                 Section {
                     ForEach(waiting) { caller in

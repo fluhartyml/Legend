@@ -174,7 +174,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=appletvsimulator*]" = "Legend-tvOS.entitlements";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -208,7 +208,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=appletvsimulator*]" = "Legend-tvOS.entitlements";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;

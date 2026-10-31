@@ -38,7 +38,7 @@ struct UserEditor: View {
             } else {
                 Section {
                     if shown.isEmpty {
-                        Text(coSysopsOnly ? "No Co-Sysops yet. Make one from the User Editor." : "No callers yet.")
+                        Text(coSysopsOnly ? "No Co-Sysops yet. Make one from the User Editor." : "No users yet.")
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                     ForEach(shown) { row in
@@ -158,7 +158,7 @@ struct CallerEditor: View {
                         }
                         .disabled(working)
                     } footer: {
-                        Text("Co-Sysops open the Sysop Menu and the User Editor, and can ban callers.").font(AppFont.body)
+                        Text("Co-Sysops open the Sysop Menu and the User Editor, and can ban users.").font(AppFont.body)
                     }
                 }
             }
@@ -187,7 +187,7 @@ struct CallerEditor: View {
 
             if canBan && myBan == nil {
                 Section {
-                    TextField("Reason (the caller sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
+                    TextField("Reason (the user sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
                     Button(role: .destructive) { Task { await ban() } } label: {
                         Text("Ban \(row.caller.handle)").font(AppFont.bodyBold)
                     }

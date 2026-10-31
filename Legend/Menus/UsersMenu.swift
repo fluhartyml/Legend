@@ -11,7 +11,7 @@ struct UsersMenu: View {
         MenuFrame(page: "Users Menu") {
             Section {
                 PlannedRow(title: "User List", icon: "person.text.rectangle.fill", renegade: "OU")
-                PlannedRow(title: "Last Callers", icon: "clock.fill", renegade: "OL")
+                PlannedRow(title: "Last Users", icon: "clock.fill", renegade: "OL")
                 PlannedRow(title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR")
                 PlannedRow(title: "Events", icon: "pin.fill")
             }

@@ -116,7 +116,7 @@ enum Board {
     private static let surveyID = CKRecord.ID(recordName: "survey")
 
     /// What Legend puts surveys to. The module stores the keys; Legend names them.
-    static let newUserUse = SurveyUse(key: "newUser", label: "New callers")
+    static let newUserUse = SurveyUse(key: "newUser", label: "New users")
 
     /// Every survey the Sysop has written; empty when there are none.
     /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.

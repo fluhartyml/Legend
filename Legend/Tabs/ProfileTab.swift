@@ -27,7 +27,7 @@ struct ProfileTab: View {
                     }
                     Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
                         .font(AppFont.body)
-                    Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated caller" : "Waiting for the Sysop to validate you")
+                    Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated user" : "Waiting for the Sysop to validate you")
                         .font(AppFont.body)
                 }
                 .padding(.vertical, 4)

@@ -66,7 +66,7 @@ struct NewUserApplication: View {
             } header: {
                 Text("Your real name").font(AppFont.body)
             } footer: {
-                Text("Other callers can see both.").font(AppFont.body)
+                Text("Other users can see both.").font(AppFont.body)
             }
             Section {
                 Button {
@@ -87,7 +87,7 @@ struct NewUserApplication: View {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
                 } else {
-                    Text("The Sysop reads every application and validates new callers.").font(AppFont.body)
+                    Text("The Sysop reads every application and validates new users.").font(AppFont.body)
                 }
             }
         }
