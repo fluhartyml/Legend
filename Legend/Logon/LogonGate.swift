@@ -31,7 +31,7 @@ struct LogonGate: View {
             case .trouble(let message):
                 VStack(spacing: 20) {
                     Text(message).font(AppFont.body).multilineTextAlignment(.center)
-                    Button("Try Again") { Task { await session.start() } }
+                    Button("Try Again") { Task { await session.enterBoard() } }
                         .font(AppFont.bodyBold)
                     Button("Back to Logon") { session.logoff() }
                         .font(AppFont.body)

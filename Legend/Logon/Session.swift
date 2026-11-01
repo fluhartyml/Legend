@@ -72,22 +72,22 @@ final class Session: ObservableObject {
         isCoSysop = info.coSysops.contains(myKey ?? "")
     }
 
-    /// Your Sign in with Apple ID, kept on this phone so the next launch skips the Shuttle.
+    /// Your Sign in with Apple ID, kept on this device so a revoked sign-in can be noticed and cleared.
     private var appleUserID: String? {
         get { UserDefaults.standard.string(forKey: "appleUserID") }
         set { UserDefaults.standard.set(newValue, forKey: "appleUserID") }
     }
 
-    /// At launch: still signed in with Apple? Then straight onto the board.
+    /// At a fresh launch: always the Shuttle, where you sign in with Apple to connect.
+    /// REM: his words, 2026-11-01: "i thought everytime you opened the legend app it was supposed to go to the shuttle menu
+    /// to log in with apple" · "now this is for Legend only for now untill we deploy to the crew app in the future".
+    /// Swiping Legend closed signs you off; the next fresh launch is the Shuttle, then Sign in with Apple, then the logon
+    /// sequence, then Home. Coming back from the background stays connected (this runs only when Legend starts fresh).
+    /// Rep Crew keeps you signed in; this is Legend's alone until he says otherwise.
     func start() async {
-        guard let id = appleUserID else { stage = .shuttle; return }
-        // REM: Apple can revoke the sign-in (Settings → Apple Account → Sign in with Apple). Then it's the Shuttle again.
-        guard await credentialState(id) == .authorized else {
-            appleUserID = nil
-            stage = .shuttle
-            return
-        }
-        await enterBoard()
+        // REM: Apple can revoke the sign-in (Settings → Apple Account → Sign in with Apple). Then the saved ID is cleared.
+        if let id = appleUserID, await credentialState(id) != .authorized { appleUserID = nil }
+        stage = .shuttle
     }
 
     /// The Shuttle's Sign in with Apple finished.
