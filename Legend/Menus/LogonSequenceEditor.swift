@@ -13,6 +13,7 @@ struct LogonSequenceEditor: View {
     @EnvironmentObject private var session: Session
     @State private var settings = LogonSettings()
     @State private var newAnnouncement = ""
+    @State private var newRule = ""
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
@@ -37,17 +38,23 @@ struct LogonSequenceEditor: View {
                     TextField("Write an announcement", text: $newAnnouncement, axis: .vertical)
                         .font(AppFont.body)
                         .lineLimit(2...6)
+                    RuleField(title: "Who sees it (empty = everyone)", rule: $newRule)
                     Button("Post Announcement") {
                         let text = newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines)
-                        settings.announcements.insert(Announcement(text: text), at: 0)
+                        let rule = newRule.trimmingCharacters(in: .whitespaces)
+                        settings.announcements.insert(Announcement(text: text, rule: rule.isEmpty ? nil : rule), at: 0)
                         newAnnouncement = ""
+                        newRule = ""
                     }
                     .font(AppFont.bodyBold)
-                    .disabled(newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || AccessRule.problem(newRule) != nil)
                     ForEach(settings.announcements) { item in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.posted.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
                             Text(item.text).font(AppFont.body)
+                            if let rule = item.rule, !rule.isEmpty {
+                                Text("Who sees it: \(rule)").font(AppFont.body).monospaced().foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .onDelete { settings.announcements.remove(atOffsets: $0) }
@@ -61,6 +68,9 @@ struct LogonSequenceEditor: View {
                     TextField("What every user reads", text: $settings.screenText, axis: .vertical)
                         .font(AppFont.body)
                         .lineLimit(3...10)
+                    RuleField(title: "Who sees it (empty = everyone)", rule: Binding(
+                        get: { settings.screenRule ?? "" },
+                        set: { settings.screenRule = $0.isEmpty ? nil : $0 }))
                 } header: {
                     Text("Sysop's Screen").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
@@ -74,7 +84,7 @@ struct LogonSequenceEditor: View {
                             if working { ProgressView() }
                         }
                     }
-                    .disabled(working || settings == (session.system?.logon ?? LogonSettings()))
+                    .disabled(working || !settings.rulesRead || settings == (session.system?.logon ?? LogonSettings()))
                 } footer: {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
@@ -95,7 +105,14 @@ struct LogonSequenceEditor: View {
     private func stepRow(_ setting: Binding<LogonStepSetting>) -> some View {
         let step = setting.wrappedValue.step
         if step.isBuilt {
-            Toggle(isOn: setting.on) { label(step) }
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(isOn: setting.on) { label(step) }
+                if setting.wrappedValue.on {
+                    RuleField(title: "Who sees this step (empty = everyone)", rule: Binding(
+                        get: { setting.wrappedValue.rule ?? "" },
+                        set: { setting.wrappedValue.rule = $0.isEmpty ? nil : $0 }))
+                }
+            }
         } else {
             label(step).opacity(0.45).accessibilityLabel("\(step.title), not built yet")
         }

@@ -44,20 +44,30 @@ struct SecurityLevels: View {
                     Text("Earned on their own: 6 application in, 11 validated, 250 Co-Sysop, 255 Sysop.").font(AppFont.body)
                 }
 
-                ForEach(Command.allCases) { command in
+                Section {
+                    Text("Each command has one rule: level 11, flags like G or AA, joined with and, or, not and ( ). Example: level 11 and (G or AA) and not X. Empty lets everyone in.")
+                        .font(AppFont.body)
+                } header: {
+                    Text("Command rules").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                }
+                ForEach(Command.allCases.filter { !$0.isSysopOnly }) { command in
                     Section {
-                        LevelField(title: "Lowest level", value: Binding(
-                            get: { table.access(command).minLevel },
-                            set: { value in edit(command) { $0.minLevel = value } }))
-                        FlagField(title: "Needs flags", flags: Binding(
-                            get: { table.access(command).requires },
-                            set: { value in edit(command) { $0.requires = value } }))
-                        FlagField(title: "Blocked by flags", flags: Binding(
-                            get: { table.access(command).blockedBy },
-                            set: { value in edit(command) { $0.blockedBy = value } }))
+                        RuleField(rule: Binding(
+                            get: { table.access(command).expression },
+                            set: { value in setRule(command, value) }))
                     } header: {
                         Text(command.label).font(AppFont.body)
                     }
+                }
+                Section {
+                    ForEach(Command.allCases.filter(\.isSysopOnly)) { command in
+                        Text(command.label).font(AppFont.body)
+                    }
+                } header: {
+                    Text("Sysop only").font(AppFont.body)
+                } footer: {
+                    Text("These save to the board only when the Sysop makes the change, so no rule can open them to anyone else.")
+                        .font(AppFont.body)
                 }
 
                 Section {
@@ -68,9 +78,9 @@ struct SecurityLevels: View {
                             if saving { ProgressView() }
                         }
                     }
-                    .disabled(saving || table == session.table)
+                    .disabled(saving || table == session.table || hasBadRule)
                 } footer: {
-                    Text(note ?? "The Sysop always has every command.").font(AppFont.body)
+                    Text(hasBadRule ? "Fix the rule marked in red first." : note ?? "The Sysop always has every command.").font(AppFont.body)
                 }
             }
         }
@@ -80,12 +90,15 @@ struct SecurityLevels: View {
         }
     }
 
-    private func edit(_ command: Command, _ change: (inout CommandAccess) -> Void) {
-        var rule = table.access(command)
-        change(&rule)
+    private func setRule(_ command: Command, _ text: String) {
+        guard text != table.access(command).expression else { return }
         var commands = table.commands ?? [:]
-        commands[command.rawValue] = rule
+        commands[command.rawValue] = CommandAccess(rule: text)
         table.commands = commands
+    }
+
+    private var hasBadRule: Bool {
+        Command.allCases.contains { AccessRule.problem(table.access($0).expression) != nil }
     }
 
     private func save() async {
@@ -122,18 +135,25 @@ private struct LevelField: View {
     }
 }
 
-/// Flags, typed as letters ("G AA").
-private struct FlagField: View {
-    let title: String
-    @Binding var flags: [String]
+/// One rule, typed, read as you go: a problem shows in red under it.
+/// REM: shared by commands (Security Levels) and content (Logon Sequence, announcements).
+struct RuleField: View {
+    var title = "Rule (empty = everyone)"
+    @Binding var rule: String
     @State private var text = ""
 
     var body: some View {
-        TextField(title, text: $text)
-            .font(AppFont.body)
-            .capitalizeOnPhone(.characters)
-            .autocorrectionDisabled()
-            .onAppear { text = flags.joined(separator: " ") }
-            .onChange(of: text) { _, new in flags = SurveyFlag.parse(new) }
+        VStack(alignment: .leading, spacing: 6) {
+            TextField(title, text: $text, axis: .vertical)
+                .font(AppFont.body)
+                .monospaced()
+                .capitalizeOnPhone(.never)
+                .autocorrectionDisabled()
+                .onAppear { text = rule }
+                .onChange(of: text) { _, new in rule = new }
+            if let problem = AccessRule.problem(text) {
+                Text(problem).font(AppFont.body).foregroundStyle(.red)
+            }
+        }
     }
 }

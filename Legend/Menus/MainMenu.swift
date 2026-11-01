@@ -40,7 +40,9 @@ struct MainMenu: View {
                 }
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
                 // Planned until its screen is built ("we will go over each menu item to build everything out").
-                PlannedRow(title: "Link Tree Menu", icon: "link")
+                if session.can(.linkTreeMenu) {
+                    PlannedRow(title: "Link Tree Menu", icon: "link")
+                }
                 if session.can(.usersMenu) {
                     NavigationLink { UsersMenu() } label: { MenuRow(title: "Users Menu", icon: "person.3.fill", renegade: "O") }
                 }

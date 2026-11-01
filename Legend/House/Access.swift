@@ -33,6 +33,26 @@ struct CommandAccess: Codable, Equatable {
     var minLevel: Int
     var requires: [String] = []
     var blockedBy: [String] = []
+    /// The written rule (AccessRule). Nil on a table saved before rules: it's built from the three fields above.
+    var rule: String? = nil
+
+    init(minLevel: Int, requires: [String] = [], blockedBy: [String] = []) {
+        self.minLevel = minLevel; self.requires = requires; self.blockedBy = blockedBy
+    }
+
+    init(rule: String) { minLevel = 0; self.rule = rule }
+
+    /// The rule as written, or the older level / needs / blocked fields said as one.
+    var expression: String {
+        if let rule { return rule }
+        var parts: [String] = []
+        if minLevel > 0 { parts.append("level \(minLevel)") }
+        parts += requires
+        parts += blockedBy.map { "not \($0)" }
+        return parts.joined(separator: " and ")
+    }
+
+    func allows(level: Int, flags: Set<String>) -> Bool { AccessRule.allows(expression, level: level, flags: flags) }
 }
 
 /// The menu commands that carry an ACS, with where each starts.
@@ -43,29 +63,47 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his words, 2026-10-30: "in renegade every menu had an acs level or flag to designate privelages to be able to use
 /// like unverified users could log in but they didnt have high enough acs to acccess files doors or message boards".
 /// So every menu carries one; Messages, Doors and Files start at validated (11), the Users menu at application in (6).
+/// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
+/// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, usersMenu, sysopMenu, userEditor, surveyMenu
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu
+    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence
     var id: String { rawValue }
+
+    /// CloudKit takes these from the Sysop alone, so a rule letting anyone else in would open a screen that can't save.
+    var isSysopOnly: Bool {
+        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence].contains(self)
+    }
 
     var label: String {
         switch self {
         case .messageMenu: return "Message Menu"
         case .doorsMenu: return "Doors Menu"
         case .filesMenu: return "Files Menu"
+        case .linkTreeMenu: return "Link Tree Menu"
         case .usersMenu: return "Users Menu"
         case .sysopMenu: return "Sysop Menu"
         case .userEditor: return "User Editor"
         case .surveyMenu: return "Survey Menu"
+        case .validation: return "Validation"
+        case .sysopMail: return "Sysop Mail"
+        case .systemInfo: return "System Info"
+        case .reports: return "Reports"
+        case .securityLevels: return "Security Levels"
+        case .coSysops: return "Co-Sysops"
+        case .logonSequence: return "Logon Sequence"
         }
     }
 
     /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
     var starter: CommandAccess {
         switch self {
-        case .messageMenu, .doorsMenu, .filesMenu: return CommandAccess(minLevel: Earned.validated)
+        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu: return CommandAccess(minLevel: Earned.validated)
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
+        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence:
+            return CommandAccess(minLevel: Earned.sysop)
         }
     }
 }

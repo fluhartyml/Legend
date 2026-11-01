@@ -65,6 +65,8 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
 struct LogonStepSetting: Codable, Equatable, Identifiable {
     var step: LogonStep
     var on: Bool
+    /// Who sees this step (AccessRule); nil or empty = everyone.
+    var rule: String? = nil
     var id: String { step.id }
 }
 
@@ -73,6 +75,8 @@ struct Announcement: Codable, Equatable, Identifiable {
     var id = UUID()
     var posted = Date()
     var text = ""
+    /// Who sees it (AccessRule), e.g. "not X" for mature subject matter; nil or empty = everyone.
+    var rule: String? = nil
 }
 
 /// The Sysop's logon sequence, kept on the System record.
@@ -81,6 +85,13 @@ struct LogonSettings: Codable, Equatable {
     var announcements: [Announcement] = []
     var screenTitle = ""
     var screenText = ""
+    /// Who sees the Sysop's Screen (AccessRule); nil or empty = everyone.
+    var screenRule: String? = nil
+
+    /// Every rule on this sequence reads.
+    var rulesRead: Bool {
+        (steps.map(\.rule) + announcements.map(\.rule) + [screenRule]).allSatisfy { AccessRule.problem($0 ?? "") == nil }
+    }
 
     /// The saved order, with any step added to Legend since then at the end.
     var ordered: [LogonStepSetting] {
@@ -201,12 +212,14 @@ struct LogonSequenceView: View {
         // REM: a first-ever logon has no last visit, so "new" means the past week.
         let since = session.lastLogon ?? Date().addingTimeInterval(-7 * 86_400)
         var built: [Page] = []
-        for setting in settings.ordered where settings.isOn(setting.step) {
+        for setting in settings.ordered where settings.isOn(setting.step) && session.passes(setting.rule) {
             switch setting.step {
             case .survey:
                 if let found = try? await session.allUsersSurvey() { built.append(.survey(found.id, found.survey)) }
             case .announcements:
-                let fresh = settings.announcements.filter { $0.posted > since && !$0.text.isEmpty }.sorted { $0.posted > $1.posted }
+                let fresh = settings.announcements
+                    .filter { $0.posted > since && !$0.text.isEmpty && session.passes($0.rule) }
+                    .sorted { $0.posted > $1.posted }
                 if !fresh.isEmpty { built.append(.announcements(fresh)) }
             case .newUsers:
                 let callers = ((try? await Board.allCallers()) ?? [])
@@ -215,7 +228,7 @@ struct LogonSequenceView: View {
                 if !callers.isEmpty { built.append(.newUsers(callers)) }
             case .sysopScreen:
                 let text = settings.screenText.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty { built.append(.sysopScreen(settings.screenTitle.trimmingCharacters(in: .whitespaces), text)) }
+                if !text.isEmpty, session.passes(settings.screenRule) { built.append(.sysopScreen(settings.screenTitle.trimmingCharacters(in: .whitespaces), text)) }
             case .newMessages, .newDoors, .newFiles:
                 break
             }

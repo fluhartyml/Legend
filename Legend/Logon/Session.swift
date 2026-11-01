@@ -53,9 +53,14 @@ final class Session: ObservableObject {
     /// May you use this command? The Sysop always may; anyone else needs the level and the flags it asks for.
     func can(_ command: Command) -> Bool {
         if isSysop { return true }
-        let rule = table.access(command)
-        let mine = Set(flags)
-        return level >= rule.minLevel && Set(rule.requires).isSubset(of: mine) && mine.isDisjoint(with: rule.blockedBy)
+        if command.isSysopOnly { return false }
+        return table.access(command).allows(level: level, flags: Set(flags))
+    }
+
+    /// May you see this piece of content? Same rules as commands; empty = everyone; the Sysop sees everything.
+    func passes(_ rule: String?) -> Bool {
+        guard let rule, !rule.trimmingCharacters(in: .whitespaces).isEmpty, !isSysop else { return true }
+        return AccessRule.allows(rule, level: level, flags: Set(flags))
     }
 
     /// The Sysop changed the officers or the table: everyone's view of it updates now.
