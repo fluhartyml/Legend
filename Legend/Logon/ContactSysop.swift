@@ -27,21 +27,33 @@ struct ContactSysop: View {
                         Button("Done") { dismiss() }.font(AppFont.bodyBold)
                     }
                 } else {
+                    // REM: his TestFlight note, build 25 (2026-11-01 01:07): "Fonts are too light to see and handle user
+                    // name should be a separate line from email address". Each box gets its own section with a dark
+                    // heading, the hint inside is darker than the system's pale placeholder, and the footer is dark too.
                     Section {
-                        TextField("Your handle or name", text: $from).font(AppFont.body)
-                        TextField("Email for a reply (optional)", text: $replyTo)
+                        TextField(text: $from, prompt: hint("Your handle or name")) { Text("Handle") }
+                            .font(AppFont.body)
+                    } header: {
+                        label("Handle")
+                    }
+                    Section {
+                        TextField(text: $replyTo, prompt: hint("you@example.com")) { Text("Email") }
                             .font(AppFont.body)
                             .phoneKeyboard(.emailAddress)
                             .textContentType(.emailAddress)
                             .capitalizeOnPhone(.never)
                             .autocorrectionDisabled()
+                    } header: {
+                        label("Email for a reply (optional)")
                     }
                     Section {
-                        TextField("Your message", text: $text, axis: .vertical)
+                        TextField(text: $text, prompt: hint("Write to the Sysop"), axis: .vertical) { Text("Message") }
                             .font(AppFont.body)
                             .lineLimit(5...12)
+                    } header: {
+                        label("Message")
                     } footer: {
-                        Text("Only the Sysop reads this.").font(AppFont.body)
+                        Text("Only the Sysop reads this.").font(AppFont.body).foregroundStyle(.primary)
                     }
                     Section {
                         Button {
@@ -71,6 +83,16 @@ struct ContactSysop: View {
         .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 620)
         #endif
         .onAppear { if from.isEmpty { from = handle } }
+    }
+
+    /// A section heading in full-strength text, not the system's gray.
+    private func label(_ words: String) -> some View {
+        Text(words).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+    }
+
+    /// Hint text inside an empty box: darker than the default placeholder so it can be read.
+    private func hint(_ words: String) -> Text {
+        Text(words).foregroundStyle(.secondary)
     }
 
     private func send() async {
