@@ -206,6 +206,7 @@ enum Board {
             if let name = record["name"] as? String, !name.isEmpty { info.name = name }
             info.sysopName = record["sysopName"] as? String ?? ""
             info.webAddress = record["webAddress"] as? String ?? ""
+            info.shuttleText = record["shuttleText"] as? String ?? ""
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -223,6 +224,7 @@ enum Board {
         record["name"] = info.name
         record["sysopName"] = info.sysopName
         record["webAddress"] = info.webAddress
+        record["shuttleText"] = info.shuttleText
         record["accessTable"] = String(decoding: try JSONEncoder().encode(info.table), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
@@ -333,15 +335,13 @@ enum Board {
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }
 
-    // MARK: Hero picture (public, written by the Sysop)
+    // MARK: Board pictures (public, written by the Sysop)
 
-    private static let heroID = CKRecord.ID(recordName: "hero")
-
-    /// The Sysop's hero picture, or nil to use the one that ships with Legend.
-    /// REM: anyone could create a record named "hero", so it counts only when the Sysop made it (same as the survey).
-    static func hero(sysop: String, myKey: String) async throws -> Data? {
+    /// The Sysop's picture for a slot, or nil to use the one that ships with Legend.
+    /// REM: anyone could create a record with this name, so it counts only when the Sysop made it (same as the survey).
+    static func image(_ slot: BoardImageSlot, sysop: String, myKey: String) async throws -> Data? {
         do {
-            let record = try await board.record(for: heroID)
+            let record = try await board.record(for: CKRecord.ID(recordName: slot.recordName))
             guard creator(of: record, myKey: myKey) == sysop,
                   let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
             return try Data(contentsOf: url)
@@ -350,20 +350,20 @@ enum Board {
         }
     }
 
-    /// The Sysop sets the hero picture.
-    static func saveHero(_ data: Data) async throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("hero-\(UUID().uuidString).png")
+    /// The Sysop sets a slot's picture.
+    static func saveImage(_ slot: BoardImageSlot, _ data: Data) async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(slot.rawValue)-\(UUID().uuidString).png")
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
-        let record = CKRecord(recordType: "Hero", recordID: heroID)
+        let record = CKRecord(recordType: "BoardImage", recordID: CKRecord.ID(recordName: slot.recordName))
         record["image"] = CKAsset(fileURL: file)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
-    /// Back to the hero that ships with Legend.
-    static func clearHero() async throws {
+    /// Back to the picture that ships with Legend.
+    static func clearImage(_ slot: BoardImageSlot) async throws {
         do {
-            _ = try await board.modifyRecords(saving: [], deleting: [heroID])
+            _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: slot.recordName)])
         } catch let error as CKError where error.code == .unknownItem {
             return
         }

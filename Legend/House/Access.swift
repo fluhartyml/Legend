@@ -119,6 +119,8 @@ struct SystemInfo: Equatable {
     var name = System.starterName
     var sysopName = ""
     var webAddress = ""
+    /// The Shuttle's line under the picture. Empty = Legend's own line.
+    var shuttleText = ""
 
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }

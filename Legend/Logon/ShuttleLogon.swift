@@ -21,11 +21,9 @@ struct ShuttleLogon: View {
         VStack(alignment: .leading, spacing: 24) {
             // REM: his word, 2026-10-31: the Legend logo sits to the left of the board name, build line and page name.
             HStack(alignment: .center, spacing: 16) {
-                Image("LegendLogo")
-                    .resizable()
-                    .scaledToFit()
+                // REM: the Sysop's logo (System Info → Logo); his crown until the Sysop picks one.
+                BoardImageView(slot: .logo)
                     .frame(width: 96, height: 96)
-                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(systemName.name).font(AppFont.title)
                     BuildLine()
@@ -35,7 +33,8 @@ struct ShuttleLogon: View {
             // REM: the board's hero (System Info → Hero Image); the shuttle cockpit until the Sysop picks one.
             HeroView()
             // REM: "connect" and "users", never "call" or "callers" — nothing dials. His word 2026-10-31: "callers" was "a tad bit deceitful."
-            Text("Sign in to connect to the board. New users fill out a short application next.")
+            // REM: the Sysop writes this line in System Info → Shuttle Message.
+            Text(systemName.shuttleText)
                 .font(AppFont.body)
             Spacer()
             if let problem {

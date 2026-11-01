@@ -19,6 +19,9 @@ enum System {
 
     /// The name a brand-new board starts with, until its Sysop sets one.
     static let starterName = "Legend APP"
+    /// The Shuttle's line under the picture, until the Sysop writes their own.
+    /// REM: "connect" and "users", never "call" or "callers" — his word 2026-10-31: "callers" was "a tad bit deceitful."
+    static let starterShuttleText = "Sign in to connect to the board. New users fill out a short application next."
 }
 
 /// The board's name, watched by every screen so a change shows everywhere at once.
@@ -27,9 +30,19 @@ final class SystemName: ObservableObject {
     static let shared = SystemName()
 
     @Published private(set) var name: String
+    @Published private(set) var shuttleText: String
 
     private init() {
         name = UserDefaults.standard.string(forKey: "systemName") ?? System.starterName
+        shuttleText = UserDefaults.standard.string(forKey: "shuttleText") ?? System.starterShuttleText
+    }
+
+    func setShuttleText(_ new: String) {
+        let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = trimmed.isEmpty ? System.starterShuttleText : trimmed
+        guard value != shuttleText else { return }
+        shuttleText = value
+        UserDefaults.standard.set(value, forKey: "shuttleText")
     }
 
     func set(_ new: String) {

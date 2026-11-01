@@ -2,10 +2,13 @@
 //  SystemInfoScreen.swift
 //  Legend
 //
-//  System Info: the board's name, the Sysop's name and the board's web address (Renegade's *P system
-//  configuration, read by the MCI codes %BN, %SN and %BP). The Sysop's alone.
+//  System Info: the board's name, the Sysop's name, the board's web address, the Shuttle's message and every
+//  picture Legend shows (Renegade's *P system configuration, read by the MCI codes %BN, %SN and %BP).
+//  The Sysop's alone.
 //  REM: his word, 2026-10-31: "the first menu i am going to focus on is the sysop menu" · "we are going touse legend
 //  as my bbs name" · his MCI checklist note on %BP: "WEb address". Claude proposed this screen; his "yes".
+//  ⛔ REM: his principle, 2026-10-31: "all the images we use are or should be user replaceable configuration is what
+//  makes this app belong to the users" · "if we make that whole section configurable yes it probably will be".
 //  REM: only the Sysop made the System record, so only the Sysop's save sticks in CloudKit.
 
 #if !os(tvOS)
@@ -19,16 +22,10 @@ struct SystemInfoScreen: View {
     @State private var name = ""
     @State private var sysopName = ""
     @State private var webAddress = ""
+    @State private var shuttleText = ""
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
-    @ObservedObject private var hero = HeroImage.shared
-    @State private var heroWorking = false
-    @State private var heroNote: String?
-    #if !os(tvOS)
-    @State private var photo: PhotosPickerItem?
-    @State private var pickingFile = false
-    #endif
 
     var body: some View {
         MenuFrame(page: "System Info") {
@@ -59,7 +56,15 @@ struct SystemInfoScreen: View {
                 } header: {
                     Text("Web address").font(AppFont.body)
                 }
-                heroSection
+                Section {
+                    TextField(System.starterShuttleText, text: $shuttleText, axis: .vertical)
+                        .font(AppFont.body)
+                        .lineLimit(2...6)
+                } header: {
+                    Text("Shuttle message").font(AppFont.body)
+                } footer: {
+                    Text("Shown under the Shuttle picture. Left blank, Legend's own line is used.").font(AppFont.body)
+                }
                 Section {
                     Button { Task { await save() } } label: {
                         HStack {
@@ -76,95 +81,18 @@ struct SystemInfoScreen: View {
                         Text(note).font(AppFont.body)
                     }
                 }
+                ForEach(BoardImageSlot.allCases) { slot in
+                    BoardImagePicker(slot: slot)
+                }
             }
         }
-        #if !os(tvOS)
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            Task {
-                let data = try? await item.loadTransferable(type: Data.self)
-                photo = nil
-                await setHero(data)
-            }
-        }
-        .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.image]) { result in
-            guard case .success(let url) = result else { return }
-            let open = url.startAccessingSecurityScopedResource()
-            let data = try? Data(contentsOf: url)
-            if open { url.stopAccessingSecurityScopedResource() }
-            Task { await setHero(data) }
-        }
-        #endif
         .onAppear {
             guard let info = session.system else { return }
             name = info.name
             sysopName = info.sysopName
             webAddress = info.webAddress
+            shuttleText = info.shuttleText
         }
-    }
-
-    /// Hero Image: what's up now, and the ways to change it.
-    /// REM: his word, 2026-10-31: the hero is "choosable by the sysop". Photos or Files; Apple TV has neither, so it shows only.
-    @ViewBuilder private var heroSection: some View {
-        Section {
-            HeroView(maxHeight: 220)
-            #if os(tvOS)
-            Text("Change it from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
-            #else
-            PhotosPicker(selection: $photo, matching: .images) {
-                Text("Choose from Photos").font(AppFont.bodyBold)
-            }
-            .disabled(heroWorking)
-            Button { pickingFile = true } label: {
-                Text("Choose from Files").font(AppFont.bodyBold)
-            }
-            .disabled(heroWorking)
-            #endif
-            if hero.custom != nil {
-                Button { Task { await clearHero() } } label: {
-                    Text("Use Legend's Shuttle Picture Again").font(AppFont.bodyBold)
-                }
-                .disabled(heroWorking)
-            }
-        } header: {
-            Text("Hero Image").font(AppFont.body)
-        } footer: {
-            if heroWorking {
-                ProgressView()
-            } else {
-                Text(heroNote ?? "Shown on the Shuttle Logon. Everyone on the board sees it.").font(AppFont.body)
-            }
-        }
-    }
-
-    private func setHero(_ picked: Data?) async {
-        guard let picked, let data = HeroImage.prepared(picked) else {
-            heroNote = "That file isn't a picture Legend can read."
-            return
-        }
-        heroWorking = true
-        heroNote = nil
-        do {
-            try await Board.saveHero(data)
-            hero.set(data)
-            heroNote = "Saved. Everyone sees the new hero at their next logon."
-        } catch {
-            heroNote = Board.explain(error)
-        }
-        heroWorking = false
-    }
-
-    private func clearHero() async {
-        heroWorking = true
-        heroNote = nil
-        do {
-            try await Board.clearHero()
-            hero.set(nil)
-            heroNote = "Back to Legend's shuttle picture."
-        } catch {
-            heroNote = Board.explain(error)
-        }
-        heroWorking = false
     }
 
     private func save() async {
@@ -175,12 +103,106 @@ struct SystemInfoScreen: View {
         info.name = name.trimmingCharacters(in: .whitespaces)
         info.sysopName = sysopName.trimmingCharacters(in: .whitespaces)
         info.webAddress = webAddress.trimmingCharacters(in: .whitespaces)
+        info.shuttleText = shuttleText.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             try await Board.saveSystemInfo(info)
             session.systemChanged(info)
             note = "Saved."
         } catch {
             problem = Board.explain(error)
+        }
+        working = false
+    }
+}
+
+/// One replaceable picture: what's up now, and the ways to change it. Saves on its own the moment one is picked.
+/// REM: Photos or Files; Apple TV has neither, so it shows the picture only.
+struct BoardImagePicker: View {
+    let slot: BoardImageSlot
+    @ObservedObject private var images = BoardImages.shared
+    @State private var working = false
+    @State private var note: String?
+    #if !os(tvOS)
+    @State private var photo: PhotosPickerItem?
+    @State private var pickingFile = false
+    #endif
+
+    var body: some View {
+        Section {
+            BoardImageView(slot: slot)
+                .frame(maxWidth: .infinity, maxHeight: slot == .logo ? 120 : 220)
+            #if os(tvOS)
+            Text("Change it from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+            #else
+            PhotosPicker(selection: $photo, matching: .images) {
+                Text("Choose from Photos").font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            Button { pickingFile = true } label: {
+                Text("Choose from Files").font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            #endif
+            if images.custom[slot] != nil {
+                Button { Task { await clear() } } label: {
+                    Text("Use Legend's \(slot.label) Again").font(AppFont.bodyBold)
+                }
+                .disabled(working)
+            }
+        } header: {
+            Text(slot.label).font(AppFont.body)
+        } footer: {
+            if working {
+                ProgressView()
+            } else {
+                Text(note ?? "\(slot.footer) Everyone on the board sees it.").font(AppFont.body)
+            }
+        }
+        #if !os(tvOS)
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                photo = nil
+                await set(data)
+            }
+        }
+        .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            let open = url.startAccessingSecurityScopedResource()
+            let data = try? Data(contentsOf: url)
+            if open { url.stopAccessingSecurityScopedResource() }
+            Task { await set(data) }
+        }
+        #endif
+    }
+
+    private func set(_ picked: Data?) async {
+        guard let picked, let data = BoardImages.prepared(picked) else {
+            note = "That file isn't a picture Legend can read."
+            return
+        }
+        working = true
+        note = nil
+        do {
+            try await Board.saveImage(slot, data)
+            images.set(slot, data)
+            note = "Saved. Everyone sees it at their next logon."
+        } catch {
+            note = Board.explain(error)
+        }
+        working = false
+    }
+
+    private func clear() async {
+        working = true
+        note = nil
+        do {
+            try await Board.clearImage(slot)
+            images.set(slot, nil)
+            note = "Back to Legend's \(slot.label.lowercased())."
+        } catch {
+            note = Board.explain(error)
         }
         working = false
     }

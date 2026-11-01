@@ -58,6 +58,7 @@ final class Session: ObservableObject {
     func systemChanged(_ info: SystemInfo) {
         system = info
         SystemName.shared.set(info.name)
+        SystemName.shared.setShuttleText(info.shuttleText)
         isCoSysop = info.coSysops.contains(myKey ?? "")
     }
 
@@ -142,10 +143,13 @@ final class Session: ObservableObject {
         system = try await Board.systemInfo(myKey: key)
         if let system {
             SystemName.shared.set(system.name)
+            SystemName.shared.setShuttleText(system.shuttleText)
             // REM: if the hero can't be read, the last one this device saw stays up.
-            do {
-                HeroImage.shared.set(try await Board.hero(sysop: system.sysop, myKey: key))
-            } catch {}
+            for slot in BoardImageSlot.allCases {
+                do {
+                    BoardImages.shared.set(slot, try await Board.image(slot, sysop: system.sysop, myKey: key))
+                } catch {}
+            }
         }
         guard let system else {
             isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []
