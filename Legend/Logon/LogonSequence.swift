@@ -1,0 +1,235 @@
+//
+//  LogonSequence.swift
+//  Legend
+//
+//  The logon sequence: what a user sees between opening Legend and Home, on the first open of each day.
+//  The Sysop sets the steps, their order and which are on (Sysop Menu → Logon Sequence).
+//  REM: his vision, 2026-11-01: "a panel of toggle switches set by the sysop tat include everything the end user sees
+//  from the launching of the legend app to the 'home screen' or main menu" · "they should also have grabbers to
+//  rearrange the sequence order".
+//  REM: his correction, 2026-11-01: users sign in with Apple once and never log off; they only open and close the app.
+//  So "logon" means opening the app, and his ruling: "first open of the day because every open would end up being
+//  every time legend app goes to the background".
+//  REM: his list, 2026-11-01: "announcements new messages (email and public message boards) new door announcementa
+//  files menu announcements new users to legend announcements and sysop defined", after the "All users" survey.
+
+import SwiftUI
+
+/// One step of the sequence. A step whose feature isn't built yet can be ordered but not switched on.
+enum LogonStep: String, Codable, CaseIterable, Identifiable {
+    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .survey: return "All Users Survey"
+        case .announcements: return "Announcements"
+        case .newMessages: return "New Messages"
+        case .newDoors: return "New Doors"
+        case .newFiles: return "New Files"
+        case .newUsers: return "New Users"
+        case .sysopScreen: return "Sysop's Screen"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .survey: return "list.bullet.clipboard.fill"
+        case .announcements: return "megaphone.fill"
+        case .newMessages: return "envelope.badge.fill"
+        case .newDoors: return "flag.checkered"
+        case .newFiles: return "books.vertical.fill"
+        case .newUsers: return "person.badge.plus"
+        case .sysopScreen: return "key.fill"
+        }
+    }
+
+    /// What the step shows the user, for the Sysop's panel.
+    var detail: String {
+        switch self {
+        case .survey: return "The survey set to All users, until each user has taken it."
+        case .announcements: return "Your announcements posted since their last visit."
+        case .newMessages: return "Waits on Message Bases and mail: email and public boards."
+        case .newDoors: return "Waits on the Doors Menu."
+        case .newFiles: return "Waits on the Files Menu."
+        case .newUsers: return "Who joined since their last visit."
+        case .sysopScreen: return "Your own screen, written below."
+        }
+    }
+
+    /// Built steps can be switched on. REM: the rest are Legend's R&D planned rows (his exception, 2026-10-30).
+    var isBuilt: Bool { ![.newMessages, .newDoors, .newFiles].contains(self) }
+}
+
+struct LogonStepSetting: Codable, Equatable, Identifiable {
+    var step: LogonStep
+    var on: Bool
+    var id: String { step.id }
+}
+
+/// One announcement the Sysop posts.
+struct Announcement: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var posted = Date()
+    var text = ""
+}
+
+/// The Sysop's logon sequence, kept on the System record.
+struct LogonSettings: Codable, Equatable {
+    var steps: [LogonStepSetting] = LogonStep.allCases.map { LogonStepSetting(step: $0, on: $0.isBuilt && $0 != .sysopScreen) }
+    var announcements: [Announcement] = []
+    var screenTitle = ""
+    var screenText = ""
+
+    /// The saved order, with any step added to Legend since then at the end.
+    var ordered: [LogonStepSetting] {
+        let missing = LogonStep.allCases.filter { step in !steps.contains { $0.step == step } }
+        return steps + missing.map { LogonStepSetting(step: $0, on: false) }
+    }
+
+    func isOn(_ step: LogonStep) -> Bool { step.isBuilt && (steps.first { $0.step == step }?.on ?? false) }
+}
+
+/// What the user sees, step by step. Steps with nothing new are passed over; the last one leads Home.
+struct LogonSequenceView: View {
+    @EnvironmentObject private var session: Session
+    @State private var pages: [Page] = []
+    @State private var index = 0
+    @State private var loaded = false
+    @State private var problem: String?
+
+    enum Page {
+        case survey(UUID, Survey)
+        case announcements([Announcement])
+        case newUsers([Caller])
+        case sysopScreen(String, String)
+    }
+
+    var body: some View {
+        NavigationStack {
+            if let problem {
+                MenuFrame(page: "Logon") {
+                    Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+                    Section { continueButton }
+                }
+            } else if !loaded {
+                VStack(spacing: 16) {
+                    ProgressView()
+                    Text("Logging on…").font(AppFont.body)
+                }
+            } else if index < pages.count {
+                page(pages[index])
+            }
+        }
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func page(_ page: Page) -> some View {
+        switch page {
+        case .survey(let id, let survey):
+            SurveyRunner(survey: survey, startAt: SurveyPlace.get(id)) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(System.name).font(AppFont.title)
+                    BuildLine()
+                    Text("Survey").font(AppFont.heading).foregroundStyle(.secondary)
+                }
+            } onFinish: { result in
+                Task { await record(result, id: id) }
+            }
+            .id(id)
+        case .announcements(let list):
+            MenuFrame(page: "Announcements") {
+                ForEach(list) { item in
+                    Section {
+                        Text(item.text).font(AppFont.body).foregroundStyle(.primary)
+                    } header: {
+                        Text(item.posted.formatted(date: .abbreviated, time: .omitted)).font(AppFont.body)
+                    }
+                }
+                Section { continueButton }
+            }
+        case .newUsers(let callers):
+            MenuFrame(page: "New Users") {
+                Section {
+                    ForEach(callers) { caller in
+                        HStack {
+                            Text(caller.handle).font(AppFont.bodyBold)
+                            Spacer()
+                            if let applied = caller.applied {
+                                Text(applied.formatted(date: .abbreviated, time: .omitted)).font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Joined since your last visit").font(AppFont.body)
+                }
+                Section { continueButton }
+            }
+        case .sysopScreen(let title, let text):
+            MenuFrame(page: title.isEmpty ? "From the Sysop" : title) {
+                Section { Text(text).font(AppFont.body).foregroundStyle(.primary) }
+                Section { continueButton }
+            }
+        }
+    }
+
+    private var continueButton: some View {
+        Button(index + 1 < pages.count && problem == nil ? "Continue" : "Continue to Home") { next() }
+            .font(AppFont.bodyBold)
+    }
+
+    private func next() {
+        problem = nil
+        if index + 1 < pages.count { index += 1 } else { session.finishLogon() }
+    }
+
+    private func record(_ result: SurveyResult, id: UUID) async {
+        do {
+            try await session.recordSurvey(result, id: id)
+            SurveyPlace.set(result.leftAt, for: id)
+            next()
+        } catch {
+            problem = Board.explain(error)
+        }
+    }
+
+    /// Builds today's pages from the Sysop's order. Anything that can't be read is passed over, never a wall.
+    private func load() async {
+        let settings = session.system?.logon ?? LogonSettings()
+        // REM: a first-ever logon has no last visit, so "new" means the past week.
+        let since = session.lastLogon ?? Date().addingTimeInterval(-7 * 86_400)
+        var built: [Page] = []
+        for setting in settings.ordered where settings.isOn(setting.step) {
+            switch setting.step {
+            case .survey:
+                if let found = try? await session.allUsersSurvey() { built.append(.survey(found.id, found.survey)) }
+            case .announcements:
+                let fresh = settings.announcements.filter { $0.posted > since && !$0.text.isEmpty }.sorted { $0.posted > $1.posted }
+                if !fresh.isEmpty { built.append(.announcements(fresh)) }
+            case .newUsers:
+                let callers = ((try? await Board.allCallers()) ?? [])
+                    .filter { $0.id != session.myKey && !session.blocked.contains($0.id) && ($0.applied ?? .distantPast) > since }
+                    .sorted { ($0.applied ?? .distantPast) > ($1.applied ?? .distantPast) }
+                if !callers.isEmpty { built.append(.newUsers(callers)) }
+            case .sysopScreen:
+                let text = settings.screenText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { built.append(.sysopScreen(settings.screenTitle.trimmingCharacters(in: .whitespaces), text)) }
+            case .newMessages, .newDoors, .newFiles:
+                break
+            }
+        }
+        pages = built
+        loaded = true
+        if built.isEmpty { session.finishLogon() }
+    }
+}
+
+/// Where a user stopped in an All users survey with End / Come back later, kept on this device.
+/// REM: the next day's logon picks up at that question; finished, it's cleared.
+enum SurveyPlace {
+    private static func key(_ id: UUID) -> String { "surveyPlace-\(id.uuidString)" }
+    static func get(_ id: UUID) -> UUID? { UserDefaults.standard.string(forKey: key(id)).flatMap(UUID.init(uuidString:)) }
+    static func set(_ place: UUID?, for id: UUID) { UserDefaults.standard.set(place?.uuidString, forKey: key(id)) }
+}

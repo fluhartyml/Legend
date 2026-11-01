@@ -34,6 +34,9 @@ struct SysopMenu: View {
                     NavigationLink { ReportsScreen() } label: {
                         MenuRow(title: "Reports", icon: "exclamationmark.bubble.fill")
                     }
+                    NavigationLink { LogonSequenceEditor() } label: {
+                        MenuRow(title: "Logon Sequence", icon: "door.left.hand.open")
+                    }
                     NavigationLink { SecurityLevels() } label: {
                         MenuRow(title: "Security Levels", icon: "list.number", renegade: "*P")
                     }

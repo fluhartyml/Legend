@@ -31,6 +31,8 @@ struct Caller: Identifiable, Hashable {
     var answers: [SurveyAnswer] = []
     /// The survey question they stopped at with End / Come back later; nil once it's finished (or never started).
     var surveyLeftAt: UUID?
+    /// Surveys finished, by id, so an All users survey isn't given twice.
+    var surveysTaken: [String] = []
 }
 
 enum Board {
@@ -91,6 +93,8 @@ enum Board {
         // REM: written only when there's a place to keep, or one to clear (a key left unset keeps its old value).
         // Never on a plain application, so applying works even before the field is deployed to production.
         if caller.surveyLeftAt != nil || clearingSurveyPlace { record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString }
+        // REM: same reason: written only once there's something in it.
+        if !caller.surveysTaken.isEmpty { record["surveysTaken"] = caller.surveysTaken }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -114,7 +118,8 @@ enum Board {
                       applied: record.creationDate,
                       flags: record["flags"] as? [String] ?? [],
                       answers: answers,
-                      surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)))
+                      surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)),
+                      surveysTaken: record["surveysTaken"] as? [String] ?? [])
     }
 
     // MARK: New user survey (public, written by the Sysop)
@@ -123,6 +128,9 @@ enum Board {
 
     /// What Legend puts surveys to. The module stores the keys; Legend names them.
     static let newUserUse = SurveyUse(key: "newUser", label: "New users")
+    /// REM: his build 18 note, refined 2026-11-01: "If new user survey, or any survey, is set \"all users\" new and old
+    /// that havnt taken it get it in their next login routine".
+    static let allUsersUse = SurveyUse(key: "allUsers", label: "All users")
 
     /// Every survey the Sysop has written; empty when there are none.
     /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.
@@ -214,6 +222,11 @@ enum Board {
             info.webAddress = record["webAddress"] as? String ?? ""
             info.shuttleText = record["shuttleText"] as? String ?? ""
             info.tagline = record["tagline"] as? String ?? ""
+            // REM: unreadable (say, a step from a newer Legend), it falls back to the starting sequence.
+            if let json = record["logon"] as? String,
+               let logon = try? JSONDecoder().decode(LogonSettings.self, from: Data(json.utf8)) {
+                info.logon = logon
+            }
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -234,6 +247,13 @@ enum Board {
         record["shuttleText"] = info.shuttleText
         record["tagline"] = info.tagline
         record["accessTable"] = String(decoding: try JSONEncoder().encode(info.table), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// The Sysop saves the logon sequence. Its own save, so System Info's Save works before this field is deployed.
+    static func saveLogon(_ logon: LogonSettings) async throws {
+        let record = try await board.record(for: systemID)
+        record["logon"] = String(decoding: try JSONEncoder().encode(logon), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 

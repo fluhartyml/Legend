@@ -123,6 +123,8 @@ struct SystemInfo: Equatable {
     var shuttleText = ""
     /// The board's tagline or motto, shown under the board name in App Store copies.
     var tagline = ""
+    /// The logon sequence: steps, order, announcements, the Sysop's screen (Sysop Menu → Logon Sequence).
+    var logon = LogonSettings()
 
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }

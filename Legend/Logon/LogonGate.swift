@@ -9,6 +9,7 @@ import SwiftUI
 struct LogonGate: View {
     @StateObject private var session = Session()
     @ObservedObject private var systemName = SystemName.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -24,7 +25,7 @@ struct LogonGate: View {
             case .application:
                 NewUserApplication()
             case .onBoard:
-                RootTabs()
+                if session.logonDue { LogonSequenceView() } else { RootTabs() }
             case .banned(let bans):
                 NavigationStack { BannedScreen(bans: bans) }
             case .trouble(let message):
@@ -40,5 +41,7 @@ struct LogonGate: View {
         }
         .environmentObject(session)
         .task { await session.start() }
+        // REM: Legend can sit in memory overnight; the first return to it on a new day is that day's logon.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { session.checkLogonDay() } }
     }
 }

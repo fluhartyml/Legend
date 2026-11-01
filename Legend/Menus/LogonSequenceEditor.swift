@@ -1,0 +1,131 @@
+//
+//  LogonSequenceEditor.swift
+//  Legend
+//
+//  Sysop Menu → Logon Sequence: the steps every user sees on their first open of the day, in the Sysop's order,
+//  each switched on or off; the announcements; and the Sysop's own screen.
+//  REM: his words, 2026-11-01: "a panel of toggle switches set by the sysop" · "they should also have grabbers to
+//  rearrange the sequence order".
+
+import SwiftUI
+
+struct LogonSequenceEditor: View {
+    @EnvironmentObject private var session: Session
+    @State private var settings = LogonSettings()
+    @State private var newAnnouncement = ""
+    @State private var working = false
+    @State private var note: String?
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: "Logon Sequence") {
+            if !session.isSysop {
+                Section { Text("Only the Sysop sets the logon sequence.").font(AppFont.body) }
+            } else {
+                Section {
+                    ForEach($settings.steps) { $setting in
+                        stepRow($setting)
+                    }
+                    .onMove { settings.steps.move(fromOffsets: $0, toOffset: $1) }
+                } header: {
+                    Text("Steps, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                } footer: {
+                    Text("Runs on each user's first open of the day. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
+                        .font(AppFont.body)
+                }
+                Section {
+                    TextField("Write an announcement", text: $newAnnouncement, axis: .vertical)
+                        .font(AppFont.body)
+                        .lineLimit(2...6)
+                    Button("Post Announcement") {
+                        let text = newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines)
+                        settings.announcements.insert(Announcement(text: text), at: 0)
+                        newAnnouncement = ""
+                    }
+                    .font(AppFont.bodyBold)
+                    .disabled(newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    ForEach(settings.announcements) { item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.posted.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
+                            Text(item.text).font(AppFont.body)
+                        }
+                    }
+                    .onDelete { settings.announcements.remove(atOffsets: $0) }
+                } header: {
+                    Text("Announcements").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                } footer: {
+                    Text("Each user sees the ones posted since their last visit. Saved with Save below.").font(AppFont.body)
+                }
+                Section {
+                    TextField("Title", text: $settings.screenTitle).font(AppFont.body)
+                    TextField("What every user reads", text: $settings.screenText, axis: .vertical)
+                        .font(AppFont.body)
+                        .lineLimit(3...10)
+                } header: {
+                    Text("Sysop's Screen").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                } footer: {
+                    Text("Shown every day while its step is on. Left blank, it's passed over.").font(AppFont.body)
+                }
+                Section {
+                    Button { Task { await save() } } label: {
+                        HStack {
+                            Text("Save").font(AppFont.bodyBold)
+                            Spacer()
+                            if working { ProgressView() }
+                        }
+                    }
+                    .disabled(working || settings == (session.system?.logon ?? LogonSettings()))
+                } footer: {
+                    if let problem {
+                        Text(problem).font(AppFont.body).foregroundStyle(.red)
+                    } else if let note {
+                        Text(note).font(AppFont.body)
+                    }
+                }
+            }
+        }
+        #if os(iOS)
+        // REM: the grabbers show only in edit mode, so the panel is always in it.
+        .environment(\.editMode, .constant(.active))
+        #endif
+        .onAppear { settings = session.system?.logon ?? LogonSettings(); settings.steps = settings.ordered }
+    }
+
+    @ViewBuilder
+    private func stepRow(_ setting: Binding<LogonStepSetting>) -> some View {
+        let step = setting.wrappedValue.step
+        if step.isBuilt {
+            Toggle(isOn: setting.on) { label(step) }
+        } else {
+            label(step).opacity(0.45).accessibilityLabel("\(step.title), not built yet")
+        }
+    }
+
+    private func label(_ step: LogonStep) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: step.icon).font(AppFont.heading).frame(width: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(step.title).font(AppFont.bodyBold).foregroundStyle(.primary)
+                Text(step.detail).font(AppFont.body).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func save() async {
+        working = true
+        problem = nil
+        note = nil
+        do {
+            try await Board.saveLogon(settings)
+            if var info = session.system {
+                info.logon = settings
+                session.systemChanged(info)
+            }
+            note = "Saved. Users see it on their next first open of the day."
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+}

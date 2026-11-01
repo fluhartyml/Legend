@@ -35,6 +35,10 @@ final class Session: ObservableObject {
     @Published private(set) var title = ""
     /// Who you've blocked. Every screen that shows other users hides them.
     @Published private(set) var blocked: Set<String> = []
+    /// Today's logon sequence hasn't run yet: it shows before Home.
+    @Published private(set) var logonDue = false
+    /// The survey filling "New users" when the application was read, so it counts as taken once answered.
+    private var newUserSurveyID: UUID?
 
     /// Block or unblock someone, saved to your private iCloud.
     func setBlocked(_ key: String, _ on: Bool) async throws {
@@ -112,6 +116,7 @@ final class Session: ObservableObject {
                     }
                 }
                 stage = .onBoard
+                checkLogonDay()
             } else {
                 stage = .application
             }
@@ -123,19 +128,70 @@ final class Session: ObservableObject {
     /// The board's new user survey, if the Sysop has written one. Empty on a board with no Sysop yet.
     func newUserSurvey() async throws -> Survey {
         guard let key = myKey, let sysop = try await Board.sysopKey(myKey: key) else { return Survey() }
-        return try await Board.surveyLibrary(sysop: sysop, myKey: key).survey(for: Board.newUserUse.key)
+        let library = try await Board.surveyLibrary(sysop: sysop, myKey: key)
+        let survey = library.survey(for: Board.newUserUse.key)
+        newUserSurveyID = survey.isEmpty ? nil : library.assignments[Board.newUserUse.key]
+        return survey
     }
 
     /// The new user application is sent, with the survey's answers and flags. The first caller ever becomes the Sysop.
     func apply(handle: String, realName: String, survey: SurveyResult = SurveyResult()) async throws {
         guard let key = myKey else { return }
+        // REM: a New users survey answered to the end counts as taken, so the same survey set to All users isn't asked again.
+        let taken = survey.leftAt == nil && !survey.answers.isEmpty ? [newUserSurveyID?.uuidString].compactMap { $0 } : []
         let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
-                            flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt)
+                            flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt, surveysTaken: taken)
         try await Board.saveCaller(caller)
         _ = try await Board.claimSysop()
         me = caller
         try await refreshAccess()
+        // REM: a new user has just been through the application; today's logon sequence starts tomorrow.
+        finishLogon()
         stage = .onBoard
+    }
+
+    // MARK: Logon sequence
+
+    private var lastLogonKey: String { "lastLogon-\(myKey ?? "")" }
+
+    /// When this user last finished the logon sequence on this device; nil if never.
+    var lastLogon: Date? { UserDefaults.standard.object(forKey: lastLogonKey) as? Date }
+
+    /// On the board and not logged on yet today? Then the sequence is due. Called at launch and on every return
+    /// to the foreground, so the first open of a new day gets it even if Legend stayed in memory overnight.
+    func checkLogonDay() {
+        guard stage == .onBoard, !logonDue else { return }
+        if let last = lastLogon, Calendar.current.isDateInToday(last) { return }
+        logonDue = true
+    }
+
+    func finishLogon() {
+        UserDefaults.standard.set(Date(), forKey: lastLogonKey)
+        logonDue = false
+    }
+
+    /// The survey set to All users, if this user hasn't taken it.
+    func allUsersSurvey() async throws -> (id: UUID, survey: Survey)? {
+        guard let key = myKey, let system else { return nil }
+        let library = try await Board.surveyLibrary(sysop: system.sysop, myKey: key)
+        guard let id = library.assignments[Board.allUsersUse.key] else { return nil }
+        let survey = library.survey(for: Board.allUsersUse.key)
+        guard !survey.isEmpty, !(me?.surveysTaken.contains(id.uuidString) ?? false) else { return nil }
+        // REM: the same survey left partway as the New users survey waits on Home's "Finish" row instead.
+        if me?.surveyLeftAt != nil, library.assignments[Board.newUserUse.key] == id { return nil }
+        return (id, survey)
+    }
+
+    /// An All users survey's answers join this user's; finished, it's marked taken.
+    func recordSurvey(_ result: SurveyResult, id: UUID) async throws {
+        guard var caller = me else { return }
+        let retaken = Set(result.answers.map(\.question))
+        caller.answers = caller.answers.filter { !retaken.contains($0.question) } + result.answers
+        caller.flags = SurveyFlag.sorted(Set(caller.flags + result.flags))
+        if result.leftAt == nil, !caller.surveysTaken.contains(id.uuidString) { caller.surveysTaken.append(id.uuidString) }
+        try await Board.saveCaller(caller)
+        me = caller
+        try await refreshAccess()
     }
 
     /// The rest of a new user survey left with End / Come back later: these answers join the ones already sent,
@@ -200,6 +256,7 @@ final class Session: ObservableObject {
         flags = []
         title = ""
         blocked = []
+        logonDue = false
         stage = .shuttle
     }
 

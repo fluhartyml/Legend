@@ -189,6 +189,7 @@ DEFINE SCHEMA
         kind            STRING QUERYABLE,
         realName        STRING,
         surveyLeftAt    STRING,
+        surveysTaken    LIST<STRING>,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
@@ -329,6 +330,7 @@ DEFINE SCHEMA
         "___recordID"   REFERENCE,
         accessTable     STRING,
         coSysops        LIST<STRING>,
+        logon           STRING,
         name            STRING,
         shuttleText     STRING,
         sysopName       STRING,

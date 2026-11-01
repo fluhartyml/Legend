@@ -87,7 +87,7 @@ struct SurveyScreen: View {
     @State private var opened: SavedSurvey.ID?
 
     private var results: SurveyResultsSource {
-        SurveyResultsSource(note: "Answers come from new users' applications.") { saved in
+        SurveyResultsSource(note: "Answers come from new users' applications and All users surveys.") { saved in
             // REM: each caller's answers, kept to this survey's own questions.
             let prompts = Set(saved.survey.questions.map(\.prompt))
             return try await Board.allCallers()
@@ -106,7 +106,7 @@ struct SurveyScreen: View {
                 Section {
                     ForEach(SurveyStatus.allCases, id: \.self) { status in
                         NavigationLink {
-                            SurveyList(library: $store.library, status: status, uses: [Board.newUserUse], results: results)
+                            SurveyList(library: $store.library, status: status, uses: [Board.newUserUse, Board.allUsersUse], results: results)
                         } label: {
                             HStack {
                                 MenuRow(title: status.label, icon: icon(status))
@@ -140,7 +140,7 @@ struct SurveyScreen: View {
         .navigationDestination(item: $opened) { id in
             if let saved = store.library.surveys.first(where: { $0.id == id }) {
                 SavedSurveyEditor(saved: .element(id, in: $store.library.surveys, fallback: saved),
-                                  library: $store.library, uses: [Board.newUserUse], results: results)
+                                  library: $store.library, uses: [Board.newUserUse, Board.allUsersUse], results: results)
             }
         }
         .task {
