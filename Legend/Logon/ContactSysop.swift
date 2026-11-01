@@ -31,7 +31,7 @@ struct ContactSysop: View {
                     // name should be a separate line from email address". Each box gets its own section with a dark
                     // heading, the hint inside is darker than the system's pale placeholder, and the footer is dark too.
                     Section {
-                        TextField(text: $from, prompt: hint("Your handle or name")) { Text("Handle") }
+                        TextField(text: $from, prompt: hint("User Name")) { Text("Handle") }
                             .font(AppFont.body)
                     } header: {
                         label("Handle")
