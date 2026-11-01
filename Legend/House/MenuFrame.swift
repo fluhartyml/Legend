@@ -37,25 +37,24 @@ struct MenuFrame<Rows: View>: View {
     }
 }
 
-/// The line right under the board's name on every screen: the build while Legend is being tested, the board's
-/// tagline once it's an App Store copy.
+/// The lines right under the board's name on every screen: the board's tagline, then the build while Legend is being
+/// tested. An App Store copy shows the tagline only.
 /// REM: his TestFlight note, 2026-10-30 21:41 (build 16): "I don't see a build number in an obvious location" · his word:
 /// "yes put it under legend app on every screen". Standing order: every build on his devices shows its commit number.
-/// REM: his word, 2026-10-31: "where it says build 30 that is development but for distrobution i want that line to be a
-/// configurable tag line or motto". Xcode and TestFlight copies keep the build line (the standing order); only an App
-/// Store copy shows the tagline, and System Info still shows its build.
+/// REM: his word, 2026-10-31: "for distrobution i want that line to be a configurable tag line or motto".
+/// REM: his word, 2026-11-01: "move the tag line above the build bellow the board name". The tagline shows in every
+/// copy now, under the board name; Xcode and TestFlight copies add the build line under it.
 struct BuildLine: View {
     @ObservedObject private var distribution = Distribution.shared
     @ObservedObject private var systemName = SystemName.shared
 
     var body: some View {
-        if distribution.isAppStore {
-            if !systemName.tagline.isEmpty {
-                Text(systemName.tagline)
-                    .font(AppFont.body)
-                    .foregroundStyle(.secondary)
-            }
-        } else {
+        if !systemName.tagline.isEmpty {
+            Text(systemName.tagline)
+                .font(AppFont.body)
+                .foregroundStyle(.secondary)
+        }
+        if !distribution.isAppStore {
             BuildStampText()
         }
     }
