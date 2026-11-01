@@ -207,6 +207,7 @@ enum Board {
             info.sysopName = record["sysopName"] as? String ?? ""
             info.webAddress = record["webAddress"] as? String ?? ""
             info.shuttleText = record["shuttleText"] as? String ?? ""
+            info.tagline = record["tagline"] as? String ?? ""
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -225,6 +226,7 @@ enum Board {
         record["sysopName"] = info.sysopName
         record["webAddress"] = info.webAddress
         record["shuttleText"] = info.shuttleText
+        record["tagline"] = info.tagline
         record["accessTable"] = String(decoding: try JSONEncoder().encode(info.table), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }

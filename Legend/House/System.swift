@@ -31,10 +31,20 @@ final class SystemName: ObservableObject {
 
     @Published private(set) var name: String
     @Published private(set) var shuttleText: String
+    /// The board's tagline or motto (System Info). Empty = none.
+    @Published private(set) var tagline: String
 
     private init() {
         name = UserDefaults.standard.string(forKey: "systemName") ?? System.starterName
         shuttleText = UserDefaults.standard.string(forKey: "shuttleText") ?? System.starterShuttleText
+        tagline = UserDefaults.standard.string(forKey: "tagline") ?? ""
+    }
+
+    func setTagline(_ new: String) {
+        let value = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value != tagline else { return }
+        tagline = value
+        UserDefaults.standard.set(value, forKey: "tagline")
     }
 
     func setShuttleText(_ new: String) {

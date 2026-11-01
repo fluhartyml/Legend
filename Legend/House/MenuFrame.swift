@@ -32,10 +32,32 @@ struct MenuFrame<Rows: View>: View {
     }
 }
 
-/// The build number and commit, right under the board's name on every screen.
+/// The line right under the board's name on every screen: the build while Legend is being tested, the board's
+/// tagline once it's an App Store copy.
 /// REM: his TestFlight note, 2026-10-30 21:41 (build 16): "I don't see a build number in an obvious location" · his word:
 /// "yes put it under legend app on every screen". Standing order: every build on his devices shows its commit number.
+/// REM: his word, 2026-10-31: "where it says build 30 that is development but for distrobution i want that line to be a
+/// configurable tag line or motto". Xcode and TestFlight copies keep the build line (the standing order); only an App
+/// Store copy shows the tagline, and System Info still shows its build.
 struct BuildLine: View {
+    @ObservedObject private var distribution = Distribution.shared
+    @ObservedObject private var systemName = SystemName.shared
+
+    var body: some View {
+        if distribution.isAppStore {
+            if !systemName.tagline.isEmpty {
+                Text(systemName.tagline)
+                    .font(AppFont.body)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            BuildStampText()
+        }
+    }
+}
+
+/// "Build N · commit", always.
+struct BuildStampText: View {
     var body: some View {
         Text("Build \(BuildStamp.number) · \(BuildStamp.commit)")
             .font(AppFont.body)

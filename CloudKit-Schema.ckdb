@@ -331,6 +331,7 @@ DEFINE SCHEMA
         name            STRING,
         shuttleText     STRING,
         sysopName       STRING,
+        tagline         STRING,
         webAddress      STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",

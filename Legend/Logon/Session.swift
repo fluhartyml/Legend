@@ -59,6 +59,7 @@ final class Session: ObservableObject {
         system = info
         SystemName.shared.set(info.name)
         SystemName.shared.setShuttleText(info.shuttleText)
+        SystemName.shared.setTagline(info.tagline)
         isCoSysop = info.coSysops.contains(myKey ?? "")
     }
 
@@ -144,6 +145,7 @@ final class Session: ObservableObject {
         if let system {
             SystemName.shared.set(system.name)
             SystemName.shared.setShuttleText(system.shuttleText)
+            SystemName.shared.setTagline(system.tagline)
             // REM: if the hero can't be read, the last one this device saw stays up.
             for slot in BoardImageSlot.allCases {
                 do {

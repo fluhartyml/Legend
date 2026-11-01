@@ -23,6 +23,7 @@ struct SystemInfoScreen: View {
     @State private var sysopName = ""
     @State private var webAddress = ""
     @State private var shuttleText = ""
+    @State private var tagline = ""
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
@@ -38,6 +39,16 @@ struct SystemInfoScreen: View {
                     Text("Board name").font(AppFont.body)
                 } footer: {
                     Text("Shown at the top of every screen, and on the Shuttle before anyone signs in.").font(AppFont.body)
+                }
+                Section {
+                    TextField("A line about your board", text: $tagline, axis: .vertical)
+                        .font(AppFont.body)
+                        .lineLimit(1...3)
+                } header: {
+                    Text("Tagline or motto").font(AppFont.body)
+                } footer: {
+                    Text("Shown under the board name on every screen of App Store copies. Test copies show their build there instead.")
+                        .font(AppFont.body)
                 }
                 Section {
                     TextField("Sysop name", text: $sysopName).font(AppFont.body).autocorrectionDisabled()
@@ -84,6 +95,12 @@ struct SystemInfoScreen: View {
                 ForEach(BoardImageSlot.allCases) { slot in
                     BoardImagePicker(slot: slot)
                 }
+                // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
+                Section {
+                    BuildStampText()
+                } header: {
+                    Text("This copy of Legend").font(AppFont.body)
+                }
             }
         }
         .onAppear {
@@ -92,6 +109,7 @@ struct SystemInfoScreen: View {
             sysopName = info.sysopName
             webAddress = info.webAddress
             shuttleText = info.shuttleText
+            tagline = info.tagline
         }
     }
 
@@ -104,6 +122,7 @@ struct SystemInfoScreen: View {
         info.sysopName = sysopName.trimmingCharacters(in: .whitespaces)
         info.webAddress = webAddress.trimmingCharacters(in: .whitespaces)
         info.shuttleText = shuttleText.trimmingCharacters(in: .whitespacesAndNewlines)
+        info.tagline = tagline.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             try await Board.saveSystemInfo(info)
             session.systemChanged(info)
