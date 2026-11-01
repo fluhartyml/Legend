@@ -15,11 +15,12 @@ struct ShuttleLogon: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var problem: String?
     @State private var contacting = false
+    @ObservedObject private var systemName = SystemName.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(System.name).font(AppFont.title)
+                Text(systemName.name).font(AppFont.title)
                 BuildLine()
                 Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
             }

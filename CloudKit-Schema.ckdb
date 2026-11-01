@@ -329,6 +329,8 @@ DEFINE SCHEMA
         accessTable     STRING,
         coSysops        LIST<STRING>,
         name            STRING,
+        sysopName       STRING,
+        webAddress      STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

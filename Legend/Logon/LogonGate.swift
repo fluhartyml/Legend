@@ -8,6 +8,7 @@ import SwiftUI
 
 struct LogonGate: View {
     @StateObject private var session = Session()
+    @ObservedObject private var systemName = SystemName.shared
 
     var body: some View {
         Group {
@@ -15,7 +16,8 @@ struct LogonGate: View {
             case .connecting:
                 VStack(spacing: 16) {
                     ProgressView()
-                    Text("Calling \(System.name)…").font(AppFont.body)
+                    // REM: "connect", never "call" — nothing dials (his word 2026-10-31).
+                    Text("Connecting to \(systemName.name)…").font(AppFont.body)
                 }
             case .shuttle:
                 ShuttleLogon()

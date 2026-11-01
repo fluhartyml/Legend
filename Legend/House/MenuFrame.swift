@@ -11,13 +11,14 @@ import SwiftUI
 
 struct MenuFrame<Rows: View>: View {
     let page: String
+    @ObservedObject private var systemName = SystemName.shared
     @ViewBuilder let rows: Rows
 
     var body: some View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(System.name).font(AppFont.title).foregroundStyle(.primary)
+                    Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
                     BuildLine()
                     Text(page).font(AppFont.heading).foregroundStyle(.secondary)
                 }

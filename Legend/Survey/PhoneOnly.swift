@@ -16,7 +16,7 @@ import AppKit
 #endif
 
 /// Which keyboard an iPhone shows for a field.
-enum PhoneKeyboard { case numberPad, decimalPad, emailAddress }
+enum PhoneKeyboard { case numberPad, decimalPad, emailAddress, url }
 
 /// How an iPhone capitalizes what's typed.
 enum PhoneCaps { case never, words, characters }
@@ -37,6 +37,7 @@ extension View {
         case .numberPad: keyboardType(.numberPad)
         case .decimalPad: keyboardType(.decimalPad)
         case .emailAddress: keyboardType(.emailAddress)
+        case .url: keyboardType(.URL)
         }
         #else
         self

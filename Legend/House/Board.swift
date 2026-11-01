@@ -148,7 +148,7 @@ enum Board {
     /// Tries to create the board. The first caller to apply gets it and is the Sysop; everyone after finds it taken.
     static func claimSysop() async throws -> Bool {
         let record = CKRecord(recordType: "System", recordID: systemID)
-        record["name"] = System.name
+        record["name"] = System.starterName
         let (saved, _) = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
         switch saved[systemID] {
         case .success: return true
@@ -203,6 +203,9 @@ enum Board {
             guard let sysop = creator(of: record, myKey: myKey) else { return nil }
             var info = SystemInfo(sysop: sysop)
             info.coSysops = record["coSysops"] as? [String] ?? []
+            if let name = record["name"] as? String, !name.isEmpty { info.name = name }
+            info.sysopName = record["sysopName"] as? String ?? ""
+            info.webAddress = record["webAddress"] as? String ?? ""
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -217,6 +220,9 @@ enum Board {
     static func saveSystemInfo(_ info: SystemInfo) async throws {
         let record = try await board.record(for: systemID)
         record["coSysops"] = info.coSysops
+        record["name"] = info.name
+        record["sysopName"] = info.sysopName
+        record["webAddress"] = info.webAddress
         record["accessTable"] = String(decoding: try JSONEncoder().encode(info.table), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }

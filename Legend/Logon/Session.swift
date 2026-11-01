@@ -57,6 +57,7 @@ final class Session: ObservableObject {
     /// The Sysop changed the officers or the table: everyone's view of it updates now.
     func systemChanged(_ info: SystemInfo) {
         system = info
+        SystemName.shared.set(info.name)
         isCoSysop = info.coSysops.contains(myKey ?? "")
     }
 
@@ -139,6 +140,7 @@ final class Session: ObservableObject {
     func refreshAccess() async throws {
         guard let key = myKey else { return }
         system = try await Board.systemInfo(myKey: key)
+        if let system { SystemName.shared.set(system.name) }
         guard let system else {
             isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []
             return

@@ -92,12 +92,13 @@ struct ContactSysop: View {
 struct BannedScreen: View {
     @EnvironmentObject private var session: Session
     let bans: [Ban]
+    @ObservedObject private var systemName = SystemName.shared
     @State private var contacting = false
 
     var body: some View {
         MenuFrame(page: "Access Denied") {
             Section {
-                Text("You've been banned from \(System.name).").font(AppFont.bodyBold)
+                Text("You've been banned from \(systemName.name).").font(AppFont.bodyBold)
                 ForEach(bans) { ban in
                     if !ban.reason.isEmpty {
                         Text("Reason: \(ban.reason)").font(AppFont.body)

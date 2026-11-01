@@ -115,6 +115,10 @@ struct SystemInfo: Equatable {
     var sysop: String
     var coSysops: [String] = []
     var table: AccessTable = .starter
+    /// System Info (Sysop Menu), Renegade's %BN, %SN and %BP. His word, 2026-10-31: %BP is the "WEb address" now.
+    var name = System.starterName
+    var sysopName = ""
+    var webAddress = ""
 
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }

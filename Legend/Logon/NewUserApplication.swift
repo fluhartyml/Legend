@@ -15,6 +15,7 @@ import SwiftUI
 
 struct NewUserApplication: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var systemName = SystemName.shared
     @State private var handle = ""
     @State private var realName = ""
     @State private var survey = Survey()
@@ -31,7 +32,7 @@ struct NewUserApplication: View {
             if takingSurvey {
                 SurveyRunner(survey: survey) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(System.name).font(AppFont.title)
+                        Text(systemName.name).font(AppFont.title)
                         BuildLine()
                         Text("New User Survey").font(AppFont.heading).foregroundStyle(.secondary)
                     }

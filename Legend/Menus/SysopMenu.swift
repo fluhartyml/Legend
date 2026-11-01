@@ -28,6 +28,9 @@ struct SysopMenu: View {
                     NavigationLink { SysopMailScreen() } label: {
                         MenuRow(title: "Sysop Mail", icon: "envelope.open.fill")
                     }
+                    NavigationLink { SystemInfoScreen() } label: {
+                        MenuRow(title: "System Info", icon: "character.cursor.ibeam", renegade: "*P")
+                    }
                     NavigationLink { ReportsScreen() } label: {
                         MenuRow(title: "Reports", icon: "exclamationmark.bubble.fill")
                     }
@@ -43,7 +46,6 @@ struct SysopMenu: View {
                 Section {
                     PlannedRow(title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R")
                     PlannedRow(title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B")
-                    PlannedRow(title: "System Name", icon: "character.cursor.ibeam", renegade: "*P")
                     PlannedRow(title: "View Home As", icon: "eye.fill")
                 }
             }
