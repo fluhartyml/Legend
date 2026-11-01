@@ -482,6 +482,47 @@ enum Board {
         _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
     }
 
+    // MARK: Posts (each user's feed)
+
+    /// REM: his words, 2026-11-01: "the 'feed' tab should exist as the users 'home page' what ever the user sees on
+    /// their homepage in the feed is also shown on their public home page" · "if a user created a post it would
+    /// automatically embed in the users feed" · "build the feed and profile two frames".
+    struct Post: Identifiable, Equatable {
+        let id: String
+        let author: String
+        let handle: String
+        let text: String
+        let posted: Date?
+    }
+
+    /// A user's posts, newest first. A post counts only if its author really made it (anyone can create a record).
+    static func posts(by author: String, myKey: String) async throws -> [Post] {
+        let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author == %@", author))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> Post? in
+            guard let record = try? result.get(), creator(of: record, myKey: myKey) == author else { return nil }
+            return Post(id: id.recordName, author: author,
+                        handle: record["handle"] as? String ?? "",
+                        text: record["text"] as? String ?? "",
+                        posted: record.creationDate)
+        }
+        .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+    }
+
+    /// I post to my own feed.
+    static func post(_ text: String, handle: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "Post", recordID: CKRecord.ID(recordName: "post-\(UUID().uuidString)"))
+        record["author"] = myKey
+        record["handle"] = handle
+        record["text"] = text
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// I delete one of my posts. (Only its maker can.)
+    static func deletePost(_ id: String) async throws {
+        _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
+    }
+
     // MARK: Blocks (private: only you know who you've blocked)
 
     /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the

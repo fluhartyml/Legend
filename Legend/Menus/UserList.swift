@@ -85,19 +85,12 @@ struct UserCard: View {
 
     var body: some View {
         MenuFrame(page: caller.handle) {
-            Section {
-                Text(caller.handle).font(AppFont.bodyBold)
-                if !caller.realName.isEmpty { Text(caller.realName).font(AppFont.body) }
-                if session.system?.sysop == caller.id {
-                    Text("Sysop").font(AppFont.body).foregroundStyle(.secondary)
-                } else if session.system?.coSysops.contains(caller.id) == true {
-                    Text("Co-Sysop").font(AppFont.body).foregroundStyle(.secondary)
-                }
-            }
+            // REM: his word, 2026-11-01: a user's public page is two frames, profile above and their feed below,
+            // the same page they see on their own Feed tab.
+            ProfileFrame(caller: caller)
+            FeedFrame(caller: caller)
 
-            if isMe {
-                Section { Text("This is you.").font(AppFont.body).foregroundStyle(.secondary) }
-            } else {
+            if !isMe {
                 Section {
                     TextField("What happened?", text: $reason, axis: .vertical)
                         .font(AppFont.body)
