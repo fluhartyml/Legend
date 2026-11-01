@@ -15,6 +15,7 @@ struct ShuttleLogon: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var problem: String?
     @State private var contacting = false
+    @State private var otherBoards = false
     @ObservedObject private var systemName = SystemName.shared
 
     var body: some View {
@@ -65,8 +66,14 @@ struct ShuttleLogon: View {
                 Label("Contact the Sysop", systemImage: "envelope.fill").font(AppFont.bodyBold)
             }
             .frame(maxWidth: .infinity)
+            // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").
+            Button { otherBoards = true } label: {
+                Label("Other Boards", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
+            }
+            .frame(maxWidth: .infinity)
         }
         .padding(24)
         .sheet(isPresented: $contacting) { ContactSysop() }
+        .sheet(isPresented: $otherBoards) { OtherBoardsScreen() }
     }
 }

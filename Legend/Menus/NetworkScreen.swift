@@ -74,6 +74,8 @@ struct NetworkScreen: View {
             } footer: {
                 if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }
+            // REM: signed-in users rarely see the Shuttle, so the same Other Boards list sits here too.
+            OtherBoardsSection()
         }
         .refreshable { await load() }
         .task { if loading { await load() } }
