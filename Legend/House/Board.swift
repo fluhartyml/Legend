@@ -424,6 +424,59 @@ enum Board {
         }
     }
 
+    // MARK: Media (public; the Sysop's System Media and Clip Art, each user's own My Media)
+
+    /// One library's pictures, newest first, without the pictures themselves (those load one at a time).
+    /// REM: System Media and Clip Art count only when the Sysop added them; My Media is only your own.
+    static func media(_ library: MediaLibrary, sysop: String, myKey: String) async throws -> [MediaItem] {
+        let query = CKQuery(recordType: "Media", predicate: NSPredicate(format: "library == %@", library.rawValue))
+        let (results, _) = try await board.records(matching: query, desiredKeys: ["library", "title", "rule"],
+                                                   resultsLimit: CKQueryOperation.maximumResults)
+        let owner = library == .user ? myKey : sysop
+        return results.compactMap { id, result -> MediaItem? in
+            guard let record = try? result.get(), creator(of: record, myKey: myKey) == owner else { return nil }
+            return MediaItem(id: id.recordName, library: library,
+                             title: record["title"] as? String ?? "",
+                             rule: record["rule"] as? String ?? "",
+                             added: record.creationDate)
+        }
+        .sorted { ($0.added ?? .distantPast) > ($1.added ?? .distantPast) }
+    }
+
+    /// One media item's picture.
+    static func mediaData(_ id: String) async throws -> Data? {
+        let record = try await board.record(for: CKRecord.ID(recordName: id))
+        guard let url = (record["picture"] as? CKAsset)?.fileURL else { return nil }
+        return try Data(contentsOf: url)
+    }
+
+    /// Adds a picture to a library. Pass it through BoardImages.prepared first.
+    static func addMedia(_ library: MediaLibrary, title: String, data: Data) async throws -> MediaItem {
+        let id = "media-\(UUID().uuidString)"
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(id).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = CKRecord(recordType: "Media", recordID: CKRecord.ID(recordName: id))
+        record["library"] = library.rawValue
+        record["kind"] = "picture"
+        record["title"] = title
+        record["picture"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        return MediaItem(id: id, library: library, title: title, rule: "", added: Date())
+    }
+
+    /// A media item's title and rule changed.
+    static func updateMedia(_ item: MediaItem) async throws {
+        let record = try await board.record(for: CKRecord.ID(recordName: item.id))
+        record["title"] = item.title
+        record["rule"] = item.rule
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    static func deleteMedia(_ id: String) async throws {
+        _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
+    }
+
     // MARK: Blocks (private: only you know who you've blocked)
 
     /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the

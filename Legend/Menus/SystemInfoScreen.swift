@@ -142,6 +142,7 @@ struct BoardImagePicker: View {
     @ObservedObject private var images = BoardImages.shared
     @State private var working = false
     @State private var note: String?
+    @State private var choosingMedia = false
     #if !os(tvOS)
     @State private var photo: PhotosPickerItem?
     @State private var pickingFile = false
@@ -163,6 +164,11 @@ struct BoardImagePicker: View {
             }
             .disabled(working)
             #endif
+            // REM: his media engine (2026-11-01): the board's own pictures come from System Media and Clip Art.
+            Button { choosingMedia = true } label: {
+                Text("Choose from Media Library").font(AppFont.bodyBold)
+            }
+            .disabled(working)
             if images.custom[slot] != nil {
                 Button { Task { await clear() } } label: {
                     Text(slot.starterAsset == nil ? "Remove Picture" : "Use Legend's \(slot.label) Again").font(AppFont.bodyBold)
@@ -177,6 +183,21 @@ struct BoardImagePicker: View {
             } else {
                 Text(note ?? "\(slot.footer) Everyone on the board sees it.").font(AppFont.body)
             }
+        }
+        .sheet(isPresented: $choosingMedia) {
+            NavigationStack {
+                MediaLibraryScreen(page: "Choose a Picture", libraries: [.system, .clipArt]) { data in
+                    Task { await set(data) }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { choosingMedia = false }.font(AppFont.body)
+                    }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 680)
+            #endif
         }
         #if !os(tvOS)
         .onChange(of: photo) { _, item in

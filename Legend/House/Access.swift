@@ -68,14 +68,14 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu, conferences
-    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia
+    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu, mediaLibrary
     var id: String { rawValue }
 
     /// CloudKit takes these from the Sysop alone, so a rule letting anyone else in would open a screen that can't save.
     var isSysopOnly: Bool {
-        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu]
-            .contains(self)
+        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu,
+         .mediaLibrary].contains(self)
     }
 
     var label: String {
@@ -98,17 +98,21 @@ enum Command: String, CaseIterable, Identifiable {
         case .menuEditor: return "Menu Editor"
         case .conferences: return "Conferences"
         case .conferenceMenu: return "Conference Menu"
+        case .myMedia: return "My Media"
+        case .mediaLibrary: return "Media Library"
         }
     }
 
     /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
     var starter: CommandAccess {
         switch self {
-        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .conferences: return CommandAccess(minLevel: Earned.validated)
+        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .conferences, .myMedia:
+            return CommandAccess(minLevel: Earned.validated)
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
-        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu:
+        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu,
+             .mediaLibrary:
             return CommandAccess(minLevel: Earned.sysop)
         }
     }

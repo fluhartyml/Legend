@@ -84,7 +84,10 @@ enum MenuID: String, CaseIterable, Identifiable {
         case .files:
             return [
                 MenuItemSpec(key: "areas", title: "File Areas", icon: "books.vertical.fill", renegade: "FL"),
-                MenuItemSpec(key: "uploads", title: "Uploads", icon: "photo.on.rectangle", renegade: "FL"),
+                // REM: his media engine (2026-11-01): your own pictures, plus the Sysop's Clip Art.
+                MenuItemSpec(key: "uploads", title: "My Media", icon: "photo.on.rectangle", renegade: "FL", command: .myMedia) {
+                    AnyView(MediaLibraryScreen(page: "My Media", libraries: [.user, .clipArt]))
+                },
             ]
         case .users:
             return [
@@ -104,6 +107,10 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels) { AnyView(SecurityLevels()) },
                 MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops) { AnyView(UserEditor(coSysopsOnly: true)) },
                 MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true) { AnyView(MenuEditor()) },
+                // REM: his media engine (2026-11-01): System Media (the board's own) and Clip Art (shared with users).
+                MenuItemSpec(key: "mediaLibrary", title: "Media Library", icon: "photo.stack.fill", command: .mediaLibrary) {
+                    AnyView(MediaLibraryScreen(page: "Media Library", libraries: [.system, .clipArt]))
+                },
                 // REM: his word, 2026-11-01: "a conference menu child from the sysop menu".
                 MenuItemSpec(key: "conferenceEditor", title: "Conference Menu", icon: "rectangle.3.group.fill", renegade: "*R", command: .conferenceMenu) { AnyView(ConferenceEditor()) },
                 MenuItemSpec(key: "messageBaseEditor", title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B", command: .menuEditor),
