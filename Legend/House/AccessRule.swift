@@ -3,8 +3,10 @@
 //  Legend
 //
 //  One written ACS rule for anything a user can see or tap: menu commands and content alike.
-//  Words: level 11 · a flag (G, AA) · and · or · not · ( ). Symbols work too: & | !
+//  Words: level 11 · zip 775 · a flag (G, AA) · and · or · not · ( ). Symbols work too: & | !
 //  Example: level 11 and (G or AA) and not X. Empty = everyone.
+//  zip 775 = a ZIP code starting 775 (1 to 5 digits). REM: his word, 2026-11-01: "the conference would probably be
+//  based by zip code then survey question answer flag permissions". Only the first 5 digits ever count.
 //  REM: his vision, 2026-11-01: "flags can be set by automations like a survey question answer and flags can use operators
 //  like 'and', 'or', & 'not.'" · his example: a survey answer flags a user X (no mature subject matter), sensitive content
 //  carries "not X", and an X user never sees it. · "yes content and commands both" · "you have to have a menu command to
@@ -17,6 +19,7 @@ struct AccessRule: Equatable {
     indirect enum Node: Equatable {
         case everyone
         case level(Int)
+        case zip(String)
         case flag(String)
         case not(Node)
         case and(Node, Node)
@@ -38,22 +41,28 @@ struct AccessRule: Equatable {
         do { _ = try AccessRule(text); return nil } catch let problem as Problem { return problem.words } catch { return "Can't read this rule." }
     }
 
-    /// Does someone with this level and these flags pass? An unreadable rule lets nobody in but the Sysop (fail safe).
-    static func allows(_ text: String, level: Int, flags: Set<String>) -> Bool {
+    /// Does someone with this level, these flags and this ZIP pass? An unreadable rule lets nobody in but the Sysop (fail safe).
+    static func allows(_ text: String, level: Int, flags: Set<String>, zip: String? = nil) -> Bool {
         guard let rule = try? AccessRule(text) else { return false }
-        return rule.allows(level: level, flags: flags)
+        return rule.allows(level: level, flags: flags, zip: zip)
     }
 
-    func allows(level: Int, flags: Set<String>) -> Bool { Self.evaluate(node, level, flags) }
+    func allows(level: Int, flags: Set<String>, zip: String? = nil) -> Bool {
+        Self.evaluate(node, Who(level: level, flags: flags, zip: String((zip ?? "").prefix(5))))
+    }
 
-    private static func evaluate(_ node: Node, _ level: Int, _ flags: Set<String>) -> Bool {
+    private struct Who { let level: Int; let flags: Set<String>; let zip: String }
+
+    private static func evaluate(_ node: Node, _ who: Who) -> Bool {
         switch node {
         case .everyone: return true
-        case .level(let n): return level >= n
-        case .flag(let f): return flags.contains(f)
-        case .not(let inner): return !evaluate(inner, level, flags)
-        case .and(let a, let b): return evaluate(a, level, flags) && evaluate(b, level, flags)
-        case .or(let a, let b): return evaluate(a, level, flags) || evaluate(b, level, flags)
+        case .level(let n): return who.level >= n
+        // REM: no ZIP given = not in any ZIP's group.
+        case .zip(let start): return !who.zip.isEmpty && who.zip.hasPrefix(start)
+        case .flag(let f): return who.flags.contains(f)
+        case .not(let inner): return !evaluate(inner, who)
+        case .and(let a, let b): return evaluate(a, who) && evaluate(b, who)
+        case .or(let a, let b): return evaluate(a, who) || evaluate(b, who)
         }
     }
 
@@ -74,7 +83,7 @@ struct AccessRule: Equatable {
             } else if ch.isWhitespace || ch == "," {
                 flush()
             } else {
-                throw Problem("\"\(ch)\" isn't part of a rule. Use flags, level, and, or, not, ( ).")
+                throw Problem("\"\(ch)\" isn't part of a rule. Use flags, level, zip, and, or, not, ( ).")
             }
         }
         flush()
@@ -124,6 +133,13 @@ struct AccessRule: Equatable {
                 at += 1
                 return .level(number)
             }
+            if token.lowercased() == "zip" {
+                guard let digits = peek, (1...5).contains(digits.count), digits.allSatisfy(\.isASCIIDigit) else {
+                    throw Problem("zip needs the start of a ZIP code, 1 to 5 digits, like zip 775.")
+                }
+                at += 1
+                return .zip(digits)
+            }
             if ["and", "or", "&", "|", ")"].contains(token.lowercased()) {
                 throw Problem("\"\(token)\" needs a flag, a level or a ( before it.")
             }
@@ -134,4 +150,8 @@ struct AccessRule: Equatable {
             return .flag(flag)
         }
     }
+}
+
+private extension Character {
+    var isASCIIDigit: Bool { ("0"..."9").contains(self) }
 }

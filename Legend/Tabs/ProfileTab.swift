@@ -34,6 +34,13 @@ struct ProfileTab: View {
             }
             Section {
                 PlannedRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
+                // REM: his word, 2026-11-01: conferences by ZIP code, read once, never tracked.
+                NavigationLink { ZipCodeScreen() } label: {
+                    HStack {
+                        MenuRow(title: "ZIP Code", icon: "mappin.circle.fill")
+                        if let zip = session.me?.zip { Text(zip).font(AppFont.body).foregroundStyle(.secondary).monospacedDigit() }
+                    }
+                }
             }
             Section {
                 PlannedRow(title: "Settings", icon: "gearshape")

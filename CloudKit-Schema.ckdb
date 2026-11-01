@@ -190,6 +190,7 @@ DEFINE SCHEMA
         realName        STRING,
         surveyLeftAt    STRING,
         surveysTaken    LIST<STRING>,
+        zip             STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

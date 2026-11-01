@@ -52,7 +52,9 @@ struct CommandAccess: Codable, Equatable {
         return parts.joined(separator: " and ")
     }
 
-    func allows(level: Int, flags: Set<String>) -> Bool { AccessRule.allows(expression, level: level, flags: flags) }
+    func allows(level: Int, flags: Set<String>, zip: String? = nil) -> Bool {
+        AccessRule.allows(expression, level: level, flags: flags, zip: zip)
+    }
 }
 
 /// The menu commands that carry an ACS, with where each starts.

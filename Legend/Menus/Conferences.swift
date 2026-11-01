@@ -29,12 +29,13 @@ struct BoardRoster {
         let level: Int
         let flags: Set<String>
         var id: String { caller.id }
+        var zip: String? { caller.zip }
     }
 
     var people: [Person] = []
 
     func members(_ rule: String) -> [Person] {
-        people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags) }
+        people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
     }
 
     /// Same sums as your own level and flags (Session.refreshAccess), done for everyone.
@@ -162,7 +163,7 @@ struct ConferenceEditor: View {
                 } header: {
                     Text("Conferences, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Everyone whose level and flags pass a conference's rule is in it. Example: G and TX. The number is how many are in it now.")
+                    Text("Everyone whose level, ZIP and flags pass a conference's rule is in it. Example: zip 775 and G (ZIP codes starting 775, with the G flag). The number is how many are in it now.")
                         .font(AppFont.body)
                 }
                 Section {

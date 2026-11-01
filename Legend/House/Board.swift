@@ -33,6 +33,9 @@ struct Caller: Identifiable, Hashable {
     var surveyLeftAt: UUID?
     /// Surveys finished, by id, so an All users survey isn't given twice.
     var surveysTaken: [String] = []
+    /// Their ZIP code, 5 digits with an optional -4. Never coordinates.
+    /// REM: his words, 2026-11-01: "i dont want to 'follow' them or have location activitys" · "the plus 4 is too precise".
+    var zip: String? = nil
 }
 
 enum Board {
@@ -80,7 +83,7 @@ enum Board {
         }
     }
 
-    static func saveCaller(_ caller: Caller, clearingSurveyPlace: Bool = false) async throws {
+    static func saveCaller(_ caller: Caller, clearingSurveyPlace: Bool = false, clearingZip: Bool = false) async throws {
         let record = CKRecord(recordType: "Caller", recordID: callerID(caller.id))
         record["handle"] = caller.handle
         record["realName"] = caller.realName
@@ -95,6 +98,7 @@ enum Board {
         if caller.surveyLeftAt != nil || clearingSurveyPlace { record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString }
         // REM: same reason: written only once there's something in it.
         if !caller.surveysTaken.isEmpty { record["surveysTaken"] = caller.surveysTaken }
+        if caller.zip != nil || clearingZip { record["zip"] = caller.zip }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -119,7 +123,8 @@ enum Board {
                       flags: record["flags"] as? [String] ?? [],
                       answers: answers,
                       surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)),
-                      surveysTaken: record["surveysTaken"] as? [String] ?? [])
+                      surveysTaken: record["surveysTaken"] as? [String] ?? [],
+                      zip: record["zip"] as? String)
     }
 
     // MARK: New user survey (public, written by the Sysop)

@@ -54,13 +54,13 @@ final class Session: ObservableObject {
     func can(_ command: Command) -> Bool {
         if isSysop { return true }
         if command.isSysopOnly { return false }
-        return table.access(command).allows(level: level, flags: Set(flags))
+        return table.access(command).allows(level: level, flags: Set(flags), zip: me?.zip)
     }
 
     /// May you see this piece of content? Same rules as commands; empty = everyone; the Sysop sees everything.
     func passes(_ rule: String?) -> Bool {
         guard let rule, !rule.trimmingCharacters(in: .whitespaces).isEmpty, !isSysop else { return true }
-        return AccessRule.allows(rule, level: level, flags: Set(flags))
+        return AccessRule.allows(rule, level: level, flags: Set(flags), zip: me?.zip)
     }
 
     /// The Sysop changed the officers or the table: everyone's view of it updates now.
@@ -153,6 +153,15 @@ final class Session: ObservableObject {
         // REM: a new user has just been through the application; today's logon sequence starts tomorrow.
         finishLogon()
         stage = .onBoard
+    }
+
+    /// Your ZIP code (5 digits, or 5 + 4), or nil to take it off. Only the first 5 are ever matched.
+    func setZip(_ zip: String?) async throws {
+        guard var caller = me else { return }
+        let had = caller.zip != nil
+        caller.zip = zip
+        try await Board.saveCaller(caller, clearingZip: had)
+        me = caller
     }
 
     // MARK: Logon sequence
