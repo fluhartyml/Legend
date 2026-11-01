@@ -329,6 +329,7 @@ DEFINE SCHEMA
         "___modifiedBy" REFERENCE,
         "___recordID"   REFERENCE,
         accessTable     STRING,
+        conferences     STRING,
         coSysops        LIST<STRING>,
         logon           STRING,
         menus           STRING,

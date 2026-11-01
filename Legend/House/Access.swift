@@ -66,13 +66,14 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu
-    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu, conferences
+    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu
     var id: String { rawValue }
 
     /// CloudKit takes these from the Sysop alone, so a rule letting anyone else in would open a screen that can't save.
     var isSysopOnly: Bool {
-        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor].contains(self)
+        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu]
+            .contains(self)
     }
 
     var label: String {
@@ -93,17 +94,19 @@ enum Command: String, CaseIterable, Identifiable {
         case .coSysops: return "Co-Sysops"
         case .logonSequence: return "Logon Sequence"
         case .menuEditor: return "Menu Editor"
+        case .conferences: return "Conferences"
+        case .conferenceMenu: return "Conference Menu"
         }
     }
 
     /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
     var starter: CommandAccess {
         switch self {
-        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu: return CommandAccess(minLevel: Earned.validated)
+        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .conferences: return CommandAccess(minLevel: Earned.validated)
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
-        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor:
+        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu:
             return CommandAccess(minLevel: Earned.sysop)
         }
     }
@@ -166,6 +169,8 @@ struct SystemInfo: Equatable {
     var logon = LogonSettings()
     /// Every menu's title, picture order and rows (Sysop Menu → Menu Editor).
     var menus = MenusConfig()
+    /// The board's conferences, in the Sysop's order (Sysop Menu → Conference Menu).
+    var conferences: [Conference] = []
 
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }

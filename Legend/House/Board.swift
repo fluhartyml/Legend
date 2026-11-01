@@ -231,6 +231,10 @@ enum Board {
                let menus = try? JSONDecoder().decode(MenusConfig.self, from: Data(json.utf8)) {
                 info.menus = menus
             }
+            if let json = record["conferences"] as? String,
+               let conferences = try? JSONDecoder().decode([Conference].self, from: Data(json.utf8)) {
+                info.conferences = conferences
+            }
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -265,6 +269,13 @@ enum Board {
     static func saveMenus(_ menus: MenusConfig) async throws {
         let record = try await board.record(for: systemID)
         record["menus"] = String(decoding: try JSONEncoder().encode(menus), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// The Sysop saves the conferences. Its own save, like the menus.
+    static func saveConferences(_ conferences: [Conference]) async throws {
+        let record = try await board.record(for: systemID)
+        record["conferences"] = String(decoding: try JSONEncoder().encode(conferences), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 

@@ -1,0 +1,242 @@
+//
+//  Conferences.swift
+//  Legend
+//
+//  Conferences: groups of users, each with its own rule. Everyone whose level and flags pass a conference's rule is in it.
+//  Sysop Menu → Conference Menu makes them; Users Menu → Conferences shows the ones you're in and who's there.
+//  REM: his words, 2026-11-01: "'conferences' are the thing we were looking for to metephorically group the church groups
+//  from the mall walkers to the exercise junkies" · "we should add a conference system so we can group users perhaps by
+//  interests or geolocation" · "build the conference system and we can have a conference menu child from the sysop menu".
+//  REM: interests and places arrive as flags (a survey answer sets G for gym, TX for Texas), so a rule like "G and TX"
+//  groups them. His word: location is a ZIP asked once, never tracking ("i dont want to 'follow' them").
+//  REM: Renegade's conferences were joined by ACS too (CONFRENC.DAT); Legend has no "join" step: pass the rule, you're in.
+
+import SwiftUI
+
+struct Conference: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name = "New Conference"
+    var about = ""
+    var icon = "person.3.sequence.fill"
+    /// Who's in it (AccessRule). Empty = everyone on the board.
+    var rule = ""
+}
+
+/// Everyone on the board with their level and flags, read once, so any rule can be tried against them.
+struct BoardRoster {
+    struct Person: Identifiable {
+        let caller: Caller
+        let level: Int
+        let flags: Set<String>
+        var id: String { caller.id }
+    }
+
+    var people: [Person] = []
+
+    func members(_ rule: String) -> [Person] {
+        people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags) }
+    }
+
+    /// Same sums as your own level and flags (Session.refreshAccess), done for everyone.
+    @MainActor static func load(_ session: Session) async throws -> BoardRoster {
+        guard let key = session.myKey, let system = session.system else { return BoardRoster() }
+        let callers = try await Board.allCallers().filter { !session.blocked.contains($0.id) }
+        let keys = callers.map(\.id)
+        let access = try await Board.access(keys, sysop: system.sysop, myKey: key)
+        let validated = try await Board.validated(keys, sysop: system.sysop, myKey: key)
+        let people = callers.map { caller -> Person in
+            var earned = Earned.applied
+            if validated.contains(caller.id) { earned = Earned.validated }
+            if system.coSysops.contains(caller.id) { earned = Earned.coSysop }
+            if system.sysop == caller.id { earned = Earned.sysop }
+            let set = access[caller.id] ?? CallerAccess()
+            return Person(caller: caller, level: max(earned, set.level), flags: Set(caller.flags + set.flags))
+        }
+        return BoardRoster(people: people.sorted { $0.caller.handle.localizedCaseInsensitiveCompare($1.caller.handle) == .orderedAscending })
+    }
+}
+
+// MARK: Users Menu → Conferences
+
+struct ConferencesScreen: View {
+    @EnvironmentObject private var session: Session
+
+    private var mine: [Conference] { (session.system?.conferences ?? []).filter { session.passes($0.rule) } }
+
+    var body: some View {
+        MenuFrame(page: "Conferences") {
+            Section {
+                if mine.isEmpty {
+                    Text("You're not in a conference yet.").font(AppFont.body).foregroundStyle(.secondary)
+                }
+                ForEach(mine) { conference in
+                    NavigationLink { ConferenceScreen(conference: conference) } label: {
+                        MenuRow(title: conference.name, icon: conference.icon)
+                    }
+                }
+            } footer: {
+                Text("The Sysop sets who's in each one.").font(AppFont.body)
+            }
+        }
+    }
+}
+
+/// One conference: what it's about, and who's in it.
+struct ConferenceScreen: View {
+    @EnvironmentObject private var session: Session
+    let conference: Conference
+    @State private var roster: BoardRoster?
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: conference.name) {
+            if !conference.about.isEmpty {
+                Section { Text(conference.about).font(AppFont.body).foregroundStyle(.primary) }
+            }
+            MemberSection(roster: roster, rule: conference.rule, problem: problem)
+        }
+        .task {
+            do { roster = try await BoardRoster.load(session) } catch { problem = Board.explain(error) }
+        }
+    }
+}
+
+private struct MemberSection: View {
+    @EnvironmentObject private var session: Session
+    let roster: BoardRoster?
+    let rule: String
+    let problem: String?
+
+    var body: some View {
+        Section {
+            if let problem {
+                Text(problem).font(AppFont.body).foregroundStyle(.red)
+            } else if let roster {
+                let members = roster.members(rule)
+                if members.isEmpty { Text("Nobody yet.").font(AppFont.body).foregroundStyle(.secondary) }
+                ForEach(members) { person in
+                    Text(person.id == session.myKey ? "\(person.caller.handle) (you)" : person.caller.handle).font(AppFont.bodyBold)
+                }
+            } else {
+                ProgressView()
+            }
+        } header: {
+            Text(roster.map { "Members (\($0.members(rule).count))" } ?? "Members")
+                .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+    }
+}
+
+// MARK: Sysop Menu → Conference Menu
+
+struct ConferenceEditor: View {
+    @EnvironmentObject private var session: Session
+    @State private var conferences: [Conference] = []
+    @State private var roster: BoardRoster?
+    @State private var loaded = false
+    @State private var working = false
+    @State private var note: String?
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: "Conference Menu") {
+            if !session.isSysop {
+                Section { Text("Only the Sysop makes conferences.").font(AppFont.body) }
+            } else {
+                Section {
+                    ForEach($conferences) { $conference in
+                        NavigationLink { ConferencePage(conference: $conference, roster: roster) } label: {
+                            HStack {
+                                MenuRow(title: conference.name, icon: conference.icon)
+                                if let roster { Text("\(roster.members(conference.rule).count)").font(AppFont.body).foregroundStyle(.secondary) }
+                            }
+                        }
+                    }
+                    .onMove { conferences.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { conferences.remove(atOffsets: $0) }
+                    Button {
+                        conferences.append(Conference())
+                    } label: {
+                        Label("Add Conference", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                    }
+                } header: {
+                    Text("Conferences, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                } footer: {
+                    Text("Everyone whose level and flags pass a conference's rule is in it. Example: G and TX. The number is how many are in it now.")
+                        .font(AppFont.body)
+                }
+                Section {
+                    Button { Task { await save() } } label: {
+                        HStack {
+                            Text("Save").font(AppFont.bodyBold)
+                            Spacer()
+                            if working { ProgressView() }
+                        }
+                    }
+                    .disabled(working || hasBadRule || conferences == (session.system?.conferences ?? []))
+                } footer: {
+                    if let problem {
+                        Text(problem).font(AppFont.body).foregroundStyle(.red)
+                    } else if hasBadRule {
+                        Text("Fix the rule marked in red first.").font(AppFont.body)
+                    } else if let note {
+                        Text(note).font(AppFont.body)
+                    }
+                }
+            }
+        }
+        #if os(iOS)
+        .environment(\.editMode, .constant(.active))
+        #endif
+        .task {
+            if !loaded { conferences = session.system?.conferences ?? []; loaded = true }
+            roster = try? await BoardRoster.load(session)
+        }
+    }
+
+    private var hasBadRule: Bool { conferences.contains { AccessRule.problem($0.rule) != nil } }
+
+    private func save() async {
+        guard var info = session.system else { return }
+        working = true
+        problem = nil
+        note = nil
+        do {
+            try await Board.saveConferences(conferences)
+            info.conferences = conferences
+            session.systemChanged(info)
+            note = "Saved for the whole board."
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+}
+
+/// One conference, as the Sysop sets it up, with who its rule takes in right now.
+private struct ConferencePage: View {
+    @Binding var conference: Conference
+    let roster: BoardRoster?
+
+    var body: some View {
+        MenuFrame(page: conference.name) {
+            Section {
+                TextField("Name", text: $conference.name).font(AppFont.body)
+                TextField("What it's about", text: $conference.about, axis: .vertical).font(AppFont.body).lineLimit(2...6)
+                TextField("Icon (SF Symbol name)", text: $conference.icon)
+                    .font(AppFont.body).monospaced().capitalizeOnPhone(.never).autocorrectionDisabled()
+            } header: {
+                Text("Conference").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            }
+            Section {
+                RuleField(title: "Who's in it (empty = everyone)", rule: $conference.rule)
+            } header: {
+                Text("Rule").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            } footer: {
+                Text("Interests and places come from survey answers as flags. Save on the Conference Menu.").font(AppFont.body)
+            }
+            // REM: an unreadable rule takes in nobody, same as everywhere else.
+            MemberSection(roster: roster, rule: conference.rule, problem: nil)
+        }
+    }
+}

@@ -90,7 +90,7 @@ enum MenuID: String, CaseIterable, Identifiable {
             return [
                 MenuItemSpec(key: "userList", title: "User List", icon: "person.text.rectangle.fill", renegade: "OU") { AnyView(UserList()) },
                 MenuItemSpec(key: "lastUsers", title: "Last Users", icon: "clock.fill", renegade: "OL"),
-                MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR"),
+                MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences) { AnyView(ConferencesScreen()) },
                 MenuItemSpec(key: "events", title: "Events", icon: "pin.fill"),
             ]
         case .sysop:
@@ -104,7 +104,8 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels) { AnyView(SecurityLevels()) },
                 MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops) { AnyView(UserEditor(coSysopsOnly: true)) },
                 MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true) { AnyView(MenuEditor()) },
-                MenuItemSpec(key: "conferenceEditor", title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R", command: .menuEditor),
+                // REM: his word, 2026-11-01: "a conference menu child from the sysop menu".
+                MenuItemSpec(key: "conferenceEditor", title: "Conference Menu", icon: "rectangle.3.group.fill", renegade: "*R", command: .conferenceMenu) { AnyView(ConferenceEditor()) },
                 MenuItemSpec(key: "messageBaseEditor", title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B", command: .menuEditor),
                 MenuItemSpec(key: "viewHomeAs", title: "View Home As", icon: "eye.fill", command: .menuEditor),
             ]
