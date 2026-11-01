@@ -121,7 +121,7 @@ final class Session: ObservableObject {
                     }
                 }
                 stage = .onBoard
-                checkLogonDay()
+                checkLogon()
             } else {
                 stage = .application
             }
@@ -171,16 +171,22 @@ final class Session: ObservableObject {
     /// When this user last finished the logon sequence on this device; nil if never.
     var lastLogon: Date? { UserDefaults.standard.object(forKey: lastLogonKey) as? Date }
 
-    /// On the board and not logged on yet today? Then the sequence is due. Called at launch and on every return
-    /// to the foreground, so the first open of a new day gets it even if Legend stayed in memory overnight.
-    func checkLogonDay() {
-        guard stage == .onBoard, !logonDue else { return }
-        if let last = lastLogon, Calendar.current.isDateInToday(last) { return }
+    /// Logged on since Legend last started fresh. Kept in memory only, so swiping Legend closed ends the call and the
+    /// next fresh launch is a new one, while coming back from the background picks up where you were.
+    /// REM: his words, 2026-11-01: "we should make it like my banking app, it logs me off after i swipe the app closed
+    /// but not if the app goes to the background" · "i like the fresh app thing" · "yes build the fresh launch logon".
+    /// No idle timer (offered, not chosen). Replaces "first open of the day" (his 08:2x ruling, superseded by these).
+    private var loggedOnThisLaunch = false
+
+    /// On the board and not logged on since this launch? Then the sequence is due.
+    func checkLogon() {
+        guard stage == .onBoard, !logonDue, !loggedOnThisLaunch else { return }
         logonDue = true
     }
 
     func finishLogon() {
         UserDefaults.standard.set(Date(), forKey: lastLogonKey)
+        loggedOnThisLaunch = true
         logonDue = false
     }
 

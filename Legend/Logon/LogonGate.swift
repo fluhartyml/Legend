@@ -41,7 +41,8 @@ struct LogonGate: View {
         }
         .environmentObject(session)
         .task { await session.start() }
-        // REM: Legend can sit in memory overnight; the first return to it on a new day is that day's logon.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { session.checkLogonDay() } }
+        // REM: coming back from the background is the same call (his "not if the app goes to the background"); this only
+        // catches a fresh launch whose board finished loading after the app became active.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { session.checkLogon() } }
     }
 }

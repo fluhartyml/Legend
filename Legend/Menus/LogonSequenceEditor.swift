@@ -2,7 +2,7 @@
 //  LogonSequenceEditor.swift
 //  Legend
 //
-//  Sysop Menu → Logon Sequence: the steps every user sees on their first open of the day, in the Sysop's order,
+//  Sysop Menu → Logon Sequence: the steps every user sees each time Legend starts fresh, in the Sysop's order,
 //  each switched on or off; the announcements; and the Sysop's own screen.
 //  REM: his words, 2026-11-01: "a panel of toggle switches set by the sysop" · "they should also have grabbers to
 //  rearrange the sequence order".
@@ -31,7 +31,7 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Steps, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Runs on each user's first open of the day. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
+                    Text("Runs each time a user starts Legend fresh (after swiping it closed), not when it comes back from the background. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -139,7 +139,7 @@ struct LogonSequenceEditor: View {
                 info.logon = settings
                 session.systemChanged(info)
             }
-            note = "Saved. Users see it on their next first open of the day."
+            note = "Saved. Users see it the next time they start Legend fresh."
         } catch {
             problem = Board.explain(error)
         }

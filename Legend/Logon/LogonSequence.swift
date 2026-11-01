@@ -10,6 +10,9 @@
 //  REM: his correction, 2026-11-01: users sign in with Apple once and never log off; they only open and close the app.
 //  So "logon" means opening the app, and his ruling: "first open of the day because every open would end up being
 //  every time legend app goes to the background".
+//  REM: SUPERSEDED 2026-11-01 ~16:4x by his "make it like my banking app, it logs me off after i swipe the app closed but
+//  not if the app goes to the background" · "yes build the fresh launch logon": the sequence runs on each fresh launch.
+//  ("users never log off" was his observation of how it worked, not a rule: his "i didnt rule out i stated an observation".)
 //  REM: his list, 2026-11-01: "announcements new messages (email and public message boards) new door announcementa
 //  files menu announcements new users to legend announcements and sysop defined", after the "All users" survey.
 
