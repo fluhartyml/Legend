@@ -8,7 +8,11 @@
 //  as my bbs name" · his MCI checklist note on %BP: "WEb address". Claude proposed this screen; his "yes".
 //  REM: only the Sysop made the System record, so only the Sysop's save sticks in CloudKit.
 
+#if !os(tvOS)
+import PhotosUI
+#endif
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SystemInfoScreen: View {
     @EnvironmentObject private var session: Session
@@ -18,6 +22,13 @@ struct SystemInfoScreen: View {
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
+    @ObservedObject private var hero = HeroImage.shared
+    @State private var heroWorking = false
+    @State private var heroNote: String?
+    #if !os(tvOS)
+    @State private var photo: PhotosPickerItem?
+    @State private var pickingFile = false
+    #endif
 
     var body: some View {
         MenuFrame(page: "System Info") {
@@ -48,6 +59,7 @@ struct SystemInfoScreen: View {
                 } header: {
                     Text("Web address").font(AppFont.body)
                 }
+                heroSection
                 Section {
                     Button { Task { await save() } } label: {
                         HStack {
@@ -66,12 +78,93 @@ struct SystemInfoScreen: View {
                 }
             }
         }
+        #if !os(tvOS)
+        .onChange(of: photo) { _, item in
+            guard let item else { return }
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                photo = nil
+                await setHero(data)
+            }
+        }
+        .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            let open = url.startAccessingSecurityScopedResource()
+            let data = try? Data(contentsOf: url)
+            if open { url.stopAccessingSecurityScopedResource() }
+            Task { await setHero(data) }
+        }
+        #endif
         .onAppear {
             guard let info = session.system else { return }
             name = info.name
             sysopName = info.sysopName
             webAddress = info.webAddress
         }
+    }
+
+    /// Hero Image: what's up now, and the ways to change it.
+    /// REM: his word, 2026-10-31: the hero is "choosable by the sysop". Photos or Files; Apple TV has neither, so it shows only.
+    @ViewBuilder private var heroSection: some View {
+        Section {
+            HeroView(maxHeight: 220)
+            #if os(tvOS)
+            Text("Change it from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+            #else
+            PhotosPicker(selection: $photo, matching: .images) {
+                Text("Choose from Photos").font(AppFont.bodyBold)
+            }
+            .disabled(heroWorking)
+            Button { pickingFile = true } label: {
+                Text("Choose from Files").font(AppFont.bodyBold)
+            }
+            .disabled(heroWorking)
+            #endif
+            if hero.custom != nil {
+                Button { Task { await clearHero() } } label: {
+                    Text("Use Legend's Crown Again").font(AppFont.bodyBold)
+                }
+                .disabled(heroWorking)
+            }
+        } header: {
+            Text("Hero Image").font(AppFont.body)
+        } footer: {
+            if heroWorking {
+                ProgressView()
+            } else {
+                Text(heroNote ?? "Shown on the Shuttle Logon. Everyone on the board sees it.").font(AppFont.body)
+            }
+        }
+    }
+
+    private func setHero(_ picked: Data?) async {
+        guard let picked, let data = HeroImage.prepared(picked) else {
+            heroNote = "That file isn't a picture Legend can read."
+            return
+        }
+        heroWorking = true
+        heroNote = nil
+        do {
+            try await Board.saveHero(data)
+            hero.set(data)
+            heroNote = "Saved. Everyone sees the new hero at their next logon."
+        } catch {
+            heroNote = Board.explain(error)
+        }
+        heroWorking = false
+    }
+
+    private func clearHero() async {
+        heroWorking = true
+        heroNote = nil
+        do {
+            try await Board.clearHero()
+            hero.set(nil)
+            heroNote = "Back to Legend's crown."
+        } catch {
+            heroNote = Board.explain(error)
+        }
+        heroWorking = false
     }
 
     private func save() async {

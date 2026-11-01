@@ -140,7 +140,13 @@ final class Session: ObservableObject {
     func refreshAccess() async throws {
         guard let key = myKey else { return }
         system = try await Board.systemInfo(myKey: key)
-        if let system { SystemName.shared.set(system.name) }
+        if let system {
+            SystemName.shared.set(system.name)
+            // REM: if the hero can't be read, the last one this device saw stays up.
+            do {
+                HeroImage.shared.set(try await Board.hero(sysop: system.sysop, myKey: key))
+            } catch {}
+        }
         guard let system else {
             isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []
             return

@@ -333,6 +333,42 @@ enum Board {
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }
 
+    // MARK: Hero picture (public, written by the Sysop)
+
+    private static let heroID = CKRecord.ID(recordName: "hero")
+
+    /// The Sysop's hero picture, or nil to use the one that ships with Legend.
+    /// REM: anyone could create a record named "hero", so it counts only when the Sysop made it (same as the survey).
+    static func hero(sysop: String, myKey: String) async throws -> Data? {
+        do {
+            let record = try await board.record(for: heroID)
+            guard creator(of: record, myKey: myKey) == sysop,
+                  let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
+            return try Data(contentsOf: url)
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    /// The Sysop sets the hero picture.
+    static func saveHero(_ data: Data) async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("hero-\(UUID().uuidString).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = CKRecord(recordType: "Hero", recordID: heroID)
+        record["image"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Back to the hero that ships with Legend.
+    static func clearHero() async throws {
+        do {
+            _ = try await board.modifyRecords(saving: [], deleting: [heroID])
+        } catch let error as CKError where error.code == .unknownItem {
+            return
+        }
+    }
+
     // MARK: Blocks (private: only you know who you've blocked)
 
     /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the

@@ -24,6 +24,8 @@ struct ShuttleLogon: View {
                 BuildLine()
                 Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
             }
+            // REM: the board's hero (System Info → Hero Image); Legend's crown until the Sysop picks one.
+            HeroView()
             // REM: "connect" and "users", never "call" or "callers" — nothing dials. His word 2026-10-31: "callers" was "a tad bit deceitful."
             Text("Sign in to connect to the board. New users fill out a short application next.")
                 .font(AppFont.body)
