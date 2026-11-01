@@ -2,8 +2,11 @@
 //  HeroImage.swift
 //  Legend
 //
-//  The board's hero picture, shown on the Shuttle Logon. Every copy of Legend starts with the crown hero that ships
-//  in the app; the Sysop can swap in their own from System Info, and everyone on that board sees it.
+//  The board's hero picture, shown big on the Shuttle Logon. Every copy of Legend starts with the shuttle cockpit
+//  that ships in the app; the Sysop can swap in their own from System Info, and everyone on that board sees it.
+//  REM: his word, 2026-10-31 21:3x: "take the legend logo and relocate it to the left of legend app shuttle logo and make
+//  this shuttle login image almost as big as it is if not larger" — the crown is now LegendLogo (beside the title);
+//  his Image Playground "shuttle login" picture (1024², byte for byte) is ShuttleDefault, the hero.
 //  REM: his word, 2026-10-31: "in my downloads is the hero image for the legend appp. i want it choosable by the sysop
 //  that downloads this app from the app store" · "yes build it". The shipped picture is his, copied byte for byte.
 //  REM: like the board name, this device keeps the last hero it saw, so the Shuttle shows it before anyone signs in.
@@ -45,7 +48,7 @@ final class HeroImage: ObservableObject {
     /// What every screen draws.
     var image: Image {
         if let custom { return Image(decorative: custom, scale: 1) }
-        return Image("HeroDefault")
+        return Image("ShuttleDefault")
     }
 
     nonisolated static func cgImage(from data: Data) -> CGImage? {
@@ -74,13 +77,13 @@ final class HeroImage: ObservableObject {
 /// The hero, as the Shuttle shows it.
 struct HeroView: View {
     @ObservedObject private var hero = HeroImage.shared
-    var maxHeight: CGFloat = 260
+    var maxHeight: CGFloat = 520
 
     var body: some View {
         hero.image
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: .infinity, minHeight: min(160, maxHeight), maxHeight: maxHeight)
+            .frame(maxWidth: .infinity, minHeight: min(220, maxHeight), maxHeight: maxHeight)
             // REM: his screen, build 29 on the Mac: the Shuttle's Spacer squeezed the hero to a postage stamp.
             // The hero takes its room first; the empty space gives way.
             .layoutPriority(1)

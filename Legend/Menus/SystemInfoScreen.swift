@@ -122,7 +122,7 @@ struct SystemInfoScreen: View {
             #endif
             if hero.custom != nil {
                 Button { Task { await clearHero() } } label: {
-                    Text("Use Legend's Crown Again").font(AppFont.bodyBold)
+                    Text("Use Legend's Shuttle Picture Again").font(AppFont.bodyBold)
                 }
                 .disabled(heroWorking)
             }
@@ -160,7 +160,7 @@ struct SystemInfoScreen: View {
         do {
             try await Board.clearHero()
             hero.set(nil)
-            heroNote = "Back to Legend's crown."
+            heroNote = "Back to Legend's shuttle picture."
         } catch {
             heroNote = Board.explain(error)
         }

@@ -19,7 +19,7 @@ struct LegendApp: App {
         }
         #if os(macOS)
         // REM: the Mac window opened short enough to crush the Shuttle's hero (his screen, build 29).
-        .defaultSize(width: 760, height: 860)
+        .defaultSize(width: 760, height: 1000)
         #endif
     }
 }
