@@ -17,5 +17,9 @@ struct LegendApp: App {
             // His word, 2026-10-30: "lets get legend working on its own". Welcome screens aren't built yet.
             LogonGate()
         }
+        #if os(macOS)
+        // REM: the Mac window opened short enough to crush the Shuttle's hero (his screen, build 29).
+        .defaultSize(width: 760, height: 860)
+        #endif
     }
 }

@@ -80,7 +80,10 @@ struct HeroView: View {
         hero.image
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: maxHeight)
+            .frame(maxWidth: .infinity, minHeight: min(160, maxHeight), maxHeight: maxHeight)
+            // REM: his screen, build 29 on the Mac: the Shuttle's Spacer squeezed the hero to a postage stamp.
+            // The hero takes its room first; the empty space gives way.
+            .layoutPriority(1)
             .accessibilityHidden(true)
     }
 }
