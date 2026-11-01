@@ -27,7 +27,7 @@ struct ProfileFrame: View {
                     Text("Co-Sysop").font(AppFont.bodyBold)
                 }
                 if let since = caller.applied {
-                    Text("On the board since \(since.formatted(date: .long, time: .omitted))")
+                    Text("On the system since \(since.formatted(date: .long, time: .omitted))")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
             }

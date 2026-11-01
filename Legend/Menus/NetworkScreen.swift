@@ -5,6 +5,10 @@
 //  Home → Network: every Legend board on the linchpin, and (for the Sysop) putting this board on it or taking it off.
 //  REM: his words, 2026-11-01: "use my sandbox as a linch pin to connect everyone with" · "build the linchpin".
 //  Piece 1 of the linchpin: the directory. Net mail and echo conferences come in later builds.
+//  REM: his word, 2026-11-01: "maybe we should call them Legend Affiliate and not refer to them as 'board' because
+//  that is 70's this is the 20's maybe 'system'" · "yes change it everywhere". On screen it's "system" and the list
+//  is "Legend Affiliates". Code names and stored keys (NetworkBoard, kind "board", LinkSide .board) stay: they're
+//  deployed in CloudKit and can't be renamed there.
 
 import SwiftUI
 
@@ -32,7 +36,7 @@ struct NetworkScreen: View {
                             Task { await toggle() }
                         } label: {
                             HStack {
-                                Text(listed ? "Take This Board Off the Network" : "Put This Board on the Network")
+                                Text(listed ? "Take This System Off the Network" : "Put This System on the Network")
                                     .font(AppFont.bodyBold)
                                     .foregroundStyle(listed ? .red : .accentColor)
                                 Spacer()
@@ -43,24 +47,24 @@ struct NetworkScreen: View {
                     }
                 }
             } header: {
-                Text("This Board").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                Text("This System").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
                 if session.isSysop {
-                    Text("Every Legend board can see the network list. It shows your board's name, tagline and your handle, nothing else.")
+                    Text("Every Legend system can see the Legend Affiliates list. It shows your system's name, tagline and your handle, nothing else.")
                         .font(AppFont.body).foregroundStyle(.primary)
                 }
             }
 
             Section {
                 if !loading && boards.isEmpty && problem == nil {
-                    Text("No boards on the network yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    Text("No Legend Affiliates yet.").font(AppFont.body).foregroundStyle(.secondary)
                 }
                 ForEach(boards) { board in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text(board.name.isEmpty ? "Unnamed board" : board.name).font(AppFont.bodyBold)
+                            Text(board.name.isEmpty ? "Unnamed system" : board.name).font(AppFont.bodyBold)
                             if board.id == myBoardID {
-                                Text("This board").font(AppFont.body).foregroundStyle(.secondary)
+                                Text("This system").font(AppFont.body).foregroundStyle(.secondary)
                             }
                         }
                         if !board.tagline.isEmpty { Text(board.tagline).font(AppFont.body) }
@@ -70,7 +74,7 @@ struct NetworkScreen: View {
                     }
                 }
             } header: {
-                Text("Boards on the Network").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                Text("Legend Affiliates").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
                 if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }

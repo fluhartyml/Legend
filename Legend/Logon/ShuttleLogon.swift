@@ -68,7 +68,7 @@ struct ShuttleLogon: View {
             .frame(maxWidth: .infinity)
             // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").
             Button { otherBoards = true } label: {
-                Label("Other Boards", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
+                Label("Other Systems", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
             }
             .frame(maxWidth: .infinity)
         }

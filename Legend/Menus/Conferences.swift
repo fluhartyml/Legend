@@ -206,7 +206,7 @@ struct ConferenceEditor: View {
             try await Board.saveConferences(conferences)
             info.conferences = conferences
             session.systemChanged(info)
-            note = "Saved for the whole board."
+            note = "Saved for the whole system."
         } catch {
             problem = Board.explain(error)
         }

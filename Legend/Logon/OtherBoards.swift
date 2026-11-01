@@ -61,7 +61,7 @@ struct OtherBoardsSection: View {
                 .buttonStyle(.plain)
             }
         } header: {
-            Text("Other Boards").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            Text("Other Systems").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
             if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
         }
@@ -74,7 +74,7 @@ struct OtherBoardsScreen: View {
 
     var body: some View {
         NavigationStack {
-            MenuFrame(page: "Other Boards") {
+            MenuFrame(page: "Other Systems") {
                 OtherBoardsSection()
             }
             .toolbar {

@@ -21,7 +21,7 @@ enum System {
     static let starterName = "Legend APP"
     /// The Shuttle's line under the picture, until the Sysop writes their own.
     /// REM: "connect" and "users", never "call" or "callers" — his word 2026-10-31: "callers" was "a tad bit deceitful."
-    static let starterShuttleText = "Sign in to connect to the board. New users fill out a short application next."
+    static let starterShuttleText = "Sign in to connect to the system. New users fill out a short application next."
 }
 
 /// The board's name, watched by every screen so a change shows everywhere at once.

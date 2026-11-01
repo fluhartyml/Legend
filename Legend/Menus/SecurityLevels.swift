@@ -66,7 +66,7 @@ struct SecurityLevels: View {
                 } header: {
                     Text("Sysop only").font(AppFont.body)
                 } footer: {
-                    Text("These save to the board only when the Sysop makes the change, so no rule can open them to anyone else.")
+                    Text("These save to the system only when the Sysop makes the change, so no rule can open them to anyone else.")
                         .font(AppFont.body)
                 }
 
@@ -109,7 +109,7 @@ struct SecurityLevels: View {
         do {
             try await Board.saveSystemInfo(info)
             session.systemChanged(info)
-            note = "Saved for the whole board."
+            note = "Saved for the whole system."
         } catch {
             note = Board.explain(error)
         }

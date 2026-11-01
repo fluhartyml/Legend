@@ -118,8 +118,8 @@ struct UserCard: View {
                     Text("Block").font(AppFont.body)
                 } footer: {
                     Text(isBlocked
-                         ? "You don't see \(caller.handle) on the board. They aren't told."
-                         : "You won't see \(caller.handle) on the board anymore. They aren't told.")
+                         ? "You don't see \(caller.handle) on the system. They aren't told."
+                         : "You won't see \(caller.handle) on the system anymore. They aren't told.")
                         .font(AppFont.body)
                 }
             }

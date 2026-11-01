@@ -56,7 +56,7 @@ struct MenuPageEditor: View {
             } header: {
                 heading("Title")
             } footer: {
-                Text("Shown under the board name. Left blank, it's \(menu.title).").font(AppFont.body)
+                Text("Shown under the system name. Left blank, it's \(menu.title).").font(AppFont.body)
             }
             Section {
                 ForEach($config.items) { $item in
@@ -132,7 +132,7 @@ struct MenuPageEditor: View {
                 try await Board.saveSystemInfo(info)
             }
             session.systemChanged(info)
-            note = "Saved for the whole board."
+            note = "Saved for the whole system."
         } catch {
             problem = Board.explain(error)
         }

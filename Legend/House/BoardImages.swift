@@ -55,9 +55,9 @@ enum BoardImageSlot: String, CaseIterable, Identifiable {
 
     var footer: String {
         switch self {
-        case .logo: return "Shown left of the board name on the Shuttle Logon."
+        case .logo: return "Shown left of the system name on the Shuttle Logon."
         case .hero: return "Shown big on the Shuttle Logon."
-        default: return "Shown left of the board name at the top of this menu."
+        default: return "Shown left of the system name at the top of this menu."
         }
     }
 

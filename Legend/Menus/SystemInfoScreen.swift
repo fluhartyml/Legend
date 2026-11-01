@@ -34,20 +34,20 @@ struct SystemInfoScreen: View {
                 Section { Text("Only the Sysop changes System Info.").font(AppFont.body) }
             } else {
                 Section {
-                    TextField("Board name", text: $name).font(AppFont.body).autocorrectionDisabled()
+                    TextField("System name", text: $name).font(AppFont.body).autocorrectionDisabled()
                 } header: {
-                    Text("Board name").font(AppFont.body)
+                    Text("System name").font(AppFont.body)
                 } footer: {
                     Text("Shown at the top of every screen, and on the Shuttle before anyone signs in.").font(AppFont.body)
                 }
                 Section {
-                    TextField("A line about your board", text: $tagline, axis: .vertical)
+                    TextField("A line about your system", text: $tagline, axis: .vertical)
                         .font(AppFont.body)
                         .lineLimit(1...3)
                 } header: {
                     Text("Tagline or motto").font(AppFont.body)
                 } footer: {
-                    Text("Shown under the board name on every screen of App Store copies. Test copies show their build there instead.")
+                    Text("Shown under the system name on every screen of App Store copies. Test copies show their build there instead.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -181,7 +181,7 @@ struct BoardImagePicker: View {
             if working {
                 ProgressView()
             } else {
-                Text(note ?? "\(slot.footer) Everyone on the board sees it.").font(AppFont.body)
+                Text(note ?? "\(slot.footer) Everyone on the system sees it.").font(AppFont.body)
             }
         }
         .sheet(isPresented: $choosingMedia) {

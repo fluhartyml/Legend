@@ -53,7 +53,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .survey: return "The survey set to All users, until each user has taken it."
         case .announcements: return "Your announcements posted since their last visit."
-        case .newMessages: return "Waits on Message Bases and mail: email and public boards."
+        case .newMessages: return "Waits on Message Bases and mail: email and public message bases."
         case .newDoors: return "Waits on the Doors Menu."
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."

@@ -57,7 +57,7 @@ struct LinkTreeMenu: View {
                 .disabled(loading)
                 #endif
             } footer: {
-                Text("Sharing sends the trunk and everyone's Public branch. Board branches stay on the board.")
+                Text("Sharing sends the trunk and everyone's Public branch. System branches stay on the system.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
 
@@ -158,9 +158,9 @@ struct BranchPage: View {
                     LinkRows(links: links(.board))
                 }
             } header: {
-                Text("Board only").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                Text("System only").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text("Only the board's users see these. They're never shared.").font(AppFont.body).foregroundStyle(.primary)
+                Text("Only the system's users see these. They're never shared.").font(AppFont.body).foregroundStyle(.primary)
             }
         }
     }
@@ -183,10 +183,10 @@ struct MyBranchesEditor: View {
                     MenuRow(title: "Public Branch (\(links(.public).count))", icon: "globe")
                 }
                 NavigationLink { BranchEditor(side: .board, start: links(.board), saved: saved) } label: {
-                    MenuRow(title: "Board Branch (\(links(.board).count))", icon: "person.3.fill")
+                    MenuRow(title: "System Branch (\(links(.board).count))", icon: "person.3.fill")
                 }
             } footer: {
-                Text("Public links can be shared outside the board. Board links are seen only by the board's users. Anything private, just don't post it.")
+                Text("Public links can be shared outside the system. System links are seen only by the system's users. Anything private, just don't post it.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
         }
@@ -209,7 +209,7 @@ struct BranchEditor: View {
         switch side {
         case .trunk: return "The Trunk"
         case .public: return "Public Branch"
-        case .board: return "Board Branch"
+        case .board: return "System Branch"
         }
     }
 
@@ -243,7 +243,7 @@ struct BranchEditor: View {
             } header: {
                 Text("Links, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text(side == .board ? "Only the board's users see these." : "These can be shared outside the board.")
+                Text(side == .board ? "Only the system's users see these." : "These can be shared outside the system.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
             Section {
