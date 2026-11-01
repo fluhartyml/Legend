@@ -68,7 +68,7 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia
     case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu, mediaLibrary
     var id: String { rawValue }
 
@@ -84,6 +84,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .doorsMenu: return "Doors Menu"
         case .filesMenu: return "Files Menu"
         case .linkTreeMenu: return "Link Tree Menu"
+        case .network: return "Network"
         case .usersMenu: return "Users Menu"
         case .sysopMenu: return "Sysop Menu"
         case .userEditor: return "User Editor"
@@ -106,7 +107,7 @@ enum Command: String, CaseIterable, Identifiable {
     /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
     var starter: CommandAccess {
         switch self {
-        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .conferences, .myMedia:
+        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .network, .conferences, .myMedia:
             return CommandAccess(minLevel: Earned.validated)
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
