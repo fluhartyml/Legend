@@ -14,7 +14,7 @@ struct MenuEditor: View {
     @EnvironmentObject private var session: Session
 
     var body: some View {
-        MenuFrame(page: "Menu Editor", image: .menuEditor) {
+        MenuFrame(page: "Menu Editor", image: .menuEditor, placeholder: true) {
             if !session.isSysop {
                 Section { Text("Only the Sysop edits the menus.").font(AppFont.body) }
             } else {
@@ -47,7 +47,7 @@ struct MenuPageEditor: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: menu.title, image: menu.slot) {
+        MenuFrame(page: menu.title, image: menu.slot, placeholder: true) {
             BoardImagePicker(slot: menu.slot)
             Section {
                 TextField(menu.title, text: Binding(get: { config.title ?? "" }, set: { config.title = $0.isEmpty ? nil : $0 }))

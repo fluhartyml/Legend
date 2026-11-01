@@ -13,14 +13,29 @@ struct MenuFrame<Rows: View>: View {
     let page: String
     /// The menu's picture, left of the title block (his word, 2026-11-01). Nil, or a slot with no picture: none.
     var image: BoardImageSlot? = nil
+    /// Menu Editor only: an empty slot shows a square placeholder so the Sysop sees where the picture goes.
+    /// REM: his word, 2026-11-01: "a square placeholder with an image glyph ... to the left of the menu title if no
+    /// picture is present ... the place holder only shows in the menu editor". Real menus never show it.
+    var placeholder = false
     @ObservedObject private var systemName = SystemName.shared
+    @ObservedObject private var images = BoardImages.shared
     @ViewBuilder let rows: Rows
+
+    init(page: String, image: BoardImageSlot? = nil, placeholder: Bool = false, @ViewBuilder rows: () -> Rows) {
+        self.page = page; self.image = image; self.placeholder = placeholder; self.rows = rows()
+    }
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: 14) {
-                    if let image { BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88) }
+                    if let image {
+                        if placeholder && images.image(image) == nil {
+                            PicturePlaceholder().frame(width: 88, height: 88)
+                        } else {
+                            BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88)
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
                         BuildLine()
@@ -57,6 +72,17 @@ struct BuildLine: View {
         if !distribution.isAppStore {
             BuildStampText()
         }
+    }
+}
+
+/// The empty square the Menu Editor shows where a menu's picture will go.
+struct PicturePlaceholder: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12)
+            .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+            .background(RoundedRectangle(cornerRadius: 12).fill(.secondary.opacity(0.12)))
+            .overlay(Image(systemName: "photo").font(.system(size: 34)).foregroundStyle(.secondary))
+            .accessibilityLabel("No picture yet")
     }
 }
 
