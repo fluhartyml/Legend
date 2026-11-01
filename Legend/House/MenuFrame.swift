@@ -17,12 +17,18 @@ struct MenuFrame<Rows: View>: View {
     /// REM: his word, 2026-11-01: "a square placeholder with an image glyph ... to the left of the menu title if no
     /// picture is present ... the place holder only shows in the menu editor". Real menus never show it.
     var placeholder = false
+    /// With no picture, this glyph stands in for it, large: the same glyph as the row that opens this menu.
+    // REM: his word, 2026-11-01: "to encourage continuity glyphs used to represent the menue item are also the glyph used
+    // to the image in the left of the menu title and board name. so if you have an image defined in the menu editor then
+    // the menu command that links to the menu has a smaill image the size of a glyph" · "yes build it".
+    var glyph: String? = nil
     @ObservedObject private var systemName = SystemName.shared
     @ObservedObject private var images = BoardImages.shared
     @ViewBuilder let rows: Rows
 
-    init(page: String, image: BoardImageSlot? = nil, placeholder: Bool = false, @ViewBuilder rows: () -> Rows) {
-        self.page = page; self.image = image; self.placeholder = placeholder; self.rows = rows()
+    init(page: String, image: BoardImageSlot? = nil, glyph: String? = nil, placeholder: Bool = false,
+         @ViewBuilder rows: () -> Rows) {
+        self.page = page; self.image = image; self.glyph = glyph; self.placeholder = placeholder; self.rows = rows()
     }
 
     var body: some View {
@@ -30,7 +36,13 @@ struct MenuFrame<Rows: View>: View {
             Section {
                 HStack(spacing: 14) {
                     if let image {
-                        if placeholder && images.image(image) == nil {
+                        if images.image(image) == nil, let glyph {
+                            Image(systemName: glyph)
+                                .font(.system(size: 56))
+                                .foregroundStyle(.primary)
+                                .frame(width: 88, height: 88)
+                                .accessibilityHidden(true)
+                        } else if placeholder && images.image(image) == nil {
                             PicturePlaceholder().frame(width: 88, height: 88)
                         } else {
                             BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88)
@@ -101,10 +113,20 @@ struct MenuRow: View {
     let title: String
     let icon: String
     var renegade: String = ""
+    /// The picture of the menu this row opens; when it's set, it takes the glyph's place at glyph size.
+    var picture: BoardImageSlot? = nil
+    @ObservedObject private var images = BoardImages.shared
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon).font(AppFont.heading).frame(width: 30)
+            if let picture, let image = images.image(picture) {
+                image.resizable().scaledToFit()
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: icon).font(AppFont.heading).frame(width: 30)
+            }
             Text(title).font(AppFont.bodyBold).foregroundStyle(.primary)
             Spacer()
             if !renegade.isEmpty {

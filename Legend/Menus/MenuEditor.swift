@@ -21,7 +21,8 @@ struct MenuEditor: View {
                 Section {
                     ForEach(MenuID.allCases) { menu in
                         NavigationLink { MenuPageEditor(menu: menu) } label: {
-                            MenuRow(title: (session.system?.menus ?? MenusConfig()).title(menu), icon: menu.icon)
+                            MenuRow(title: (session.system?.menus ?? MenusConfig()).title(menu),
+                                    icon: menu.glyph(session.system?.menus ?? MenusConfig()), picture: menu.slot)
                         }
                     }
                 } header: {
@@ -47,7 +48,7 @@ struct MenuPageEditor: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: menu.title, image: menu.slot, placeholder: true) {
+        MenuFrame(page: menu.title, image: menu.slot, glyph: menu.glyph(session.system?.menus ?? MenusConfig()), placeholder: true) {
             BoardImagePicker(slot: menu.slot)
             Section {
                 TextField(menu.title, text: Binding(get: { config.title ?? "" }, set: { config.title = $0.isEmpty ? nil : $0 }))

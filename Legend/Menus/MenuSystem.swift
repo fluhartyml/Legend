@@ -38,6 +38,21 @@ enum MenuID: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The row that opens this menu: its parent menu and the row's key. Home is a tab, so nothing opens it.
+    var link: (parent: MenuID, key: String)? {
+        self == .home ? nil : (.home, rawValue)
+    }
+
+    /// The glyph this menu wears when it has no picture: the same one as the row that opens it, as the Sysop set it.
+    // REM: his word, 2026-11-01: "to encourage continuity glyphs used to represent the menue item are also the glyph used
+    // to the image in the left of the menu title and board name. so if you have an image defined in the menu editor then
+    // the menu command that links to the menu has a smaill image the size of a glyph" · "yes build it".
+    @MainActor func glyph(_ menus: MenusConfig) -> String {
+        guard let link, let entry = menus.config(link.parent).arranged(link.parent.items).first(where: { $0.spec.key == link.key })
+        else { return icon }
+        return entry.icon
+    }
+
     var slot: BoardImageSlot {
         switch self {
         case .home: return .menuHome
@@ -54,18 +69,18 @@ enum MenuID: String, CaseIterable, Identifiable {
         switch self {
         case .home:
             return [
-                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu) { AnyView(MessageMenu()) },
-                MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu) { AnyView(DoorsMenu()) },
-                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu) { AnyView(FilesMenu()) },
+                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage) { AnyView(MessageMenu()) },
+                MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors) { AnyView(DoorsMenu()) },
+                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles) { AnyView(FilesMenu()) },
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
                 MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu),
-                MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu) { AnyView(UsersMenu()) },
+                MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers) { AnyView(UsersMenu()) },
                 // REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". Its own
                 // rule (empty = everyone), set in the Menu Editor.
                 MenuItemSpec(key: "suggestionBox", title: "Suggestion Box", icon: "lightbulb.fill") { AnyView(SuggestionBox()) },
                 // REM: the sysop's menu is its own branch (Renegade's * commands). Essential: hiding it would lock the
                 // Sysop out of the Menu Editor that could bring it back.
-                MenuItemSpec(key: "sysop", title: "Sysop Menu", icon: "key.fill", renegade: "*", command: .sysopMenu, essential: true) { AnyView(SysopMenu()) },
+                MenuItemSpec(key: "sysop", title: "Sysop Menu", icon: "key.fill", renegade: "*", command: .sysopMenu, essential: true, opens: .menuSysop) { AnyView(SysopMenu()) },
             ]
         case .message:
             return [
@@ -109,7 +124,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence) { AnyView(LogonSequenceEditor()) },
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels) { AnyView(SecurityLevels()) },
                 MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops) { AnyView(UserEditor(coSysopsOnly: true)) },
-                MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true) { AnyView(MenuEditor()) },
+                MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true, opens: .menuEditor) { AnyView(MenuEditor()) },
                 // REM: his media engine (2026-11-01): System Media (the board's own) and Clip Art (shared with users).
                 MenuItemSpec(key: "mediaLibrary", title: "Media Library", icon: "photo.stack.fill", command: .mediaLibrary) {
                     AnyView(MediaLibraryScreen(page: "Media Library", libraries: [.system, .clipArt]))
@@ -133,12 +148,14 @@ struct MenuItemSpec {
     var command: Command? = nil
     /// Can't be switched off: it's the way back to the Menu Editor.
     var essential = false
+    /// The picture of the menu this row opens: when the Sysop has set one, the row shows it, glyph-sized, for its icon.
+    var opens: BoardImageSlot? = nil
     var destination: (() -> AnyView)? = nil
 
     init(key: String, title: String, icon: String, renegade: String = "", command: Command? = nil, essential: Bool = false,
-         destination: (() -> AnyView)? = nil) {
+         opens: BoardImageSlot? = nil, destination: (() -> AnyView)? = nil) {
         self.key = key; self.title = title; self.icon = icon; self.renegade = renegade
-        self.command = command; self.essential = essential; self.destination = destination
+        self.command = command; self.essential = essential; self.opens = opens; self.destination = destination
     }
 
     var isPlanned: Bool { destination == nil }
@@ -196,13 +213,13 @@ struct ConfiguredMenu<Top: View>: View {
 
     var body: some View {
         let menus = session.system?.menus ?? MenusConfig()
-        MenuFrame(page: menus.title(menu), image: menu.slot) {
+        MenuFrame(page: menus.title(menu), image: menu.slot, glyph: menu.glyph(menus)) {
             top
             Section {
                 ForEach(menus.config(menu).arranged(menu.items).filter(shows)) { entry in
                     if let destination = entry.spec.destination {
                         NavigationLink { destination() } label: {
-                            MenuRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade)
+                            MenuRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade, picture: entry.spec.opens)
                         }
                     } else {
                         PlannedRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade)
