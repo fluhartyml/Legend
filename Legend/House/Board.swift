@@ -362,14 +362,18 @@ enum Board {
         let replyTo: String
         let text: String
         let sent: Date?
+        /// From the Suggestion Box rather than Contact the Sysop.
+        var isSuggestion = false
     }
 
     /// Anyone, even a banned caller or someone not on the board, can write to the Sysop.
     /// REM: his word, 2026-10-30: "shuttle login needs a send an email to the sysop or a contact sysop form incase the
     /// user has been banned by a co sysop". It goes to the Sysop alone, so a Co-Sysop can't stand in its way.
-    static func sendSysopMail(from: String, replyTo: String, text: String) async throws {
+    /// REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". A suggestion is the
+    /// same letter with kind "suggestion", so it needs no new CloudKit field and lands in Sysop Mail with the others.
+    static func sendSysopMail(from: String, replyTo: String, text: String, suggestion: Bool = false) async throws {
         let record = CKRecord(recordType: "SysopMail", recordID: CKRecord.ID(recordName: "mail-\(UUID().uuidString)"))
-        record["kind"] = "sysopmail"
+        record["kind"] = suggestion ? "suggestion" : "sysopmail"
         record["fromHandle"] = from
         record["replyTo"] = replyTo
         record["text"] = text
@@ -377,7 +381,7 @@ enum Board {
     }
 
     static func sysopMail() async throws -> [SysopMail] {
-        let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind == %@", "sysopmail"))
+        let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind IN %@", ["sysopmail", "suggestion"]))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
         return results.compactMap { id, result in
             guard let record = try? result.get() else { return nil }
@@ -385,7 +389,8 @@ enum Board {
                              from: record["fromHandle"] as? String ?? "",
                              replyTo: record["replyTo"] as? String ?? "",
                              text: record["text"] as? String ?? "",
-                             sent: record.creationDate)
+                             sent: record.creationDate,
+                             isSuggestion: record["kind"] as? String == "suggestion")
         }
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }

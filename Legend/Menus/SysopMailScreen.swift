@@ -2,7 +2,7 @@
 //  SysopMailScreen.swift
 //  Legend
 //
-//  Sysop Mail: every Contact the Sysop letter, newest first. The Sysop's alone.
+//  Sysop Mail: every Contact the Sysop letter and Suggestion Box idea, newest first. The Sysop's alone.
 //  REM: his word, 2026-10-30: a contact form for "the user has been banned by a co sysop". Only the Sysop reads these.
 
 import SwiftUI
@@ -33,7 +33,8 @@ struct SysopMailScreen: View {
                             #endif
                         }
                     } header: {
-                        Text("\(letter.from.isEmpty ? "No name" : letter.from) · \(letter.sent?.formatted(date: .abbreviated, time: .shortened) ?? "")")
+                        // REM: Suggestion Box letters (2026-11-01) are marked so the Sysop can tell them from a plea for help.
+                        Text("\(letter.isSuggestion ? "Suggestion · " : "")\(letter.from.isEmpty ? "No name" : letter.from) · \(letter.sent?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                             .font(AppFont.body).textCase(nil)
                     }
                 }

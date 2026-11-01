@@ -60,6 +60,9 @@ enum MenuID: String, CaseIterable, Identifiable {
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
                 MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu),
                 MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu) { AnyView(UsersMenu()) },
+                // REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". Its own
+                // rule (empty = everyone), set in the Menu Editor.
+                MenuItemSpec(key: "suggestionBox", title: "Suggestion Box", icon: "lightbulb.fill") { AnyView(SuggestionBox()) },
                 // REM: the sysop's menu is its own branch (Renegade's * commands). Essential: hiding it would lock the
                 // Sysop out of the Menu Editor that could bring it back.
                 MenuItemSpec(key: "sysop", title: "Sysop Menu", icon: "key.fill", renegade: "*", command: .sysopMenu, essential: true) { AnyView(SysopMenu()) },
