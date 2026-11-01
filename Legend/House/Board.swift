@@ -78,7 +78,7 @@ enum Board {
         }
     }
 
-    static func saveCaller(_ caller: Caller) async throws {
+    static func saveCaller(_ caller: Caller, clearingSurveyPlace: Bool = false) async throws {
         let record = CKRecord(recordType: "Caller", recordID: callerID(caller.id))
         record["handle"] = caller.handle
         record["realName"] = caller.realName
@@ -88,8 +88,9 @@ enum Board {
         if !caller.answers.isEmpty, let json = try? JSONEncoder().encode(caller.answers) {
             record["answers"] = String(decoding: json, as: UTF8.self)
         }
-        // REM: always written, so finishing the survey clears it (a key left unset would keep the old value).
-        record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString
+        // REM: written only when there's a place to keep, or one to clear (a key left unset keeps its old value).
+        // Never on a plain application, so applying works even before the field is deployed to production.
+        if caller.surveyLeftAt != nil || clearingSurveyPlace { record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 

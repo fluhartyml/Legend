@@ -145,8 +145,9 @@ final class Session: ObservableObject {
         let retaken = Set(result.answers.map(\.question))
         caller.answers = caller.answers.filter { !retaken.contains($0.question) } + result.answers
         caller.flags = SurveyFlag.sorted(Set(caller.flags + result.flags))
+        let hadPlace = caller.surveyLeftAt != nil
         caller.surveyLeftAt = result.leftAt
-        try await Board.saveCaller(caller)
+        try await Board.saveCaller(caller, clearingSurveyPlace: hadPlace)
         me = caller
         try await refreshAccess()
     }
