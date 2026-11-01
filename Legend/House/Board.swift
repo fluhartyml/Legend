@@ -327,6 +327,66 @@ enum Board {
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }
 
+    // MARK: Blocks (private: only you know who you've blocked)
+
+    /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the
+    /// private database, so the person you block is never told and nobody else can see it.
+    /// REM: every screen that shows other users' words (User List now; mail and message bases when they're built)
+    /// must hide anyone in `Session.blocked`.
+    static func myBlocks() async throws -> [String] {
+        do {
+            let record = try await mine.record(for: CKRecord.ID(recordName: "account"))
+            return record["blocked"] as? [String] ?? []
+        } catch let error as CKError where error.code == .unknownItem {
+            return []
+        }
+    }
+
+    static func saveBlocks(_ keys: [String]) async throws {
+        let id = CKRecord.ID(recordName: "account")
+        let record = (try? await mine.record(for: id)) ?? CKRecord(recordType: "Account", recordID: id)
+        record["blocked"] = keys.isEmpty ? nil : keys
+        _ = try await mine.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    // MARK: Reports (to the Sysop)
+
+    struct Report: Identifiable, Equatable {
+        let id: String
+        let reported: String
+        let reportedHandle: String
+        let from: String
+        let reason: String
+        let sent: Date?
+    }
+
+    /// A user reports another user. It goes to the Sysop alone, like Contact the Sysop, so a Co-Sysop who is
+    /// reported can't stand in its way.
+    static func sendReport(on reported: Caller, from: String, reason: String) async throws {
+        let record = CKRecord(recordType: "Report", recordID: CKRecord.ID(recordName: "report-\(UUID().uuidString)"))
+        record["kind"] = "report"
+        record["reported"] = reported.id
+        record["reportedHandle"] = reported.handle
+        record["fromHandle"] = from
+        record["reason"] = reason
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func reports() async throws -> [Report] {
+        let query = CKQuery(recordType: "Report", predicate: NSPredicate(format: "kind == %@", "report"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result in
+            guard let record = try? result.get() else { return nil }
+            return Report(id: id.recordName,
+                          reported: record["reported"] as? String ?? "",
+                          reportedHandle: record["reportedHandle"] as? String ?? "",
+                          from: record["fromHandle"] as? String ?? "",
+                          reason: record["reason"] as? String ?? "",
+                          sent: record.creationDate)
+        }
+        .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
+    }
+
     // MARK: Errors
 
     /// A plain sentence for whatever CloudKit said.

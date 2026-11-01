@@ -84,17 +84,59 @@ struct UserEditor: View {
         guard let me = session.myKey, let system = session.system else { loading = false; return }
         problem = nil
         do {
-            let callers = try await Board.allCallers()
-            let keys = callers.map(\.id)
-            let access = try await Board.access(keys, sysop: system.sysop, myKey: me)
-            let bans = try await Board.bans(on: keys, info: system, access: access, myKey: me)
-            let validated = try await Board.validated(keys, sysop: system.sysop, myKey: me)
-            rows = callers.map { CallerRow(caller: $0, access: access[$0.id] ?? CallerAccess(),
-                                           bans: bans[$0.id] ?? [], validated: validated.contains($0.id)) }
+            rows = try await UserEditor.rows(for: try await Board.allCallers(), system: system, myKey: me)
         } catch {
             problem = Board.explain(error)
         }
         loading = false
+    }
+
+    /// Each caller with their access, bans and validation, as the User Editor shows them.
+    static func rows(for callers: [Caller], system: SystemInfo, myKey me: String) async throws -> [CallerRow] {
+        let keys = callers.map(\.id)
+        let access = try await Board.access(keys, sysop: system.sysop, myKey: me)
+        let bans = try await Board.bans(on: keys, info: system, access: access, myKey: me)
+        let validated = try await Board.validated(keys, sysop: system.sysop, myKey: me)
+        return callers.map { CallerRow(caller: $0, access: access[$0.id] ?? CallerAccess(),
+                                       bans: bans[$0.id] ?? [], validated: validated.contains($0.id)) }
+    }
+}
+
+/// Opens one caller in the User Editor by key (from a report).
+struct CallerEditorLoader: View {
+    @EnvironmentObject private var session: Session
+    let key: String
+    @State private var row: CallerRow?
+    @State private var problem: String?
+
+    var body: some View {
+        if let row {
+            CallerEditor(row: row) { _ in }
+        } else {
+            MenuFrame(page: "User Editor") {
+                Section {
+                    if let problem {
+                        Text(problem).font(AppFont.body).foregroundStyle(.red)
+                    } else {
+                        ProgressView()
+                    }
+                }
+            }
+            .task { await load() }
+        }
+    }
+
+    private func load() async {
+        guard let me = session.myKey, let system = session.system else { return }
+        do {
+            guard let caller = try await Board.caller(key) else {
+                problem = "That user isn't on the board anymore."
+                return
+            }
+            row = try await UserEditor.rows(for: [caller], system: system, myKey: me).first
+        } catch {
+            problem = Board.explain(error)
+        }
     }
 }
 

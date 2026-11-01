@@ -28,6 +28,9 @@ struct SysopMenu: View {
                     NavigationLink { SysopMailScreen() } label: {
                         MenuRow(title: "Sysop Mail", icon: "envelope.open.fill")
                     }
+                    NavigationLink { ReportsScreen() } label: {
+                        MenuRow(title: "Reports", icon: "exclamationmark.bubble.fill")
+                    }
                     NavigationLink { SecurityLevels() } label: {
                         MenuRow(title: "Security Levels", icon: "list.number", renegade: "*P")
                     }

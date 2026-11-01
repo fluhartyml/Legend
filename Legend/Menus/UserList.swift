@@ -1,0 +1,171 @@
+//
+//  UserList.swift
+//  Legend
+//
+//  Renegade's OU: everyone on the board, by handle and real name. Tap a user to report or block them.
+//  REM: his word, 2026-10-31: "add report and block for users". The User List came first because a user couldn't
+//  see anyone else yet, so there was nowhere for the buttons to go (Claude's proposal; he said "sounds like a start").
+//  REM: a block hides that user from you everywhere and is never shown to them. A report goes to the Sysop alone.
+
+import SwiftUI
+
+struct UserList: View {
+    @EnvironmentObject private var session: Session
+    @State private var callers: [Caller] = []
+    @State private var loading = true
+    @State private var problem: String?
+
+    private var shown: [Caller] { callers.filter { !session.blocked.contains($0.id) } }
+    private var blockedCallers: [Caller] { callers.filter { session.blocked.contains($0.id) } }
+
+    var body: some View {
+        MenuFrame(page: "User List") {
+            if loading {
+                Section { ProgressView() }
+            } else {
+                Section {
+                    if shown.isEmpty && problem == nil {
+                        Text("No users yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    ForEach(shown) { caller in
+                        NavigationLink { UserCard(caller: caller) } label: { row(caller) }
+                    }
+                }
+                if !blockedCallers.isEmpty {
+                    Section {
+                        ForEach(blockedCallers) { caller in
+                            NavigationLink { UserCard(caller: caller) } label: { row(caller) }
+                        }
+                    } header: {
+                        Text("Blocked").font(AppFont.body)
+                    } footer: {
+                        Text("Only you see this list. Tap someone to unblock them.").font(AppFont.body)
+                    }
+                }
+            }
+            if let problem {
+                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        }
+        .refreshable { await load() }
+        .task { if loading { await load() } }
+    }
+
+    private func row(_ caller: Caller) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
+            if !caller.realName.isEmpty {
+                Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func load() async {
+        problem = nil
+        do {
+            callers = try await Board.allCallers()
+        } catch {
+            problem = Board.explain(error)
+        }
+        loading = false
+    }
+}
+
+/// One user, as another user sees them: who they are, Report, and Block.
+struct UserCard: View {
+    @EnvironmentObject private var session: Session
+    let caller: Caller
+    @State private var reason = ""
+    @State private var working = false
+    @State private var note: String?
+    @State private var problem: String?
+
+    private var isMe: Bool { caller.id == session.myKey }
+    private var isBlocked: Bool { session.blocked.contains(caller.id) }
+
+    var body: some View {
+        MenuFrame(page: caller.handle) {
+            Section {
+                Text(caller.handle).font(AppFont.bodyBold)
+                if !caller.realName.isEmpty { Text(caller.realName).font(AppFont.body) }
+                if session.system?.sysop == caller.id {
+                    Text("Sysop").font(AppFont.body).foregroundStyle(.secondary)
+                } else if session.system?.coSysops.contains(caller.id) == true {
+                    Text("Co-Sysop").font(AppFont.body).foregroundStyle(.secondary)
+                }
+            }
+
+            if isMe {
+                Section { Text("This is you.").font(AppFont.body).foregroundStyle(.secondary) }
+            } else {
+                Section {
+                    TextField("What happened?", text: $reason, axis: .vertical)
+                        .font(AppFont.body)
+                        .lineLimit(3...8)
+                    Button { Task { await report() } } label: {
+                        HStack {
+                            Text("Report \(caller.handle)").font(AppFont.bodyBold)
+                            Spacer()
+                            if working { ProgressView() }
+                        }
+                    }
+                    .disabled(reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || working)
+                } header: {
+                    Text("Report").font(AppFont.body)
+                } footer: {
+                    Text("Only the Sysop reads reports. \(caller.handle) isn't told who sent it.").font(AppFont.body)
+                }
+
+                Section {
+                    Button(role: isBlocked ? nil : .destructive) { Task { await toggleBlock() } } label: {
+                        Text(isBlocked ? "Unblock \(caller.handle)" : "Block \(caller.handle)").font(AppFont.bodyBold)
+                    }
+                    .disabled(working)
+                } header: {
+                    Text("Block").font(AppFont.body)
+                } footer: {
+                    Text(isBlocked
+                         ? "You don't see \(caller.handle) on the board. They aren't told."
+                         : "You won't see \(caller.handle) on the board anymore. They aren't told.")
+                        .font(AppFont.body)
+                }
+            }
+
+            if let note {
+                Section { Text(note).font(AppFont.body).foregroundStyle(.secondary) }
+            }
+            if let problem {
+                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        }
+    }
+
+    private func report() async {
+        working = true
+        problem = nil
+        note = nil
+        do {
+            try await Board.sendReport(on: caller, from: session.me?.handle ?? "",
+                                       reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
+            reason = ""
+            note = "Sent. The Sysop will read it."
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+
+    private func toggleBlock() async {
+        working = true
+        problem = nil
+        note = nil
+        let on = !isBlocked
+        do {
+            try await session.setBlocked(caller.id, on)
+            note = on ? "\(caller.handle) is blocked." : "\(caller.handle) is unblocked."
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+}

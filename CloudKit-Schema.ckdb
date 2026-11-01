@@ -24,6 +24,7 @@ DEFINE SCHEMA
         "___modifiedBy" REFERENCE,
         "___recordID"   REFERENCE,
         appleUserID     STRING,
+        blocked         LIST<STRING>,
         email           STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
@@ -328,6 +329,23 @@ DEFINE SCHEMA
         accessTable     STRING,
         coSysops        LIST<STRING>,
         name            STRING,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Report (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        fromHandle      STRING,
+        kind            STRING QUERYABLE,
+        reason          STRING,
+        reported        STRING,
+        reportedHandle  STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

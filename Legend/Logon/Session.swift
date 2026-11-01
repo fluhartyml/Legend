@@ -33,6 +33,16 @@ final class Session: ObservableObject {
     /// Your flags: the survey's and the Sysop's together.
     @Published private(set) var flags: [String] = []
     @Published private(set) var title = ""
+    /// Who you've blocked. Every screen that shows other users hides them.
+    @Published private(set) var blocked: Set<String> = []
+
+    /// Block or unblock someone, saved to your private iCloud.
+    func setBlocked(_ key: String, _ on: Bool) async throws {
+        var next = blocked
+        if on { next.insert(key) } else { next.remove(key) }
+        try await Board.saveBlocks(next.sorted())
+        blocked = next
+    }
 
     var table: AccessTable { system?.table ?? .starter }
 
@@ -88,6 +98,8 @@ final class Session: ObservableObject {
             myKey = key
             if let caller = try await Board.caller(key) {
                 me = caller
+                // REM: if the block list can't be read, the board still opens; nobody is hidden until it can.
+                blocked = Set((try? await Board.myBlocks()) ?? [])
                 try await refreshAccess()
                 if let key = myKey, let system, !system.isOfficer(key) {
                     let access = try await Board.access([key], sysop: system.sysop, myKey: key)
@@ -159,6 +171,7 @@ final class Session: ObservableObject {
         level = 0
         flags = []
         title = ""
+        blocked = []
         stage = .shuttle
     }
 
