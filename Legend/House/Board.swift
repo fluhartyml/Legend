@@ -523,6 +523,66 @@ enum Board {
         _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
     }
 
+    // MARK: Link tree (the board is the trunk; every user has two branches)
+
+    /// REM: his words, 2026-11-01: "the trunk of the tree is legen app and branches are the users and everyone can
+    /// contribute to the tree" · "each user gets two branchs one branch is public outside of the board and the other is
+    /// private within the boards users and if its private private then the user doesnt post to the link tree" ·
+    /// "yes build the link tree". One record per branch; its links are a JSON list.
+    struct LinkItem: Codable, Hashable, Identifiable {
+        var id = UUID()
+        var title: String
+        var url: String
+    }
+
+    enum BranchSide: String, CaseIterable {
+        /// The Sysop's links: the board's own.
+        case trunk
+        /// Shareable outside the board.
+        case `public`
+        /// Seen only by the board's users.
+        case board
+    }
+
+    struct LinkBranch: Identifiable, Equatable {
+        var id: String { "\(side.rawValue)-\(owner)" }
+        let owner: String
+        let handle: String
+        let side: BranchSide
+        let links: [LinkItem]
+    }
+
+    private static func branchID(_ side: BranchSide, _ owner: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "branch-\(side.rawValue)-\(owner)")
+    }
+
+    /// The whole tree. A branch counts only if its owner made it; the trunk only if the Sysop made it.
+    static func linkTree(sysop: String?, myKey: String) async throws -> [LinkBranch] {
+        let query = CKQuery(recordType: "LinkBranch",
+                            predicate: NSPredicate(format: "side IN %@", BranchSide.allCases.map(\.rawValue)))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { _, result -> LinkBranch? in
+            guard let record = try? result.get(),
+                  let side = (record["side"] as? String).flatMap(BranchSide.init(rawValue:)),
+                  let owner = record["owner"] as? String,
+                  creator(of: record, myKey: myKey) == owner,
+                  side != .trunk || owner == sysop else { return nil }
+            let links = (record["links"] as? String)
+                .flatMap { try? JSONDecoder().decode([LinkItem].self, from: Data($0.utf8)) } ?? []
+            return LinkBranch(owner: owner, handle: record["handle"] as? String ?? "", side: side, links: links)
+        }
+    }
+
+    /// I save one of my branches (the Sysop also saves the trunk).
+    static func saveBranch(_ side: BranchSide, links: [LinkItem], handle: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "LinkBranch", recordID: branchID(side, myKey))
+        record["owner"] = myKey
+        record["side"] = side.rawValue
+        record["handle"] = handle
+        record["links"] = String(decoding: try JSONEncoder().encode(links), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
     // MARK: Blocks (private: only you know who you've blocked)
 
     /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the

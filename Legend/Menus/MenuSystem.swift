@@ -73,7 +73,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors) { AnyView(DoorsMenu()) },
                 MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles) { AnyView(FilesMenu()) },
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
-                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu),
+                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu) { AnyView(LinkTreeMenu()) },
                 MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers) { AnyView(UsersMenu()) },
                 // REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". Its own
                 // rule (empty = everyone), set in the Menu Editor.

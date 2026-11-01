@@ -344,6 +344,21 @@ DEFINE SCHEMA
         GRANT READ TO "_world"
     );
 
+    RECORD TYPE LinkBranch (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        handle          STRING,
+        links           STRING,
+        owner           STRING QUERYABLE,
+        side            STRING QUERYABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
     RECORD TYPE Media (
         "___createTime" TIMESTAMP,
         "___createdBy"  REFERENCE,

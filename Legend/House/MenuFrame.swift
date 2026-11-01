@@ -47,6 +47,13 @@ struct MenuFrame<Rows: View>: View {
                         } else {
                             BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88)
                         }
+                    } else if let glyph {
+                        // A screen with no picture slot of its own (like the Link Tree Menu) still wears its glyph.
+                        Image(systemName: glyph)
+                            .font(.system(size: 56))
+                            .foregroundStyle(.primary)
+                            .frame(width: 88, height: 88)
+                            .accessibilityHidden(true)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
