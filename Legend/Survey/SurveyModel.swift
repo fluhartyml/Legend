@@ -92,6 +92,15 @@ struct SurveyAnswer: Codable, Equatable, Hashable {
 struct SurveyResult: Codable, Equatable {
     var answers: [SurveyAnswer] = []
     var flags: [String] = []
+    /// The question the person stopped at with "End / Come back later"; nil when they finished.
+    /// REM: his words, 2026-11-01: "end should always leave the door open to come back later if you change you mind"
+    /// · "\"end / come back later\" same exit point". Coming back starts at this question.
+    var leftAt: UUID?
+}
+
+extension SurveyAnswer {
+    /// What a skipped question is recorded as. REM: his words, 2026-11-01: "skip would be a (recorderd answer as) \"no comment\"".
+    static let noComment = "No comment"
 }
 
 enum SurveyFlag {

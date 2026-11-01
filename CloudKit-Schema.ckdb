@@ -188,6 +188,7 @@ DEFINE SCHEMA
         handle          STRING,
         kind            STRING QUERYABLE,
         realName        STRING,
+        surveyLeftAt    STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

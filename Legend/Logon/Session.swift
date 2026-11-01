@@ -130,12 +130,25 @@ final class Session: ObservableObject {
     func apply(handle: String, realName: String, survey: SurveyResult = SurveyResult()) async throws {
         guard let key = myKey else { return }
         let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
-                            flags: survey.flags, answers: survey.answers)
+                            flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt)
         try await Board.saveCaller(caller)
         _ = try await Board.claimSysop()
         me = caller
         try await refreshAccess()
         stage = .onBoard
+    }
+
+    /// The rest of a new user survey left with End / Come back later: these answers join the ones already sent,
+    /// a question answered again keeps the newer answer, and the flags add up. Left again, the new place is kept.
+    func finishSurvey(_ result: SurveyResult) async throws {
+        guard var caller = me else { return }
+        let retaken = Set(result.answers.map(\.question))
+        caller.answers = caller.answers.filter { !retaken.contains($0.question) } + result.answers
+        caller.flags = SurveyFlag.sorted(Set(caller.flags + result.flags))
+        caller.surveyLeftAt = result.leftAt
+        try await Board.saveCaller(caller)
+        me = caller
+        try await refreshAccess()
     }
 
     /// Who's the Sysop, has the Sysop validated you, and what's your level and flags?

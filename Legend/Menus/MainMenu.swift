@@ -19,6 +19,15 @@ struct MainMenu: View {
                     Text("Your application is with the Sysop. Pull down to check again.").font(AppFont.body)
                 }
             }
+            // REM: his "end should always leave the door open to come back later" (2026-11-01): a survey left with
+            // End / Come back later waits here until it's finished.
+            if session.me?.surveyLeftAt != nil {
+                Section {
+                    NavigationLink { FinishSurveyScreen() } label: {
+                        MenuRow(title: "Finish the New User Survey", icon: "list.bullet.clipboard.fill")
+                    }
+                }
+            }
             Section {
                 if session.can(.messageMenu) {
                     NavigationLink { MessageMenu() } label: { MenuRow(title: "Message Menu", icon: "envelope.fill", renegade: "M") }
@@ -42,5 +51,63 @@ struct MainMenu: View {
             }
         }
         .refreshable { try? await session.refreshAccess() }
+    }
+}
+
+/// A new user survey left with End / Come back later, picked up at the question where it stopped.
+struct FinishSurveyScreen: View {
+    @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var systemName = SystemName.shared
+    @State private var survey: Survey?
+    @State private var sending = false
+    @State private var problem: String?
+
+    var body: some View {
+        Group {
+            if let problem {
+                MenuFrame(page: "New User Survey") {
+                    Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+                }
+            } else if let survey, !survey.isEmpty {
+                SurveyRunner(survey: survey, startAt: session.me?.surveyLeftAt) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(systemName.name).font(AppFont.title)
+                        BuildLine()
+                        Text("New User Survey").font(AppFont.heading).foregroundStyle(.secondary)
+                    }
+                } onFinish: { result in
+                    Task { await send(result) }
+                }
+                .overlay { if sending { ProgressView() } }
+            } else if survey != nil {
+                MenuFrame(page: "New User Survey") {
+                    Section { Text("The Sysop isn't using this survey any more.").font(AppFont.body) }
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            do {
+                let loaded = try await session.newUserSurvey()
+                survey = loaded
+                // REM: the Sysop took the survey down, so there's nothing to come back to: the Home row goes away.
+                if loaded.isEmpty { try await session.finishSurvey(SurveyResult()) }
+            } catch {
+                problem = Board.explain(error)
+            }
+        }
+    }
+
+    private func send(_ result: SurveyResult) async {
+        sending = true
+        do {
+            try await session.finishSurvey(result)
+            dismiss()
+        } catch {
+            problem = Board.explain(error)
+        }
+        sending = false
     }
 }

@@ -4,11 +4,17 @@
 //
 //  Takes a person through a survey, one question per screen, following the branches. Back undoes a step.
 //  Part of the portable module: the host passes its own header and gets a SurveyResult back.
+//  REM: his worry, 2026-11-01: a caller who wants out picks whatever answer ends the survey instead of the honest one.
+//  So every question has an honest way out: Skip (recorded "No comment") and End / Come back later (his "skip or end
+//  and or come back later"). A result with leftAt set is a survey stopped partway; the host keeps it and passes
+//  startAt to pick up there.
 
 import SwiftUI
 
 struct SurveyRunner<Header: View>: View {
     let survey: Survey
+    /// Pick up at this question (a survey left with End / Come back later). Nil, or a question since removed: the first.
+    var startAt: UUID? = nil
     @ViewBuilder let header: Header
     let onFinish: (SurveyResult) -> Void
 
@@ -16,6 +22,8 @@ struct SurveyRunner<Header: View>: View {
     @State private var trail: [UUID] = []
     @State private var picks: [UUID: Set<UUID>] = [:]
     @State private var typed: [UUID: String] = [:]
+    /// Questions passed with Skip. Answering one later (after Back) takes it off.
+    @State private var skipped: Set<UUID> = []
 
     private var current: SurveyQuestion? { trail.last.flatMap(survey.question) }
 
@@ -32,7 +40,10 @@ struct SurveyRunner<Header: View>: View {
                 }
                 Section { answerRows(question) }
                 Section {
-                    Button(nextStep(after: question) == nil ? "Finish" : "Next") { advance(from: question) }
+                    Button(nextStep(after: question) == nil ? "Finish" : "Next") {
+                        skipped.remove(question.id)
+                        advance(from: question)
+                    }
                         .font(SurveyFont.bodyBold)
                         .disabled(!answered(question))
                     if trail.count > 1 {
@@ -40,12 +51,32 @@ struct SurveyRunner<Header: View>: View {
                             .font(SurveyFont.body)
                     }
                 }
+                Section {
+                    Button("Skip") { skip(question) }
+                        .font(SurveyFont.body)
+                    Button("End / Come back later") { onFinish(result(leftAt: question.id)) }
+                        .font(SurveyFont.body)
+                } footer: {
+                    Text("Skip saves \"\(SurveyAnswer.noComment)\". End / Come back later keeps your place.")
+                        .font(SurveyFont.body)
+                }
             }
         }
         .onAppear {
-            if trail.isEmpty, let first = survey.questions.first { trail = [first.id] }
+            if trail.isEmpty {
+                let start = startAt.flatMap(survey.question) ?? survey.questions.first
+                if let start { trail = [start.id] }
+            }
             if survey.isEmpty { onFinish(SurveyResult()) }
         }
+    }
+
+    /// Pass this question with "No comment". An answer's branch isn't taken, so it goes where the question goes.
+    private func skip(_ question: SurveyQuestion) {
+        skipped.insert(question.id)
+        picks[question.id] = nil
+        typed[question.id] = nil
+        advance(from: question)
     }
 
     @ViewBuilder
@@ -107,7 +138,7 @@ struct SurveyRunner<Header: View>: View {
     /// The question after this one, or nil when the survey ends.
     private func nextStep(after question: SurveyQuestion) -> SurveyQuestion? {
         var step = question.next
-        if question.kind == .pickOne,
+        if question.kind == .pickOne, !skipped.contains(question.id),
            let picked = picks[question.id]?.first,
            let choice = question.choices.first(where: { $0.id == picked }),
            choice.next != .following {
@@ -127,11 +158,17 @@ struct SurveyRunner<Header: View>: View {
     }
 
     /// Answers and flags from the questions on the path actually taken; a branch backed out of doesn't count.
-    private func result() -> SurveyResult {
+    /// Left partway (leftAt): the question on screen isn't answered yet, so it isn't counted.
+    private func result(leftAt: UUID? = nil) -> SurveyResult {
         var result = SurveyResult()
+        result.leftAt = leftAt
         var flags = Set<String>()
-        for id in trail {
+        for id in trail where id != leftAt {
             guard let question = survey.question(id) else { continue }
+            if skipped.contains(id) {
+                result.answers.append(SurveyAnswer(question: question.prompt, answer: SurveyAnswer.noComment))
+                continue
+            }
             switch question.kind {
             case .pickOne, .pickSeveral:
                 let chosen = question.choices.filter { picks[id, default: []].contains($0.id) }

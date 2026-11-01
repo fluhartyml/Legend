@@ -29,6 +29,8 @@ struct Caller: Identifiable, Hashable {
     var flags: [String] = []
     /// The new user survey, as answered, for the Sysop to read.
     var answers: [SurveyAnswer] = []
+    /// The survey question they stopped at with End / Come back later; nil once it's finished (or never started).
+    var surveyLeftAt: UUID?
 }
 
 enum Board {
@@ -86,6 +88,8 @@ enum Board {
         if !caller.answers.isEmpty, let json = try? JSONEncoder().encode(caller.answers) {
             record["answers"] = String(decoding: json, as: UTF8.self)
         }
+        // REM: always written, so finishing the survey clears it (a key left unset would keep the old value).
+        record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -108,7 +112,8 @@ enum Board {
                       realName: record["realName"] as? String ?? "",
                       applied: record.creationDate,
                       flags: record["flags"] as? [String] ?? [],
-                      answers: answers)
+                      answers: answers,
+                      surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)))
     }
 
     // MARK: New user survey (public, written by the Sysop)
