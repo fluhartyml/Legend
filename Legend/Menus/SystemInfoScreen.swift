@@ -92,7 +92,8 @@ struct SystemInfoScreen: View {
                         Text(note).font(AppFont.body)
                     }
                 }
-                ForEach(BoardImageSlot.allCases) { slot in
+                // REM: menus' pictures are set in the Menu Editor, each with its menu.
+                ForEach(BoardImageSlot.allCases.filter { !$0.isMenu }) { slot in
                     BoardImagePicker(slot: slot)
                 }
                 // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
@@ -149,7 +150,7 @@ struct BoardImagePicker: View {
     var body: some View {
         Section {
             BoardImageView(slot: slot)
-                .frame(maxWidth: .infinity, maxHeight: slot == .logo ? 120 : 220)
+                .frame(maxWidth: .infinity, maxHeight: slot == .hero ? 220 : 120)
             #if os(tvOS)
             Text("Change it from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
             #else
@@ -164,7 +165,7 @@ struct BoardImagePicker: View {
             #endif
             if images.custom[slot] != nil {
                 Button { Task { await clear() } } label: {
-                    Text("Use Legend's \(slot.label) Again").font(AppFont.bodyBold)
+                    Text(slot.starterAsset == nil ? "Remove Picture" : "Use Legend's \(slot.label) Again").font(AppFont.bodyBold)
                 }
                 .disabled(working)
             }
@@ -219,7 +220,7 @@ struct BoardImagePicker: View {
         do {
             try await Board.clearImage(slot)
             images.set(slot, nil)
-            note = "Back to Legend's \(slot.label.lowercased())."
+            note = slot.starterAsset == nil ? "Removed." : "Back to Legend's \(slot.label.lowercased())."
         } catch {
             note = Board.explain(error)
         }

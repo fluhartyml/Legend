@@ -331,6 +331,7 @@ DEFINE SCHEMA
         accessTable     STRING,
         coSysops        LIST<STRING>,
         logon           STRING,
+        menus           STRING,
         name            STRING,
         shuttleText     STRING,
         sysopName       STRING,

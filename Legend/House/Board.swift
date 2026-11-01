@@ -227,6 +227,10 @@ enum Board {
                let logon = try? JSONDecoder().decode(LogonSettings.self, from: Data(json.utf8)) {
                 info.logon = logon
             }
+            if let json = record["menus"] as? String,
+               let menus = try? JSONDecoder().decode(MenusConfig.self, from: Data(json.utf8)) {
+                info.menus = menus
+            }
             if let json = record["accessTable"] as? String,
                let table = try? JSONDecoder().decode(AccessTable.self, from: Data(json.utf8)) {
                 info.table = table
@@ -254,6 +258,13 @@ enum Board {
     static func saveLogon(_ logon: LogonSettings) async throws {
         let record = try await board.record(for: systemID)
         record["logon"] = String(decoding: try JSONEncoder().encode(logon), as: UTF8.self)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// The Sysop saves the menus (Menu Editor). Its own save, like the logon sequence.
+    static func saveMenus(_ menus: MenusConfig) async throws {
+        let record = try await board.record(for: systemID)
+        record["menus"] = String(decoding: try JSONEncoder().encode(menus), as: UTF8.self)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 

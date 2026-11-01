@@ -13,7 +13,8 @@ struct MainMenu: View {
     @EnvironmentObject private var session: Session
 
     var body: some View {
-        MenuFrame(page: "Home") {
+        // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
+        ConfiguredMenu(menu: .home) {
             if !session.isValidated {
                 Section {
                     Text("Your application is with the Sysop. Pull down to check again.").font(AppFont.body)
@@ -26,32 +27,6 @@ struct MainMenu: View {
                     NavigationLink { FinishSurveyScreen() } label: {
                         MenuRow(title: "Finish the New User Survey", icon: "list.bullet.clipboard.fill")
                     }
-                }
-            }
-            Section {
-                if session.can(.messageMenu) {
-                    NavigationLink { MessageMenu() } label: { MenuRow(title: "Message Menu", icon: "envelope.fill", renegade: "M") }
-                }
-                if session.can(.doorsMenu) {
-                    NavigationLink { DoorsMenu() } label: { MenuRow(title: "Doors Menu", icon: "flag.checkered", renegade: "D") }
-                }
-                if session.can(.filesMenu) {
-                    NavigationLink { FilesMenu() } label: { MenuRow(title: "Files Menu", icon: "books.vertical.fill", renegade: "F") }
-                }
-                // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
-                // Planned until its screen is built ("we will go over each menu item to build everything out").
-                if session.can(.linkTreeMenu) {
-                    PlannedRow(title: "Link Tree Menu", icon: "link")
-                }
-                if session.can(.usersMenu) {
-                    NavigationLink { UsersMenu() } label: { MenuRow(title: "Users Menu", icon: "person.3.fill", renegade: "O") }
-                }
-            }
-            Section {
-                // REM: the sysop's menu is its own branch (Renegade's * commands), behind its ACS (Security Levels):
-                // Co-Sysops and the Sysop to start.
-                if session.can(.sysopMenu) {
-                    NavigationLink { SysopMenu() } label: { MenuRow(title: "Sysop Menu", icon: "key.fill", renegade: "*") }
                 }
             }
         }

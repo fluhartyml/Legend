@@ -11,16 +11,21 @@ import SwiftUI
 
 struct MenuFrame<Rows: View>: View {
     let page: String
+    /// The menu's picture, left of the title block (his word, 2026-11-01). Nil, or a slot with no picture: none.
+    var image: BoardImageSlot? = nil
     @ObservedObject private var systemName = SystemName.shared
     @ViewBuilder let rows: Rows
 
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
-                    BuildLine()
-                    Text(page).font(AppFont.heading).foregroundStyle(.secondary)
+                HStack(spacing: 14) {
+                    if let image { BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
+                        BuildLine()
+                        Text(page).font(AppFont.heading).foregroundStyle(.secondary)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowBackground(Color.clear)

@@ -7,12 +7,8 @@
 import SwiftUI
 
 struct FilesMenu: View {
+    // REM: its rows (order, names, icons, rules, on/off) are the Menu Editor's; Legend's starting rows are in MenuSystem.swift.
     var body: some View {
-        MenuFrame(page: "Files Menu") {
-            Section {
-                PlannedRow(title: "File Areas", icon: "books.vertical.fill", renegade: "FL")
-                PlannedRow(title: "Uploads", icon: "photo.on.rectangle", renegade: "FL")
-            }
-        }
+        ConfiguredMenu(menu: .files)
     }
 }

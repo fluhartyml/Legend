@@ -7,16 +7,8 @@
 import SwiftUI
 
 struct UsersMenu: View {
+    // REM: its rows (order, names, icons, rules, on/off) are the Menu Editor's; Legend's starting rows are in MenuSystem.swift.
     var body: some View {
-        MenuFrame(page: "Users Menu") {
-            Section {
-                NavigationLink { UserList() } label: {
-                    MenuRow(title: "User List", icon: "person.text.rectangle.fill", renegade: "OU")
-                }
-                PlannedRow(title: "Last Users", icon: "clock.fill", renegade: "OL")
-                PlannedRow(title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR")
-                PlannedRow(title: "Events", icon: "pin.fill")
-            }
-        }
+        ConfiguredMenu(menu: .users)
     }
 }

@@ -23,22 +23,33 @@ enum BoardImageSlot: String, CaseIterable, Identifiable {
     case logo
     /// The big picture on the Shuttle. Ships as his Image Playground "shuttle login" cockpit (byte for byte).
     case hero
+    /// Each menu's picture, left of the board name, build and menu name.
+    /// REM: his word, 2026-11-01: "for every menu we work on i will give you an image to place to the left of legend app,
+    /// build, XXXX menu" · "all images are sysop configurable". Only the Menu Editor ships with one (his monitor picture,
+    /// byte for byte); the rest start empty until he gives each one.
+    case menuHome, menuMessage, menuDoors, menuFiles, menuUsers, menuSysop, menuEditor
 
     var id: String { rawValue }
 
-    /// The picture that ships in the app.
-    var starterAsset: String {
+    /// A menu's picture (set in the Menu Editor), not one of System Info's.
+    var isMenu: Bool { rawValue.hasPrefix("menu") }
+
+    /// The picture that ships in the app; nil = none until the Sysop picks one.
+    var starterAsset: String? {
         switch self {
         case .logo: return "LegendLogo"
         case .hero: return "ShuttleDefault"
+        case .menuEditor: return "MenuEditorDefault"
+        default: return nil
         }
     }
 
-    /// What System Info calls it.
+    /// What the picker calls it.
     var label: String {
         switch self {
         case .logo: return "Logo"
         case .hero: return "Shuttle Picture"
+        default: return "Menu Picture"
         }
     }
 
@@ -46,6 +57,7 @@ enum BoardImageSlot: String, CaseIterable, Identifiable {
         switch self {
         case .logo: return "Shown left of the board name on the Shuttle Logon."
         case .hero: return "Shown big on the Shuttle Logon."
+        default: return "Shown left of the board name at the top of this menu."
         }
     }
 
@@ -85,9 +97,9 @@ final class BoardImages: ObservableObject {
         }
     }
 
-    func image(_ slot: BoardImageSlot) -> Image {
+    func image(_ slot: BoardImageSlot) -> Image? {
         if let custom = custom[slot] { return Image(decorative: custom, scale: 1) }
-        return Image(slot.starterAsset)
+        return slot.starterAsset.map { Image($0) }
     }
 
     nonisolated static func cgImage(from data: Data) -> CGImage? {
@@ -119,10 +131,12 @@ struct BoardImageView: View {
     let slot: BoardImageSlot
 
     var body: some View {
-        images.image(slot)
-            .resizable()
-            .scaledToFit()
-            .accessibilityHidden(true)
+        if let image = images.image(slot) {
+            image
+                .resizable()
+                .scaledToFit()
+                .accessibilityHidden(true)
+        }
     }
 }
 

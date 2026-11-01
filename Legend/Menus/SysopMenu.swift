@@ -9,59 +9,8 @@
 import SwiftUI
 
 struct SysopMenu: View {
-    @EnvironmentObject private var session: Session
-
+    // REM: its rows (order, names, icons, rules, on/off) are the Menu Editor's; Legend's starting rows are in MenuSystem.swift.
     var body: some View {
-        MenuFrame(page: "Sysop Menu") {
-            Section {
-                if session.can(.userEditor) {
-                    NavigationLink { UserEditor() } label: {
-                        MenuRow(title: "User Editor", icon: "person.3.fill", renegade: "*U")
-                    }
-                }
-                if session.can(.validation) {
-                    NavigationLink { ValidationScreen() } label: {
-                        MenuRow(title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S")
-                    }
-                }
-                if session.can(.sysopMail) {
-                    NavigationLink { SysopMailScreen() } label: {
-                        MenuRow(title: "Sysop Mail", icon: "envelope.open.fill")
-                    }
-                }
-                if session.can(.systemInfo) {
-                    NavigationLink { SystemInfoScreen() } label: {
-                        MenuRow(title: "System Info", icon: "character.cursor.ibeam", renegade: "*P")
-                    }
-                }
-                if session.can(.reports) {
-                    NavigationLink { ReportsScreen() } label: {
-                        MenuRow(title: "Reports", icon: "exclamationmark.bubble.fill")
-                    }
-                }
-                if session.can(.logonSequence) {
-                    NavigationLink { LogonSequenceEditor() } label: {
-                        MenuRow(title: "Logon Sequence", icon: "door.left.hand.open")
-                    }
-                }
-                if session.can(.securityLevels) {
-                    NavigationLink { SecurityLevels() } label: {
-                        MenuRow(title: "Security Levels", icon: "list.number", renegade: "*P")
-                    }
-                }
-                if session.can(.coSysops) {
-                    NavigationLink { UserEditor(coSysopsOnly: true) } label: {
-                        MenuRow(title: "Co-Sysops", icon: "person.2.badge.gearshape.fill")
-                    }
-                }
-            }
-            if session.isSysop {
-                Section {
-                    PlannedRow(title: "Conference Editor", icon: "rectangle.3.group.fill", renegade: "*R")
-                    PlannedRow(title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B")
-                    PlannedRow(title: "View Home As", icon: "eye.fill")
-                }
-            }
-        }
+        ConfiguredMenu(menu: .sysop)
     }
 }

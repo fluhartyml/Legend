@@ -67,12 +67,12 @@ struct CommandAccess: Codable, Equatable {
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
     case messageMenu, doorsMenu, filesMenu, linkTreeMenu, usersMenu, sysopMenu, userEditor, surveyMenu
-    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence
+    case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor
     var id: String { rawValue }
 
     /// CloudKit takes these from the Sysop alone, so a rule letting anyone else in would open a screen that can't save.
     var isSysopOnly: Bool {
-        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence].contains(self)
+        [.validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor].contains(self)
     }
 
     var label: String {
@@ -92,6 +92,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .securityLevels: return "Security Levels"
         case .coSysops: return "Co-Sysops"
         case .logonSequence: return "Logon Sequence"
+        case .menuEditor: return "Menu Editor"
         }
     }
 
@@ -102,7 +103,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
-        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence:
+        case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor:
             return CommandAccess(minLevel: Earned.sysop)
         }
     }
@@ -163,6 +164,8 @@ struct SystemInfo: Equatable {
     var tagline = ""
     /// The logon sequence: steps, order, announcements, the Sysop's screen (Sysop Menu → Logon Sequence).
     var logon = LogonSettings()
+    /// Every menu's title, picture order and rows (Sysop Menu → Menu Editor).
+    var menus = MenusConfig()
 
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }
