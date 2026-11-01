@@ -36,6 +36,9 @@ struct ShuttleLogon: View {
             // REM: the Sysop writes this line in System Info → Shuttle Message.
             Text(systemName.shuttleText)
                 .font(AppFont.body)
+                // REM: his feedback, build 44 on the iPhone 11 Pro: "Login text is truncated." The hero's layoutPriority
+                // squeezed this line to one row. The message keeps its full height; the hero (min 220) gives way.
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if let problem {
                 Text(problem).font(AppFont.body).foregroundStyle(.red)
