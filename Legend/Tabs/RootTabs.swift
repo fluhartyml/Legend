@@ -11,6 +11,8 @@
 import SwiftUI
 
 struct RootTabs: View {
+    @EnvironmentObject private var session: Session
+
     var body: some View {
         TabView {
             Tab("Home", systemImage: "house.fill") {
@@ -25,9 +27,18 @@ struct RootTabs: View {
             Tab("Comms", systemImage: "envelope.fill") {
                 NavigationStack { CommsTab() }
             }
+            // REM: the badge counts "so and so is following you" notices not yet seen (his word, 2026-11-02).
+            // tvOS has no tab badges; there the notice shows on the Profile tab itself.
+            #if os(tvOS)
             Tab("Profile", systemImage: "person.crop.circle.fill") {
                 NavigationStack { ProfileTab() }
             }
+            #else
+            Tab("Profile", systemImage: "person.crop.circle.fill") {
+                NavigationStack { ProfileTab() }
+            }
+            .badge(session.newFollowers.count)
+            #endif
         }
     }
 }

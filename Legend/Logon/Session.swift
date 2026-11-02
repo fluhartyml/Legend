@@ -40,12 +40,112 @@ final class Session: ObservableObject {
     /// The survey filling "New users" when the application was read, so it counts as taken once answered.
     private var newUserSurveyID: UUID?
 
-    /// Block or unblock someone, saved to your private iCloud.
+    /// Block or unblock someone, saved to your private iCloud. A block also ends your follow of them and tells their app
+    /// to hide you, so you're dead to each other (his word, 2026-11-02).
     func setBlocked(_ key: String, _ on: Bool) async throws {
         var next = blocked
         if on { next.insert(key) } else { next.remove(key) }
         try await Board.saveBlocks(next.sorted())
         blocked = next
+        guard let myKey else { return }
+        if on {
+            try await Board.unfollow(key, myKey: myKey)
+            following[key] = nil
+            try await Board.saveHide(key, myKey: myKey)
+        } else {
+            try await Board.deleteHide(key, myKey: myKey)
+        }
+    }
+
+    // MARK: Friends engine
+
+    /// Whom you follow, and whether each one's posts show in your personal feed.
+    @Published private(set) var following: [String: Bool] = [:]
+    /// Who follows you.
+    @Published private(set) var followers: Set<String> = []
+    /// Who has blocked you. You never see them, and they never see you.
+    @Published private(set) var blockedBy: Set<String> = []
+    /// Followers you haven't been told about yet ("so and so is following you").
+    @Published private(set) var newFollowers: Set<String> = []
+
+    /// Everyone hidden from you: the ones you blocked and the ones who blocked you.
+    var hidden: Set<String> { blocked.union(blockedBy) }
+
+    /// Mutual following is a friendship (his word, 2026-11-02).
+    func isFriend(_ key: String) -> Bool { following[key] != nil && followers.contains(key) }
+
+    /// May I read this caller's feed? Mine always; a public feed unless hidden; a private feed only as a friend.
+    func canSeeFeed(of caller: Caller) -> Bool {
+        if caller.id == myKey { return true }
+        if hidden.contains(caller.id) { return false }
+        return !caller.feedPrivate || isFriend(caller.id)
+    }
+
+    private var seenFollowersKey: String { "seenFollowers-\(myKey ?? "")" }
+
+    /// Reads follows and blocks from iCloud. If they can't be read, the board still opens with nothing hidden.
+    func loadFriends() async {
+        guard let key = myKey else { return }
+        if let mine = try? await Board.follows(where: "follower", is: key, myKey: key) {
+            following = Dictionary(mine.map { ($0.followee, $0.showInFeed) }, uniquingKeysWith: { a, _ in a })
+        }
+        if let theirs = try? await Board.follows(where: "followee", is: key, myKey: key) {
+            followers = Set(theirs.map(\.follower))
+        }
+        if let against = try? await Board.hides(where: "blocked", is: key, myKey: key) {
+            blockedBy = Set(against.map(\.blocker))
+        }
+        // REM: blocks made before build 57 have no Hide record yet, so the other side would still see you. Write them now.
+        if !blocked.isEmpty, let made = try? await Board.hides(where: "blocker", is: key, myKey: key) {
+            for missing in blocked.subtracting(made.map(\.blocked)) { try? await Board.saveHide(missing, myKey: key) }
+        }
+        let seen = Set(UserDefaults.standard.stringArray(forKey: seenFollowersKey) ?? [])
+        newFollowers = followers.subtracting(seen).subtracting(hidden)
+    }
+
+    /// I've been told about these followers; stop showing them as new.
+    func markFollowersSeen(_ keys: Set<String>) {
+        var seen = Set(UserDefaults.standard.stringArray(forKey: seenFollowersKey) ?? [])
+        seen.formUnion(keys)
+        UserDefaults.standard.set(seen.sorted(), forKey: seenFollowersKey)
+        newFollowers.subtract(keys)
+    }
+
+    /// Follow someone (their posts show in my feed to start), or stop.
+    func setFollowing(_ key: String, _ on: Bool) async throws {
+        guard let myKey else { return }
+        if on {
+            try await Board.saveFollow(key, showInFeed: true, myKey: myKey)
+            following[key] = true
+            markFollowersSeen([key])
+        } else {
+            try await Board.unfollow(key, myKey: myKey)
+            following[key] = nil
+        }
+    }
+
+    /// The per-person switch: keep following, but show or hide their posts in my feed.
+    func setShowInFeed(_ key: String, _ on: Bool) async throws {
+        guard let myKey, following[key] != nil else { return }
+        try await Board.saveFollow(key, showInFeed: on, myKey: myKey)
+        following[key] = on
+    }
+
+    /// Make my feed public or private.
+    func setFeedPrivate(_ on: Bool) async throws {
+        guard let myKey, var caller = me else { return }
+        try await Board.saveFeedPrivate(on, myKey: myKey)
+        caller.feedPrivate = on
+        me = caller
+    }
+
+    /// Change my handle and real name (edit in place on my profile).
+    func rename(handle: String, realName: String) async throws {
+        guard let myKey, var caller = me else { return }
+        try await Board.saveName(handle: handle, realName: realName, myKey: myKey)
+        caller.handle = handle
+        caller.realName = realName
+        me = caller
     }
 
     var table: AccessTable { system?.table ?? .starter }
@@ -112,6 +212,7 @@ final class Session: ObservableObject {
                 me = caller
                 // REM: if the block list can't be read, the board still opens; nobody is hidden until it can.
                 blocked = Set((try? await Board.myBlocks()) ?? [])
+                await loadFriends()
                 try await refreshAccess()
                 if let key = myKey, let system, !system.isOfficer(key) {
                     let access = try await Board.access([key], sysop: system.sysop, myKey: key)
@@ -276,6 +377,10 @@ final class Session: ObservableObject {
         flags = []
         title = ""
         blocked = []
+        following = [:]
+        followers = []
+        blockedBy = []
+        newFollowers = []
         logonDue = false
         stage = .shuttle
     }

@@ -2,56 +2,220 @@
 //  UserPage.swift
 //  Legend
 //
-//  A user's page: two frames. The upper frame is their profile; the lower frame is their feed, every post they've made,
-//  newest first. Your Feed tab is your own page, and anyone who opens you from the User List sees the same page.
-//  REM: his words, 2026-11-01: "the 'feed' tab should exist as the users 'home page' what ever the user sees on their
-//  homepage in the feed is also shown on their public home page" · "a profile you could imagine as two frames, an upper
-//  and a lower. the upper shows the users profile and the lower shows the user feed" · "if a user created a post it
-//  would automatically embed in the users feed" · "build the feed and profile two frames".
+//  A user's page: two frames. The upper frame is their profile; the lower frame is a feed.
+//  On your own Profile tab the profile edits in place and the feed is your PERSONAL feed: you, plus the people you follow
+//  whose switch is on. On anyone else's page the feed is their own posts, if their feed is public or you're friends.
+//  The Feed tab is the PUBLIC feed: every public post on the system.
+//  REM: his words, 2026-11-01: "a profile you could imagine as two frames, an upper and a lower. the upper shows the users
+//  profile and the lower shows the user feed" · "if a user created a post it would automatically embed in the users feed".
+//  REM: his words, 2026-11-02: "the profile being in two frames the top frame being the actual profile being editable in
+//  place and the feed underneath. i want that feed to be that users \"personal\" feed of only her and her friends she
+//  follows. i want the feed tab to be the public feed of everyone" · "yes build it in legend first".
 
 import SwiftUI
 
-/// The upper frame: who they are. Only what everyone on the board may see.
+/// The upper frame: who they are. On your own profile, your handle and real name edit in place, and you set your feed
+/// public or private.
 struct ProfileFrame: View {
     @EnvironmentObject private var session: Session
     let caller: Caller
+    @State private var handle = ""
+    @State private var realName = ""
+    @State private var working = false
+    @State private var problem: String?
+
+    private var isMe: Bool { caller.id == session.myKey }
+    private var shown: Caller { isMe ? (session.me ?? caller) : caller }
+    private var edited: Bool {
+        let h = handle.trimmingCharacters(in: .whitespaces), r = realName.trimmingCharacters(in: .whitespaces)
+        return !h.isEmpty && !r.isEmpty && (h != shown.handle || r != shown.realName)
+    }
 
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                Text(caller.handle).font(AppFont.title)
-                if !caller.realName.isEmpty { Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary) }
+                if isMe {
+                    // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in
+                    // place for everything". Tap the name to change it; Save shows once something changed.
+                    TextField("Handle", text: $handle).font(AppFont.title)
+                        .accessibilityLabel("Your handle")
+                    TextField("Real name", text: $realName).font(AppFont.body)
+                        .accessibilityLabel("Your real name")
+                } else {
+                    Text(shown.handle).font(AppFont.title)
+                    if !shown.realName.isEmpty { Text(shown.realName).font(AppFont.body).foregroundStyle(.secondary) }
+                }
                 if session.system?.sysop == caller.id {
                     Text("Sysop").font(AppFont.bodyBold)
                 } else if session.system?.coSysops.contains(caller.id) == true {
                     Text("Co-Sysop").font(AppFont.bodyBold)
                 }
-                if let since = caller.applied {
+                if !isMe {
+                    if session.isFriend(caller.id) {
+                        Text("Friends").font(AppFont.bodyBold)
+                    } else if session.followers.contains(caller.id) {
+                        Text("Follows you").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                }
+                if let since = shown.applied {
                     Text("On the system since \(since.formatted(date: .long, time: .omitted))")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 4)
+            if isMe && edited {
+                Button { Task { await saveName() } } label: {
+                    HStack {
+                        Text("Save").font(AppFont.bodyBold)
+                        Spacer()
+                        if working { ProgressView() }
+                    }
+                }
+                .disabled(working)
+            }
+            if isMe {
+                Picker(selection: Binding(get: { shown.feedPrivate }, set: { on in Task { await setPrivate(on) } })) {
+                    Text("Public").tag(false)
+                    Text("Friends only").tag(true)
+                } label: {
+                    Text("Your feed").font(AppFont.body)
+                }
+                .font(AppFont.body)
+            }
+            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
         } header: {
             Text("Profile").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            if isMe {
+                Text(shown.feedPrivate
+                     ? "Only your friends see your posts. A friend is someone you follow who follows you back."
+                     : "Everyone on the system sees your posts, in the Feed tab and on your page.")
+                    .font(AppFont.body).foregroundStyle(.primary)
+            }
         }
+        .onAppear { handle = shown.handle; realName = shown.realName }
+        .onChange(of: shown) { _, now in handle = now.handle; realName = now.realName }
+    }
+
+    private func saveName() async {
+        working = true
+        problem = nil
+        do {
+            try await session.rename(handle: handle.trimmingCharacters(in: .whitespaces),
+                                     realName: realName.trimmingCharacters(in: .whitespaces))
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+
+    private func setPrivate(_ on: Bool) async {
+        problem = nil
+        do { try await session.setFeedPrivate(on) } catch { problem = Board.explain(error) }
     }
 }
 
-/// The lower frame: their feed. On your own page it also holds the box you post from.
-struct FeedFrame: View {
+/// Follow, unfollow, and the "show in my feed" switch, for someone else's page.
+struct FollowControls: View {
     @EnvironmentObject private var session: Session
     let caller: Caller
+    @State private var working = false
+    @State private var problem: String?
+
+    private var isFollowing: Bool { session.following[caller.id] != nil }
+
+    var body: some View {
+        Section {
+            Button { Task { await toggleFollow() } } label: {
+                HStack {
+                    Text(isFollowing ? "Unfollow \(caller.handle)"
+                         : session.followers.contains(caller.id) ? "Follow \(caller.handle) back" : "Follow \(caller.handle)")
+                        .font(AppFont.bodyBold)
+                    Spacer()
+                    if working { ProgressView() }
+                }
+            }
+            .disabled(working)
+            if isFollowing {
+                Toggle(isOn: Binding(get: { session.following[caller.id] ?? true },
+                                     set: { on in Task { await setShow(on) } })) {
+                    Text("Show their posts in my feed").font(AppFont.body)
+                }
+            }
+            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+        } header: {
+            Text("Follow").font(AppFont.body)
+        } footer: {
+            Text(session.isFriend(caller.id)
+                 ? "You follow each other, so you're friends."
+                 : isFollowing ? "If \(caller.handle) follows you back, you're friends."
+                 : "\(caller.handle) is told you're following them, and can follow you back.")
+                .font(AppFont.body)
+        }
+    }
+
+    private func toggleFollow() async {
+        working = true
+        problem = nil
+        do { try await session.setFollowing(caller.id, !isFollowing) } catch { problem = Board.explain(error) }
+        working = false
+    }
+
+    private func setShow(_ on: Bool) async {
+        problem = nil
+        do { try await session.setShowInFeed(caller.id, on) } catch { problem = Board.explain(error) }
+    }
+}
+
+/// Which feed the lower frame shows.
+enum FeedKind: Equatable {
+    /// One user's own posts (their page).
+    case page(Caller)
+    /// Your personal feed: you, plus the people you follow whose switch is on and whose feed you may read.
+    case personal
+    /// The Feed tab: every public post on the system.
+    case everyone
+}
+
+/// The lower frame: a feed. Your own page and your personal feed hold the box you post from.
+struct FeedFrame: View {
+    @EnvironmentObject private var session: Session
+    let kind: FeedKind
     @State private var posts: [Board.Post] = []
+    @State private var handles: [String: String] = [:]
     @State private var loading = true
     @State private var draft = ""
     @State private var working = false
     @State private var problem: String?
 
-    private var isMe: Bool { caller.id == session.myKey }
+    private var showsPostBox: Bool {
+        switch kind {
+        case .page(let caller): caller.id == session.myKey
+        case .personal: true
+        case .everyone: false
+        }
+    }
+    /// Posts from more than one person show who wrote each one.
+    private var showsAuthors: Bool { if case .page = kind { false } else { true } }
+    private var reloadKey: String {
+        let id: String
+        switch kind {
+        case .page(let caller): id = caller.id
+        case .personal: id = "personal"
+        case .everyone: id = "everyone"
+        }
+        return "\(id)|\(session.following.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined())|\(session.hidden.count)|\(session.followers.count)"
+    }
+    private var heading: String {
+        switch kind {
+        case .page: "Feed"
+        case .personal: "Your Feed"
+        case .everyone: "Everyone"
+        }
+    }
 
     var body: some View {
-        if isMe {
+        if showsPostBox {
             Section {
                 TextField(text: $draft, prompt: Text("What's new?").foregroundStyle(.secondary), axis: .vertical) {
                     Text("New post")
@@ -69,20 +233,29 @@ struct FeedFrame: View {
             } header: {
                 Text("New post").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text("Your posts show here and on your public page.").font(AppFont.body).foregroundStyle(.primary)
+                Text(session.me?.feedPrivate == true
+                     ? "Your posts show here and to your friends."
+                     : "Your posts show here, on your page, and in the Feed tab.")
+                    .font(AppFont.body).foregroundStyle(.primary)
             }
         }
         Section {
-            if session.blocked.contains(caller.id) {
-                Text("You've blocked \(caller.handle), so their posts are hidden.").font(AppFont.body).foregroundStyle(.secondary)
+            if case .page(let caller) = kind, caller.id != session.myKey, !session.canSeeFeed(of: caller) {
+                Text(session.blocked.contains(caller.id)
+                     ? "You've blocked \(caller.handle), so their posts are hidden."
+                     : "\(caller.handle) shares posts with friends only. If you follow each other, you'll see them here.")
+                    .font(AppFont.body).foregroundStyle(.secondary)
             } else if loading {
                 ProgressView()
             } else if posts.isEmpty {
-                Text(isMe ? "You haven't posted yet." : "\(caller.handle) hasn't posted yet.")
-                    .font(AppFont.body).foregroundStyle(.secondary)
+                Text(emptyText).font(AppFont.body).foregroundStyle(.secondary)
             } else {
                 ForEach(posts) { post in
                     VStack(alignment: .leading, spacing: 4) {
+                        if showsAuthors {
+                            Text(post.author == session.myKey ? "You" : handles[post.author] ?? post.handle)
+                                .font(AppFont.bodyBold)
+                        }
                         Text(post.text).font(AppFont.body)
                         Text(post.posted?.formatted(date: .abbreviated, time: .shortened) ?? "")
                             .font(AppFont.body).foregroundStyle(.secondary)
@@ -91,13 +264,13 @@ struct FeedFrame: View {
                     // REM: tvOS has no swipe actions; there the long-press menu below deletes.
                     #if !os(tvOS)
                     .swipeActions {
-                        if isMe {
+                        if post.author == session.myKey {
                             Button(role: .destructive) { Task { await delete(post) } } label: { Text("Delete") }
                         }
                     }
                     #endif
                     .contextMenu {
-                        if isMe {
+                        if post.author == session.myKey {
                             Button(role: .destructive) { Task { await delete(post) } } label: { Text("Delete") }
                         }
                     }
@@ -105,15 +278,39 @@ struct FeedFrame: View {
             }
             if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
         } header: {
-            Text("Feed").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            Text(heading).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
-        .task(id: caller.id) { await load() }
+        .task(id: reloadKey) { await load() }
+    }
+
+    private var emptyText: String {
+        switch kind {
+        case .page(let caller): caller.id == session.myKey ? "You haven't posted yet." : "\(caller.handle) hasn't posted yet."
+        case .personal: "Nothing yet. Post something, or follow people from the User List."
+        case .everyone: "No public posts yet."
+        }
+    }
+
+    /// Whose posts this feed holds, by the rules above.
+    private func authors(myKey: String) async throws -> [String] {
+        switch kind {
+        case .page(let caller):
+            return session.canSeeFeed(of: caller) ? [caller.id] : []
+        case .personal, .everyone:
+            let callers = try await Board.allCallers()
+            handles = Dictionary(callers.map { ($0.id, $0.handle) }, uniquingKeysWith: { a, _ in a })
+            if kind == .everyone {
+                return callers.filter { !$0.feedPrivate && !session.hidden.contains($0.id) }.map(\.id)
+            }
+            let followed = callers.filter { session.following[$0.id] == true && session.canSeeFeed(of: $0) }.map(\.id)
+            return [myKey] + followed
+        }
     }
 
     private func load() async {
         guard let myKey = session.myKey else { loading = false; return }
         do {
-            posts = try await Board.posts(by: caller.id, myKey: myKey)
+            posts = try await Board.posts(byAny: authors(myKey: myKey), myKey: myKey)
             problem = nil
         } catch {
             problem = Board.explain(error)
@@ -122,15 +319,14 @@ struct FeedFrame: View {
     }
 
     private func post() async {
-        guard let myKey = session.myKey else { return }
+        guard let myKey = session.myKey, let me = session.me else { return }
         working = true
         problem = nil
         do {
-            try await Board.post(draft.trimmingCharacters(in: .whitespacesAndNewlines), handle: caller.handle, myKey: myKey)
+            try await Board.post(draft.trimmingCharacters(in: .whitespacesAndNewlines), handle: me.handle, myKey: myKey)
             draft = ""
-            // REM: CloudKit's query index can lag a new record by a moment, so the new post is shown straight away.
-            let fresh = try await Board.posts(by: caller.id, myKey: myKey)
-            posts = fresh
+            // REM: CloudKit's query index can lag a new record by a moment, so the feed reloads straight away.
+            posts = try await Board.posts(byAny: authors(myKey: myKey), myKey: myKey)
         } catch {
             problem = Board.explain(error)
         }

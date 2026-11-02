@@ -28,7 +28,7 @@ struct LinkTreeMenu: View {
     /// Everyone with links, me first, then by handle; blocked users left out.
     private var owners: [(key: String, handle: String)] {
         var seen: [String: String] = [:]
-        for branch in tree where branch.side != .trunk && !branch.links.isEmpty && !session.blocked.contains(branch.owner) {
+        for branch in tree where branch.side != .trunk && !branch.links.isEmpty && !session.hidden.contains(branch.owner) {
             seen[branch.owner] = branch.handle
         }
         return seen.map { (key: $0.key, handle: $0.value) }
@@ -117,7 +117,7 @@ struct LinkTreeMenu: View {
         if let trunk, !trunk.links.isEmpty {
             parts.append(LinkText.block(SystemName.shared.name, trunk.links))
         }
-        for branch in tree where branch.side == .public && !branch.links.isEmpty && !session.blocked.contains(branch.owner) {
+        for branch in tree where branch.side == .public && !branch.links.isEmpty && !session.hidden.contains(branch.owner) {
             parts.append(LinkText.block(branch.handle, branch.links))
         }
         return parts.isEmpty ? "\(SystemName.shared.name) link tree: no public links yet." : parts.joined(separator: "\n\n")

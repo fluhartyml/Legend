@@ -190,6 +190,7 @@ DEFINE SCHEMA
         realName        STRING,
         surveyLeftAt    STRING,
         surveysTaken    LIST<STRING>,
+        feedPrivate     INT64,
         zip             STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
@@ -229,6 +230,35 @@ DEFINE SCHEMA
         senderName      STRING QUERYABLE SEARCHABLE SORTABLE,
         takenAt         TIMESTAMP QUERYABLE SORTABLE,
         thumb           ASSET,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Follow (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        followee        STRING QUERYABLE,
+        follower        STRING QUERYABLE,
+        showInFeed      INT64,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE Hide (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE,
+        blocked         STRING QUERYABLE,
+        blocker         STRING QUERYABLE,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"

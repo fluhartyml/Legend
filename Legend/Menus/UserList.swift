@@ -15,7 +15,8 @@ struct UserList: View {
     @State private var loading = true
     @State private var problem: String?
 
-    private var shown: [Caller] { callers.filter { !session.blocked.contains($0.id) } }
+    // REM: his word, 2026-11-02: a block means "dead to me" both ways, so someone who blocked you isn't listed either.
+    private var shown: [Caller] { callers.filter { !session.hidden.contains($0.id) } }
     private var blockedCallers: [Caller] { callers.filter { session.blocked.contains($0.id) } }
 
     var body: some View {
@@ -88,7 +89,8 @@ struct UserCard: View {
             // REM: his word, 2026-11-01: a user's public page is two frames, profile above and their feed below,
             // the same page they see on their own Feed tab.
             ProfileFrame(caller: caller)
-            FeedFrame(caller: caller)
+            if !isMe && !isBlocked { FollowControls(caller: caller) }
+            FeedFrame(kind: .page(caller))
 
             if !isMe {
                 Section {
@@ -119,7 +121,7 @@ struct UserCard: View {
                 } footer: {
                     Text(isBlocked
                          ? "You don't see \(caller.handle) on the system. They aren't told."
-                         : "You won't see \(caller.handle) on the system anymore. They aren't told.")
+                         : "You and \(caller.handle) won't see each other on the system anymore. They aren't told.")
                         .font(AppFont.body)
                 }
             }

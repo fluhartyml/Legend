@@ -226,7 +226,7 @@ struct LogonSequenceView: View {
                 if !fresh.isEmpty { built.append(.announcements(fresh)) }
             case .newUsers:
                 let callers = ((try? await Board.allCallers()) ?? [])
-                    .filter { $0.id != session.myKey && !session.blocked.contains($0.id) && ($0.applied ?? .distantPast) > since }
+                    .filter { $0.id != session.myKey && !session.hidden.contains($0.id) && ($0.applied ?? .distantPast) > since }
                     .sorted { ($0.applied ?? .distantPast) > ($1.applied ?? .distantPast) }
                 if !callers.isEmpty { built.append(.newUsers(callers)) }
             case .sysopScreen:

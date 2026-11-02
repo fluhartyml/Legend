@@ -36,6 +36,10 @@ struct Caller: Identifiable, Hashable {
     /// Their ZIP code, 5 digits with an optional -4. Never coordinates.
     /// REM: his words, 2026-11-01: "i dont want to 'follow' them or have location activitys" · "the plus 4 is too precise".
     var zip: String? = nil
+    /// Their feed: public (anyone on the system) or private (friends only).
+    /// REM: his words, 2026-11-02: "your feed is public or private public to anyone with the app private to only your
+    /// friends" · "private means friends only because private my eyes only you might as well not have a feed".
+    var feedPrivate = false
 }
 
 enum Board {
@@ -124,7 +128,23 @@ enum Board {
                       answers: answers,
                       surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)),
                       surveysTaken: record["surveysTaken"] as? [String] ?? [],
-                      zip: record["zip"] as? String)
+                      zip: record["zip"] as? String,
+                      feedPrivate: (record["feedPrivate"] as? Int ?? 0) == 1)
+    }
+
+    /// I make my feed public or private. Its own save, so other saves work before this field is deployed.
+    static func saveFeedPrivate(_ on: Bool, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["feedPrivate"] = on ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// I change my handle and real name (edit in place on my own profile).
+    static func saveName(handle: String, realName: String, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["handle"] = handle
+        record["realName"] = realName
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 
     // MARK: New user survey (public, written by the Sysop)
@@ -523,6 +543,105 @@ enum Board {
         _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
     }
 
+    /// Every post by these authors, newest first. A post counts only if its author really made it.
+    static func posts(byAny authors: [String], myKey: String) async throws -> [Post] {
+        guard !authors.isEmpty else { return [] }
+        let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author IN %@", authors))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> Post? in
+            guard let record = try? result.get(), let author = record["author"] as? String,
+                  creator(of: record, myKey: myKey) == author else { return nil }
+            return Post(id: id.recordName, author: author,
+                        handle: record["handle"] as? String ?? "",
+                        text: record["text"] as? String ?? "",
+                        posted: record.creationDate)
+        }
+        .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+    }
+
+    // MARK: Friends engine (follows and blocks that both sides honor)
+
+    /// REM: his words, 2026-11-02: "someone can follow you without a friend request BUT the app should notify the user
+    /// so and so is following you that way you can follow them back ( mutual following is a friendship) or you can block
+    /// them so you are dead to each other" · "friends mutually accepted each other so you can toggle your friend them but
+    /// you dont want theie feed appearing in your feed" · "yes build it in legend first".
+    /// One Follow record per follower and followee, made by the follower, so only the follower can change or end it.
+    struct Follow: Equatable {
+        let follower: String
+        let followee: String
+        /// The follower's switch: show the followee's posts in my personal feed.
+        var showInFeed: Bool
+    }
+
+    private static func followID(_ follower: String, _ followee: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "follow-\(follower)-\(followee)")
+    }
+
+    /// Who follows whom, on one side: `field` is "follower" (whom I follow) or "followee" (who follows me).
+    static func follows(where field: String, is key: String, myKey: String) async throws -> [Follow] {
+        let query = CKQuery(recordType: "Follow", predicate: NSPredicate(format: "%K == %@", field, key))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { _, result -> Follow? in
+            guard let record = try? result.get(),
+                  let follower = record["follower"] as? String, let followee = record["followee"] as? String,
+                  creator(of: record, myKey: myKey) == follower else { return nil }
+            return Follow(follower: follower, followee: followee, showInFeed: (record["showInFeed"] as? Int ?? 1) == 1)
+        }
+    }
+
+    /// I follow someone, or change whether their posts show in my feed.
+    static func saveFollow(_ followee: String, showInFeed: Bool, myKey: String) async throws {
+        let record = CKRecord(recordType: "Follow", recordID: followID(myKey, followee))
+        record["follower"] = myKey
+        record["followee"] = followee
+        record["showInFeed"] = showInFeed ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// I stop following someone.
+    static func unfollow(_ followee: String, myKey: String) async throws {
+        do {
+            _ = try await board.modifyRecords(saving: [], deleting: [followID(myKey, followee)])
+        } catch let error as CKError where error.code == .unknownItem {
+            return
+        }
+    }
+
+    /// REM: his words, 2026-11-02: "block him so he wont see my feed and i wont see his feed, basically a block means
+    /// james is dead to me". The private block list (Account.blocked) only hides them from ME; for them to lose me too,
+    /// their app has to know. So a block also writes a public Hide record that their app reads. Nothing ever shows them
+    /// they were blocked; they just stop seeing you. (Like the rest of the board, it's enforced by the app.)
+    private static func hideID(_ blocker: String, _ blocked: String) -> CKRecord.ID {
+        CKRecord.ID(recordName: "hide-\(blocker)-\(blocked)")
+    }
+
+    /// Hide records on one side: `field` is "blocker" (my blocks) or "blocked" (who blocked me).
+    static func hides(where field: String, is key: String, myKey: String) async throws -> [(blocker: String, blocked: String)] {
+        let query = CKQuery(recordType: "Hide", predicate: NSPredicate(format: "%K == %@", field, key))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { _, result in
+            guard let record = try? result.get(),
+                  let blocker = record["blocker"] as? String, let blocked = record["blocked"] as? String,
+                  creator(of: record, myKey: myKey) == blocker else { return nil }
+            return (blocker, blocked)
+        }
+    }
+
+    static func saveHide(_ blocked: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "Hide", recordID: hideID(myKey, blocked))
+        record["blocker"] = myKey
+        record["blocked"] = blocked
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func deleteHide(_ blocked: String, myKey: String) async throws {
+        do {
+            _ = try await board.modifyRecords(saving: [], deleting: [hideID(myKey, blocked)])
+        } catch let error as CKError where error.code == .unknownItem {
+            return
+        }
+    }
+
     // MARK: Link tree (the board is the trunk; every user has two branches)
 
     /// REM: his words, 2026-11-01: "the trunk of the tree is legen app and branches are the users and everyone can
@@ -588,7 +707,7 @@ enum Board {
     /// REM: his word, 2026-10-31: "add report and block for users". A block lives on your own Account record in the
     /// private database, so the person you block is never told and nobody else can see it.
     /// REM: every screen that shows other users' words (User List now; mail and message bases when they're built)
-    /// must hide anyone in `Session.blocked`.
+    /// must hide anyone in `Session.hidden` (my blocks plus anyone who blocked me).
     static func myBlocks() async throws -> [String] {
         do {
             let record = try await mine.record(for: CKRecord.ID(recordName: "account"))

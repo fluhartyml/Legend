@@ -41,7 +41,7 @@ struct BoardRoster {
     /// Same sums as your own level and flags (Session.refreshAccess), done for everyone.
     @MainActor static func load(_ session: Session) async throws -> BoardRoster {
         guard let key = session.myKey, let system = session.system else { return BoardRoster() }
-        let callers = try await Board.allCallers().filter { !session.blocked.contains($0.id) }
+        let callers = try await Board.allCallers().filter { !session.hidden.contains($0.id) }
         let keys = callers.map(\.id)
         let access = try await Board.access(keys, sysop: system.sysop, myKey: key)
         let validated = try await Board.validated(keys, sysop: system.sysop, myKey: key)
