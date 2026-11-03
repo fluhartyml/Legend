@@ -64,7 +64,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."
         case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every user reads it on the way in."
-        case .oneLiners: return "The newest one-liners from users on every Legend board, and a line to add their own."
+        case .oneLiners: return "The newest one-liners from users on every Legend System, and a line to add their own."
         // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
         case .lastCallers: return "The last 10 users before them, newest first (incognito users included, as on the Users Menu)."
         }
@@ -341,20 +341,29 @@ private struct OneLinersPage<Continue: View>: View {
                     }
                 }
             } header: {
-                Text("From users on every Legend board").font(AppFont.body)
+                Text("From users on every Legend System").font(AppFont.body)
             }
             #if !os(tvOS)
             if !sent {
                 Section {
-                    TextField("Say something in one line", text: $draft)
+                    // REM: his feedback, build 68 on the Mac: "the 'add my one liner' isnt letting my type it makes the bonk
+                    // noise when i type a key". On the Mac the field had no border and its prompt read as a label, while
+                    // the grayed-out Add button looked like the box. The field now has a visible border and its own label
+                    // hidden, and the button looks like a button.
+                    TextField("One-liner", text: $draft, prompt: Text("Type your one-liner here"))
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
                         .font(AppFont.body)
                         .onChange(of: draft) { _, now in if now.count > 80 { draft = String(now.prefix(80)) } }
                     Button { Task { await add() } } label: {
-                        HStack { Text("Add my one-liner").font(AppFont.bodyBold); Spacer(); if working { ProgressView() } }
+                        HStack { Text("Add My One-Liner").font(AppFont.bodyBold); if working { ProgressView() } }
                     }
+                    .buttonStyle(.borderedProminent)
                     .disabled(working || draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                } header: {
+                    Text("Say something in one line").font(AppFont.body)
                 } footer: {
-                    Text("Up to 80 characters. Users on every Legend board will see it, with your handle and this board's name.")
+                    Text("Up to 80 characters. Users on every Legend System will see it, with your handle and this board's name.")
                         .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                 }
             }

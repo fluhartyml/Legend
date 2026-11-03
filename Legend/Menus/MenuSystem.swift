@@ -268,20 +268,18 @@ struct ConfiguredMenu<Top: View>: View {
         MenuFrame(page: menus.title(menu), image: menu.slot, glyph: menu.glyph(menus)) {
             top
             let entries = menus.config(menu).arranged(menu.items).filter(shows)
-            Section {
-                ForEach(entries.filter { $0.group == nil }) { entry in row(entry) }
+            // REM: his words, 2026-11-03: "sysop menu command and the collapse all button need to go last". The Sysop
+            // Menu row (when the Sysop hasn't put it in a group) follows the groups, and Collapse all ends every menu.
+            let ungrouped = entries.filter { $0.group == nil }
+            let first = ungrouped.filter { $0.spec.key != "sysop" }
+            let last = ungrouped.filter { $0.spec.key == "sysop" }
+            if !first.isEmpty {
+                Section {
+                    ForEach(first) { entry in row(entry) }
+                }
             }
             // Reveal groups, in the order their first row comes; tap the heading to open or close.
             let names = groupNames(entries)
-            if names.count > 1 {
-                let anyOpen = names.contains(where: isOpen)
-                Section {
-                    Button { setAll(names, open: !anyOpen) } label: {
-                        Label(anyOpen ? "Collapse all" : "Expand all", systemImage: anyOpen ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
-                            .font(AppFont.body)
-                    }
-                }
-            }
             ForEach(names, id: \.self) { name in
                 Section {
                     Button { toggle(name) } label: {
@@ -294,6 +292,20 @@ struct ConfiguredMenu<Top: View>: View {
                     .accessibilityLabel("\(name), \(isOpen(name) ? "open" : "closed")")
                     if isOpen(name) {
                         ForEach(entries.filter { $0.group == name }) { entry in row(entry) }
+                    }
+                }
+            }
+            if !last.isEmpty {
+                Section {
+                    ForEach(last) { entry in row(entry) }
+                }
+            }
+            if names.count > 1 {
+                let anyOpen = names.contains(where: isOpen)
+                Section {
+                    Button { setAll(names, open: !anyOpen) } label: {
+                        Label(anyOpen ? "Collapse all" : "Expand all", systemImage: anyOpen ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
+                            .font(AppFont.body)
                     }
                 }
             }
