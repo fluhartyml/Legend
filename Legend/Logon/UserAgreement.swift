@@ -19,7 +19,11 @@ import SwiftUI
 enum UserAgreement {
     /// REM: version 2 (2026-11-02, after builds 58/60 shipped v1): adds the Sysop Log line to Your privacy, so everyone
     /// agrees again.
-    static let version = 2
+    /// REM: version 3 (2026-11-03), his wording: "lets not confuse LEGEND with Legend APP  Legend APP is a network of
+    /// Bulletin Board Systems" · "Sysop on the Shuttle Login Menu" · "never your exact GPS (or geo) location" ·
+    /// "(useage Data such as mut not limited to Logons, the pages you open, . . . post, say, or do) written to Legend APP
+    /// system's Sysop Logs".
+    static let version = 3
     static let storageKey = "agreementVersion"
 
     /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
@@ -39,7 +43,7 @@ enum UserAgreement {
 
     static let sections: [(heading: String, body: String)] = [
         ("Using Legend APP",
-         "Legend APP is a bulletin board system: each board is run by its Sysop, with Co-Sysops and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Legend APP."),
+         "Legend APP is a network of Bulletin Board Systems: each board is run by its Sysop, with Co-Sysops and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Legend APP."),
         ("Respect other users",
          "No nudity or sexual content, no harassment, bullying, threats, hate or violence, and no spam. There is zero tolerance for objectionable content or abusive behavior."),
         ("What you post",
@@ -47,11 +51,11 @@ enum UserAgreement {
         ("Anonymous posts and community notes",
          "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the board's Sysop, Co-Sysops and moderators: to keep the board safe and secure, they may see who wrote anything posted anonymously."),
         ("Reports, removal and bans",
-         "You can report anything and block anyone. The Sysop, Co-Sysops and moderators can remove posts and notes, and anyone can be removed or banned from the board at any time, without notice. To appeal, use Contact the Sysop on the Shuttle."),
+         "You can report anything and block anyone. The Sysop, Co-Sysops and moderators can remove posts and notes, and anyone can be removed or banned from the board at any time, without notice. To appeal, use Contact the Sysop on the Shuttle Login Menu."),
         ("Our honest best effort",
          "The Sysop, Co-Sysops and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the board safe. If something worries you, report it, block the person, or contact the Sysop."),
         ("Your privacy",
-         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact location. What you do on a board (logons, the pages you open, what you post and say) is written to that board's Sysop Log, which its Sysop can read, as on the BBSes of old."),
+         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Legend APP system's Sysop Logs, which the Sysop can read, as on the BBSes of old."),
         ("Apple's terms",
          "Apple's standard license agreement for apps from the App Store also applies."),
         ("Changes",
