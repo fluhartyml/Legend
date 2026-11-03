@@ -500,10 +500,18 @@ enum Board {
     static func claimSysop() async throws -> Bool {
         let record = CKRecord(recordType: "System", recordID: systemID)
         record["name"] = System.starterName
-        let (saved, _) = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+        // REM: once the console's Security Roles lock System CREATE to the Sysop (security fix C3, his yes 2026-11-03),
+        // every later applicant gets "not allowed" instead of "seat taken". Both mean the seat is someone else's,
+        // so neither may throw — a throw here would break new-user sign-up.
+        let saved: [CKRecord.ID: Result<CKRecord, Error>]
+        do {
+            (saved, _) = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+        } catch let error as CKError where error.code == .permissionFailure {
+            return false
+        }
         switch saved[systemID] {
         case .success: return true
-        case .failure(let error as CKError) where error.code == .serverRecordChanged: return false
+        case .failure(let error as CKError) where error.code == .serverRecordChanged || error.code == .permissionFailure: return false
         case .failure(let error): throw error
         case nil: return false
         }
