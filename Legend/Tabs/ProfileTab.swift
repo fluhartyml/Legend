@@ -27,7 +27,8 @@ struct ProfileTab: View {
                             // REM: only you see this; it lives in your private iCloud database.
                             Text(email).font(AppFont.body).foregroundStyle(.secondary)
                         }
-                        if !me.flags.isEmpty {
+                        // REM: flags stay discreet (his word 2026-11-02): only the Sysop sees their own here.
+                        if session.isSysop, !me.flags.isEmpty {
                             Text("Flags \(me.flags.joined(separator: " "))").font(AppFont.body).monospaced()
                         }
                         Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")

@@ -1140,6 +1140,43 @@ extension Board {
         }
     }
 
+    // MARK: Complaints (a caller reports content; moderators review and take it down)
+    // REM: his words, 2026-11-02: "moderators should be allowed to take down objectional material by complaint of a user".
+    // One Complaint record per report, on this board: what (target record name + a copy of the text), why, who.
+
+    struct Complaint: Identifiable, Equatable {
+        let id: String
+        let target: String
+        let what: String
+        let excerpt: String
+        let reason: String
+        let by: String
+        let made: Date?
+    }
+
+    static func complain(target: String, what: String, excerpt: String, reason: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "Complaint", recordID: CKRecord.ID(recordName: "complaint-\(UUID().uuidString)"))
+        record["kind"] = "complaint"
+        record["target"] = target
+        record["what"] = what
+        record["excerpt"] = String(excerpt.prefix(500))
+        record["reason"] = String(reason.prefix(300))
+        record["by"] = myKey
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func complaints(myKey: String) async throws -> [Complaint] {
+        let query = CKQuery(recordType: "Complaint", predicate: NSPredicate(format: "kind == %@", "complaint"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> Complaint? in
+            guard let record = try? result.get(), let by = record["by"] as? String, creator(of: record, myKey: myKey) == by else { return nil }
+            return Complaint(id: id.recordName, target: record["target"] as? String ?? "", what: record["what"] as? String ?? "",
+                             excerpt: record["excerpt"] as? String ?? "", reason: record["reason"] as? String ?? "",
+                             by: by, made: record.creationDate)
+        }
+        .sorted { ($0.made ?? .distantPast) > ($1.made ?? .distantPast) }
+    }
+
     /// Every caller's own upload (My Media), with who uploaded it, for moderators.
     static func allCallerMedia(myKey: String) async throws -> [(item: MediaItem, owner: String)] {
         let query = CKQuery(recordType: "Media", predicate: NSPredicate(format: "library == %@", MediaLibrary.user.rawValue))

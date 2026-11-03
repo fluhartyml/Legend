@@ -286,6 +286,7 @@ private struct OneLinersPage<Continue: View>: View {
     @ViewBuilder var continueButton: Continue
     @State private var draft = ""
     @State private var sent = false
+    @State private var reported: Set<String> = []
     @State private var working = false
     @State private var problem: String?
 
@@ -293,10 +294,21 @@ private struct OneLinersPage<Continue: View>: View {
         MenuFrame(page: "One-Liners") {
             Section {
                 if lines.isEmpty { Text("No one-liners this week. Be the first.").font(AppFont.body).foregroundStyle(.secondary) }
-                ForEach(lines) { line in
-                    VStack(alignment: .leading, spacing: 2) {
+                ForEach(lines.filter { !Board.takenDown.contains($0.id) }) { line in
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(line.text).font(AppFont.body)
-                        Text("\(line.handle) · \(line.board)").font(AppFont.body).foregroundStyle(.secondary)
+                        HStack {
+                            Text("\(line.handle) · \(line.board)").font(AppFont.body).foregroundStyle(.secondary)
+                            Spacer()
+                            if reported.contains(line.id) {
+                                Text("Reported").font(AppFont.body).foregroundStyle(.secondary)
+                            } else {
+                                Button { Task { await report(line) } } label: {
+                                    Label("Report", systemImage: "flag").font(AppFont.body)
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
                     }
                 }
             } header: {
@@ -320,6 +332,18 @@ private struct OneLinersPage<Continue: View>: View {
             #endif
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
             Section { continueButton }
+        }
+    }
+
+    /// A complaint to this board's moderators. REM: his word, 2026-11-02: "by complaint of a user".
+    private func report(_ line: Linchpin.OneLiner) async {
+        guard let key = session.myKey else { return }
+        do {
+            try await Board.complain(target: line.id, what: "One-liner by \(line.handle) · \(line.board)", excerpt: line.text,
+                                     reason: "Reported from the logon one-liners", myKey: key)
+            reported.insert(line.id)
+        } catch {
+            problem = Board.explain(error)
         }
     }
 

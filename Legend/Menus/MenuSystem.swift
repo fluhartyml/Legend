@@ -136,6 +136,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "events", title: "Events", icon: "pin.fill"),
                 // REM: moderators (55) can't open the Sysop Menu (250), so Callers' Media is here too, for whoever passes
                 // Moderate Callers' Media.
+                MenuItemSpec(key: "complaints", title: "Complaints", icon: "flag.fill", command: .moderateMedia, group: "Moderation") { AnyView(ComplaintsScreen()) },
                 MenuItemSpec(key: "callersMediaUsers", title: "Callers' Media", icon: "photo.badge.exclamationmark", command: .moderateMedia, group: "Moderation") { AnyView(CallersMedia()) },
             ]
         case .sysop:

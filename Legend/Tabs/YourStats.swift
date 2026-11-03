@@ -42,7 +42,9 @@ struct YourStats: View {
                 } header: { header("Activity") }
                 Section {
                     row("ZIP code", me.zip ?? "Not set")
-                    row("Flags", me.flags.isEmpty ? "None" : me.flags.joined(separator: " "))
+                    // REM: his words, 2026-11-02: "those permission flgs come in handy for sysops. they can restrict a user with
+                    // one letter modified on their account" — discreetly, so a caller never sees their own flags.
+                    if session.isSysop { row("Flags", me.flags.isEmpty ? "None" : me.flags.joined(separator: " ")) }
                     row("Surveys taken", "\(me.surveysTaken.count)")
                 } header: { header("Account") }
             } else {

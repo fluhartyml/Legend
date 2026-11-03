@@ -140,3 +140,56 @@ struct CallersMediaSections: View {
         loading = false
     }
 }
+
+/// Users Menu → Moderation → Complaints: what callers reported (one-liners so far), with Take Down / Restore.
+/// REM: his words, 2026-11-02: "moderators should be allowed to take down objectional material by complaint of a user".
+/// A one-liner taken down here is hidden on this board only; other boards' moderators decide for theirs.
+struct ComplaintsScreen: View {
+    @EnvironmentObject private var session: Session
+    @State private var complaints: [Board.Complaint]?
+    @State private var down: Set<String> = []
+    @State private var handles: [String: String] = [:]
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: "Complaints") {
+            if let complaints {
+                if complaints.isEmpty { Section { Text("No complaints.").font(AppFont.body).foregroundStyle(.secondary) } }
+                ForEach(complaints) { c in
+                    Section {
+                        Text(c.excerpt).font(AppFont.body)
+                        Text(c.what).font(AppFont.body).foregroundStyle(.secondary)
+                        Text("Reported by \(handles[c.by] ?? "a caller") · \(c.made?.formatted(date: .abbreviated, time: .shortened) ?? "")")
+                            .font(AppFont.body).foregroundStyle(.secondary)
+                        let isDown = down.contains(c.target)
+                        Button(isDown ? "Restore" : "Take Down", role: isDown ? nil : .destructive) { Task { await setDown(c.target, !isDown) } }
+                            .font(AppFont.bodyBold)
+                    }
+                }
+            } else if problem == nil {
+                Section { ProgressView() }
+            }
+            if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
+        }
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    private func setDown(_ target: String, _ on: Bool) async {
+        guard let key = session.myKey else { return }
+        do { try await Board.takeDown(target, on, myKey: key); down = Board.takenDown } catch { problem = Board.explain(error) }
+    }
+
+    private func load() async {
+        guard let key = session.myKey else { return }
+        do {
+            if let info = session.system { await Board.loadTakedowns(info: info, myKey: key) }
+            down = Board.takenDown
+            complaints = try await Board.complaints(myKey: key)
+            if let all = try? await Board.allCallers() { handles = Dictionary(all.map { ($0.id, $0.handle) }, uniquingKeysWith: { a, _ in a }) }
+            problem = nil
+        } catch {
+            problem = Board.explain(error)
+        }
+    }
+}

@@ -106,7 +106,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .teleconference: return "Teleconference"
         case .writeNotes: return "Write Community Notes"
         case .moderateNotes: return "Moderate Community Notes"
-        case .moderateMedia: return "Moderate Callers' Media"
+        case .moderateMedia: return "Moderate Content"
         }
     }
 
@@ -127,6 +127,8 @@ enum Command: String, CaseIterable, Identifiable {
         case .moderateNotes: return CommandAccess(minLevel: 55)
         // REM: his feedback, build 56 (2026-11-02): "Is this where the sysop can see user's personal media like avatars and
         // banners or anything uploaded so the sysop can remove objectionable media?" Moderators too, as with notes.
+        // REM: his word, 2026-11-02: "moderators should be allowed to take down objectional material by complaint of a
+        // user" — so this rule also covers Complaints (reported one-liners). Label is "Moderate Content".
         case .moderateMedia: return CommandAccess(minLevel: 55)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
