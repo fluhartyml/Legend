@@ -16,6 +16,8 @@ final class CallerPictures: ObservableObject {
     @Published private(set) var avatars: [String: CGImage] = [:]
     @Published private(set) var banners: [String: CGImage] = [:]
     private var loaded: Set<String> = []
+    /// The signed-in caller's key (Session sets it), so small avatars in lists can load on their own.
+    var myKey = ""
 
     func load(_ key: String, myKey: String, force: Bool = false) async {
         guard force || !loaded.contains(key) else { return }
@@ -80,6 +82,7 @@ struct CallerAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .task(id: key) { await pictures.load(key, myKey: pictures.myKey) }
     }
 }
 

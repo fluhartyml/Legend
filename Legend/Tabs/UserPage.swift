@@ -71,15 +71,8 @@ struct ProfileFrame: View {
                 }
             }
             .padding(.vertical, 4)
-            if isMe && edited {
-                Button { Task { await saveName() } } label: {
-                    HStack {
-                        Text("Save").font(AppFont.bodyBold)
-                        Spacer()
-                        if working { ProgressView() }
-                    }
-                }
-                .disabled(working)
+            if isMe && (edited || working) {
+                AutosaveStatus(working: working, dirty: edited)
             }
             if isMe {
                 Picker(selection: Binding(get: { shown.feedPrivate }, set: { on in Task { await setPrivate(on) } })) {
@@ -100,6 +93,9 @@ struct ProfileFrame: View {
                      : "Everyone on the system sees your posts, in the Feed tab and on your page.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
+        }
+        .autosave(Binding(get: { [handle, realName] }, set: { handle = $0[0]; realName = $0[1] }), dirty: isMe && edited) {
+            await saveName()
         }
         .onAppear { handle = shown.handle; realName = shown.realName }
         .onChange(of: shown) { _, now in handle = now.handle; realName = now.realName }
@@ -399,6 +395,7 @@ struct FeedFrame: View {
         problem = nil
         do {
             try await Board.post(draft.trimmingCharacters(in: .whitespacesAndNewlines), handle: me.handle, myKey: myKey)
+            session.log("%UN posted: \"\(String(draft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)))\"")
             draft = ""
             // REM: CloudKit's query index can lag a new record by a moment, so the feed reloads straight away.
             posts = try await Board.posts(byAny: authors(myKey: myKey), myKey: myKey)

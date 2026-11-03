@@ -36,6 +36,8 @@ struct Caller: Identifiable, Hashable {
     /// Their ZIP code, 5 digits with an optional -4. Never coordinates.
     /// REM: his words, 2026-11-01: "i dont want to 'follow' them or have location activitys" · "the plus 4 is too precise".
     var zip: String? = nil
+    /// The ZIP came from the phone's location (not typed): lifts them to level 13 (Earned.located).
+    var zipVerified = false
     /// Their feed: public (anyone on the system) or private (friends only).
     /// REM: his words, 2026-11-02: "your feed is public or private public to anyone with the app private to only your
     /// friends" · "private means friends only because private my eyes only you might as well not have a feed".
@@ -113,7 +115,10 @@ enum Board {
         if caller.surveyLeftAt != nil || clearingSurveyPlace { record["surveyLeftAt"] = caller.surveyLeftAt?.uuidString }
         // REM: same reason: written only once there's something in it.
         if !caller.surveysTaken.isEmpty { record["surveysTaken"] = caller.surveysTaken }
-        if caller.zip != nil || clearingZip { record["zip"] = caller.zip }
+        if caller.zip != nil || clearingZip {
+            record["zip"] = caller.zip
+            record["zipVerified"] = caller.zipVerified ? 1 : 0
+        }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -135,11 +140,12 @@ enum Board {
                       handle: record["handle"] as? String ?? "",
                       realName: record["realName"] as? String ?? "",
                       applied: record.creationDate,
-                      flags: record["flags"] as? [String] ?? [],
+                      flags: (record["flags"] as? [String] ?? []).filter(SurveyFlag.isValid),
                       answers: answers,
                       surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)),
                       surveysTaken: record["surveysTaken"] as? [String] ?? [],
                       zip: record["zip"] as? String,
+                      zipVerified: (record["zipVerified"] as? Int ?? 0) == 1,
                       feedPrivate: (record["feedPrivate"] as? Int ?? 0) == 1,
                       publicEmail: record["publicEmail"] as? String,
                       incognito: (record["incognito"] as? Int ?? 0) == 1,
@@ -1138,6 +1144,129 @@ extension Board {
             do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
             takenDown.remove(target)
         }
+    }
+
+    // MARK: Sysop Log (Renegade's SYSOP.LOG)
+    // REM: his feedback, build 56 (2026-11-02): "Reports is probably reporting by users of objectional materials but it
+    // could also show the sysop logs A sysop log used MCI codes and logged every aspect of the boards functions during a
+    // users call. See renegade's documentation". Each caller's app writes one SysopLogLine per event, built from a
+    // template whose %UN (handle) and %BN (board name) fill in, the way Renegade's MCI codes filled the log. Only the
+    // Sysop's Reports screen reads them. Never fails the caller: a line that can't be written is skipped.
+
+    struct LogLine: Identifiable, Equatable {
+        let id: String
+        let caller: String
+        let line: String
+        let posted: Date
+    }
+
+    /// Writes "%UN logged on" etc. for me. Fire and forget.
+    @MainActor static func log(_ template: String, handle: String, myKey: String) {
+        let line = template.replacingOccurrences(of: "%UN", with: handle).replacingOccurrences(of: "%BN", with: System.name)
+        Task {
+            let record = CKRecord(recordType: "SysopLogLine", recordID: CKRecord.ID(recordName: "log-\(UUID().uuidString)"))
+            record["kind"] = "log"
+            record["caller"] = myKey
+            record["line"] = String(line.prefix(300))
+            record["posted"] = Date()
+            _ = try? await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        }
+    }
+
+    /// The log since a date, newest first. A line counts only if its caller wrote it.
+    static func sysopLog(since: Date, myKey: String) async throws -> [LogLine] {
+        let query = CKQuery(recordType: "SysopLogLine", predicate: NSPredicate(format: "kind == %@ AND posted > %@", "log", since as NSDate))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> LogLine? in
+            guard let record = try? result.get(), let caller = record["caller"] as? String,
+                  creator(of: record, myKey: myKey) == caller else { return nil }
+            return LogLine(id: id.recordName, caller: caller, line: record["line"] as? String ?? "",
+                           posted: record["posted"] as? Date ?? .distantPast)
+        }
+        .sorted { $0.posted > $1.posted }
+    }
+
+    // MARK: Events (Users Menu → Events), brought over from Rep Crew's Events.swift
+    // REM: his word, 2026-11-02 (feedback on build 57: Events "not functional") → "bring events over". Rep Crew stored
+    // events as CrewMessages; Legend has its own records: Event (kind, author, handle, details JSON, posted) and
+    // EventRSVP ("rsvp-<event>-<caller>": event, member, handle, going). Each counts only if its writer made it.
+
+    struct EventDetails: Codable, Equatable {
+        var title = ""
+        var startsAt = Date().addingTimeInterval(86_400)
+        var endsAt = Date().addingTimeInterval(86_400 + 3_600)
+        var location = ""
+        var notes = ""
+        /// A Get-Together: a place from Apple Maps, and Going / Not Going.
+        var getTogether = false
+        var latitude: Double? = nil
+        var longitude: Double? = nil
+    }
+
+    struct BoardEvent: Identifiable, Equatable {
+        let id: String
+        let author: String
+        let handle: String
+        var details: EventDetails
+        var isPast: Bool { details.endsAt < Date() }
+    }
+
+    struct RSVP: Identifiable, Equatable {
+        var id: String { member }
+        let member: String
+        let handle: String
+        let going: Bool
+    }
+
+    static func events(myKey: String) async throws -> [BoardEvent] {
+        let query = CKQuery(recordType: "Event", predicate: NSPredicate(format: "kind == %@", "event"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        let down = await takenDown
+        return results.compactMap { id, result -> BoardEvent? in
+            guard let record = try? result.get(), let author = record["author"] as? String, creator(of: record, myKey: myKey) == author,
+                  !down.contains(id.recordName),
+                  let details = (record["details"] as? String).flatMap({ try? JSONDecoder().decode(EventDetails.self, from: Data($0.utf8)) })
+            else { return nil }
+            return BoardEvent(id: id.recordName, author: author, handle: record["handle"] as? String ?? "", details: details)
+        }
+        .sorted { $0.details.startsAt < $1.details.startsAt }
+    }
+
+    /// Post a new event (id nil) or save over my own.
+    static func saveEvent(id: String?, _ details: EventDetails, handle: String, myKey: String) async throws {
+        let recordID = CKRecord.ID(recordName: id ?? "event-\(UUID().uuidString)")
+        let record = (id == nil ? nil : try? await board.record(for: recordID)) ?? CKRecord(recordType: "Event", recordID: recordID)
+        record["kind"] = "event"
+        record["author"] = myKey
+        record["handle"] = handle
+        record["details"] = String(decoding: try JSONEncoder().encode(details), as: UTF8.self)
+        record["posted"] = Date()
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func deleteEvent(_ id: String) async throws {
+        _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
+    }
+
+    static func rsvps(for event: String, myKey: String) async throws -> [RSVP] {
+        let query = CKQuery(recordType: "EventRSVP", predicate: NSPredicate(format: "event == %@", event))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { _, result -> RSVP? in
+            guard let record = try? result.get(), let member = record["member"] as? String, creator(of: record, myKey: myKey) == member
+            else { return nil }
+            return RSVP(member: member, handle: record["handle"] as? String ?? "", going: (record["going"] as? Int ?? 0) == 1)
+        }
+        .sorted { $0.handle.localizedCaseInsensitiveCompare($1.handle) == .orderedAscending }
+    }
+
+    static func setRSVP(_ going: Bool, for event: String, handle: String, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: "rsvp-\(event)-\(myKey)")
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "EventRSVP", recordID: id)
+        record["event"] = event
+        record["member"] = myKey
+        record["handle"] = handle
+        record["going"] = going ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
     // MARK: Complaints (a caller reports content; moderators review and take it down)

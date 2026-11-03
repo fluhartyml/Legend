@@ -18,7 +18,10 @@ struct SuggestionBox: View {
         MenuFrame(page: "Suggestion Box") {
             if sent {
                 Section {
-                    Text("Sent. The Sysop will read it.").font(AppFont.bodyBold)
+                    // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "This should say suggestion sent to the sysop. Thank
+                    // you and the sysop may contact you if more information is needed".
+                    Text("Suggestion sent to the Sysop. Thank you! The Sysop may contact you if more information is needed.")
+                        .font(AppFont.bodyBold).fixedSize(horizontal: false, vertical: true)
                     Button("Write another") {
                         text = ""
                         sent = false

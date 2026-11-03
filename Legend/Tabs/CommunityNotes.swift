@@ -152,7 +152,9 @@ struct PostNotes: View {
 
     private func write() async throws {
         guard let key = session.myKey else { return }
-        try await Board.writeNote(String(draft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500)), on: post.id, myKey: key)
+        let text = String(draft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+        try await Board.writeNote(text, on: post.id, myKey: key)
+        session.log("%UN wrote a community note on \(post.handle)'s post: \"\(String(text.prefix(120)))\"")
         draft = ""
         try await reload()
     }
@@ -169,6 +171,7 @@ struct PostNotes: View {
     private func decide(_ note: Board.CommunityNote, _ decision: Board.NoteDecision?) async throws {
         guard let key = session.myKey else { return }
         try await Board.decideNote(note.id, decision, myKey: key)
+        session.log(decision == .approve ? "%UN approved a community note" : decision == .remove ? "%UN removed a community note" : "%UN cleared a note decision")
         if let i = notes.firstIndex(where: { $0.id == note.id }) { notes[i].decision = decision }
     }
 }

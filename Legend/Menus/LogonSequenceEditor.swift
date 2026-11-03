@@ -62,7 +62,7 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Announcements").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Each user sees the ones posted since their last visit. Saved with Save below.").font(AppFont.body)
+                    Text("Each user sees the ones posted since their last visit.").font(AppFont.body)
                 }
                 Section {
                     TextField("Title", text: $settings.screenTitle).font(AppFont.body)
@@ -73,19 +73,15 @@ struct LogonSequenceEditor: View {
                         get: { settings.screenRule ?? "" },
                         set: { settings.screenRule = $0.isEmpty ? nil : $0 }))
                 } header: {
-                    Text("Sysop's Screen").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                    Text("Welcome Message").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
                     Text("Shown every day while its step is on. Left blank, it's passed over.").font(AppFont.body)
                 }
+                // REM: his feedback, build 56 (2026-11-02): "Does save button work it should save each character typed
+                // automatically". Everything saves on its own a moment after you stop typing; this line says where it stands.
                 Section {
-                    Button { Task { await save() } } label: {
-                        HStack {
-                            Text("Save").font(AppFont.bodyBold)
-                            Spacer()
-                            if working { ProgressView() }
-                        }
-                    }
-                    .disabled(working || !settings.rulesRead || settings == (session.system?.logon ?? LogonSettings()))
+                    AutosaveStatus(working: working, dirty: settings != (session.system?.logon ?? LogonSettings()), ready: settings.rulesRead,
+                                   notReady: "Not saved: fix the rule marked in red.")
                 } footer: {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
@@ -100,6 +96,9 @@ struct LogonSequenceEditor: View {
         .environment(\.editMode, .constant(.active))
         #endif
         .onAppear { settings = session.system?.logon ?? LogonSettings(); settings.steps = settings.ordered }
+        .autosave($settings, dirty: session.isSysop && settings != (session.system?.logon ?? LogonSettings()), ready: settings.rulesRead) {
+            await save()
+        }
         .task {
             guard let key = session.myKey, let sysop = session.system?.sysop,
                   let library = try? await Board.surveyLibrary(sysop: sysop, myKey: key) else { return }

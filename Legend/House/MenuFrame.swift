@@ -9,6 +9,13 @@
 
 import SwiftUI
 
+/// Caller movements for the Sysop Log: Session sets this while a caller is on the board.
+/// REM: his words, 2026-11-02: "i used to love reading the sysop log every day because it would show message titles and one
+/// liners all kinds of user movements".
+@MainActor enum Movements {
+    static var opened: ((String) -> Void)?
+}
+
 struct MenuFrame<Rows: View>: View {
     let page: String
     /// The menu's picture, left of the title block (his word, 2026-11-01). Nil, or a slot with no picture: none.
@@ -68,6 +75,8 @@ struct MenuFrame<Rows: View>: View {
             rows
         }
         .inlineTitleOnPhone()
+        // The Sysop's own log pages aren't logged, so watching doesn't fill the log with itself.
+        .onAppear { if !["Reports", "Sysop Log"].contains(page) { Movements.opened?(page) } }
     }
 }
 

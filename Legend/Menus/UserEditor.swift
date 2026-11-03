@@ -47,6 +47,8 @@ struct UserEditor: View {
                                 if let index = rows.firstIndex(where: { $0.id == updated.id }) { rows[index] = updated }
                             }
                         } label: {
+                            HStack(spacing: 12) {
+                            CallerAvatar(key: row.id)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(row.caller.handle).font(AppFont.bodyBold)
                                 Text("\(level(row)) · \(session.table.name(for: level(row)))")
@@ -54,6 +56,7 @@ struct UserEditor: View {
                                 if !row.bans.isEmpty {
                                     Label("Banned", systemImage: "nosign").font(AppFont.bodyBold).foregroundStyle(.red)
                                 }
+                            }
                             }
                         }
                     }
@@ -73,10 +76,8 @@ struct UserEditor: View {
 
     /// The higher of what they earned and what the Sysop set.
     static func level(of row: CallerRow, system: SystemInfo?) -> Int {
-        var earned = Earned.applied
-        if row.validated { earned = Earned.validated }
-        if system?.coSysops.contains(row.id) == true { earned = Earned.coSysop }
-        if system?.sysop == row.id { earned = Earned.sysop }
+        let earned = Earned.level(applied: true, zipVerified: row.caller.zipVerified, sysopValidated: row.validated,
+                                  coSysop: system?.coSysops.contains(row.id) == true, sysop: system?.sysop == row.id)
         return max(earned, row.access.level)
     }
 
@@ -166,6 +167,12 @@ struct CallerEditor: View {
 
     var body: some View {
         MenuFrame(page: row.caller.handle) {
+            // REM: his feedback, build 56 (2026-11-02): "Users should have an avatar or profile picture" · "and a banner".
+            Section {
+                CallerHeader(key: row.id)
+                    .listRowInsets(EdgeInsets())
+                    .padding(.bottom, 8)
+            }
             Section {
                 Text(row.caller.realName).font(AppFont.body)
                 let level = UserEditor.level(of: row, system: session.system)
@@ -183,10 +190,8 @@ struct CallerEditor: View {
                         .capitalizeOnPhone(.characters)
                         .autocorrectionDisabled()
                     TextField("Title", text: $title).font(AppFont.body)
-                    Button { Task { await saveAccess() } } label: {
-                        Text("Save Level, Flags and Title").font(AppFont.bodyBold)
-                    }
-                    .disabled(working || Int(levelText).map { !(0...255).contains($0) } ?? !levelText.isEmpty)
+                    // REM: autosaves like every editor (his "yes make them all autosave shake to undo", 2026-11-02).
+                    AutosaveStatus(working: working, dirty: accessEdited, ready: levelReads, notReady: "Not saved: the level must be 0 to 255.")
                 } header: {
                     Text("Set by the Sysop").font(AppFont.body)
                 } footer: {
@@ -259,6 +264,8 @@ struct CallerEditor: View {
                 Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }
         }
+        .autosave(Binding(get: { [levelText, flagText, title] }, set: { levelText = $0[0]; flagText = $0[1]; title = $0[2] }),
+                  dirty: session.isSysop && accessEdited, ready: levelReads) { await saveAccess() }
         .onAppear {
             levelText = row.access.level == 0 ? "" : String(row.access.level)
             flagText = row.access.flags.joined(separator: " ")
@@ -278,6 +285,12 @@ struct CallerEditor: View {
             problem = Board.explain(error)
         }
         working = false
+    }
+
+    private var levelReads: Bool { Int(levelText).map { (0...255).contains($0) } ?? levelText.isEmpty }
+    private var accessEdited: Bool {
+        (Int(levelText) ?? 0) != row.access.level || SurveyFlag.parse(flagText) != row.access.flags
+            || title.trimmingCharacters(in: .whitespaces) != row.access.title
     }
 
     private func saveAccess() async {
@@ -308,6 +321,7 @@ struct CallerEditor: View {
         let reason = banReason.trimmingCharacters(in: .whitespacesAndNewlines)
         await run({
             try await Board.ban(row.id, reason: reason, myKey: me)
+            session.log("%UN banned \(row.caller.handle)")
             row.bans.append(Ban(caller: row.id, by: me, reason: reason, made: Date()))
             banReason = ""
         }, done: "\(row.caller.handle) is banned.")

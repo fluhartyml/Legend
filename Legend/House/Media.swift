@@ -243,6 +243,7 @@ private struct MediaItemScreen: View {
     let changed: (MediaItem?) -> Void
     @State private var working = false
     @State private var note: String?
+    @State private var savedItem: MediaItem?
 
     var body: some View {
         MenuFrame(page: item.title.isEmpty ? item.library.label : item.title) {
@@ -255,14 +256,8 @@ private struct MediaItemScreen: View {
                     if item.library != .user {
                         RuleField(title: "Who sees it (empty = everyone)", rule: $item.rule)
                     }
-                    Button { Task { await save() } } label: {
-                        HStack {
-                            Text("Save").font(AppFont.bodyBold)
-                            Spacer()
-                            if working { ProgressView() }
-                        }
-                    }
-                    .disabled(working || AccessRule.problem(item.rule) != nil)
+                    AutosaveStatus(working: working, dirty: item != savedItem, ready: AccessRule.problem(item.rule) == nil,
+                                   notReady: "Not saved: fix the rule marked in red.")
                     Button(role: .destructive) { Task { await delete() } } label: {
                         Text("Delete Picture").font(AppFont.bodyBold)
                     }
@@ -272,6 +267,8 @@ private struct MediaItemScreen: View {
                 }
             }
         }
+        .onAppear { if savedItem == nil { savedItem = item } }
+        .autosave($item, dirty: canEdit && savedItem != nil && item != savedItem, ready: AccessRule.problem(item.rule) == nil) { await save() }
     }
 
     private func save() async {
@@ -279,7 +276,7 @@ private struct MediaItemScreen: View {
         do {
             try await Board.updateMedia(item)
             changed(item)
-            note = "Saved."
+            savedItem = item
         } catch {
             note = Board.explain(error)
         }

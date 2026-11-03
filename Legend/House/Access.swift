@@ -68,7 +68,7 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia, incognito, seeIncognito, teleconference, writeNotes, moderateNotes, moderateMedia
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia, incognito, seeIncognito, teleconference, writeNotes, moderateNotes, moderateMedia, postEvents
     case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu, mediaLibrary
     var id: String { rawValue }
 
@@ -107,6 +107,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .writeNotes: return "Write Community Notes"
         case .moderateNotes: return "Moderate Community Notes"
         case .moderateMedia: return "Moderate Content"
+        case .postEvents: return "Post Events"
         }
     }
 
@@ -130,6 +131,8 @@ enum Command: String, CaseIterable, Identifiable {
         // REM: his word, 2026-11-02: "moderators should be allowed to take down objectional material by complaint of a
         // user" — so this rule also covers Complaints (reported one-liners). Label is "Moderate Content".
         case .moderateMedia: return CommandAccess(minLevel: 55)
+        // REM: his word, 2026-11-02: "bring events over" (from Rep Crew). Verified callers (11) post; everyone reads.
+        case .postEvents: return CommandAccess(minLevel: Earned.validated)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
         case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu,
@@ -149,7 +152,7 @@ struct AccessTable: Codable, Equatable {
     static let starter = AccessTable(bands: [
         AccessBand(low: 0, high: 5, name: "New user, no application"),
         AccessBand(low: 6, high: 10, name: "New user, not validated"),
-        AccessBand(low: 11, high: 15, name: "Validated new user"),
+        AccessBand(low: 11, high: 15, name: "Verified new user"),
         AccessBand(low: 16, high: 49, name: "Member"),
         AccessBand(low: 50, high: 54, name: "Message base member"),
         AccessBand(low: 55, high: 249, name: "Moderator"),
@@ -202,9 +205,31 @@ struct SystemInfo: Equatable {
     func isOfficer(_ key: String) -> Bool { key == sysop || coSysops.contains(key) }
 }
 
+/// The levels a caller earns on their own, and the Sysop's steps above them.
+/// REM: his words, 2026-11-02 (Legend, after testing as a new caller): "its too constricted, we need to go over new user
+/// auto validation and upgrading so they see more than one or two menu options" → "yes build it". Built on his Rep Crew
+/// ruling the same day: "if you log in with apple that is verification enough to be a regular user" and the ladder
+/// "verified with sign in with apple … verified email next step and verified location and email max level of a new user"
+/// with "yes use 11 12 and 13". Legend can't send email yet, so 12 waits; Sysop validation now means Member (16).
 enum Earned {
     static let applied = 6
+    /// Application sent, signed in with Apple: verified (minimal). Opens Messages, Doors, Files and the rest.
     static let validated = 11
+    /// + email verified (not built: needs a way to send email).
+    static let emailVerified = 12
+    /// + ZIP code read from the phone's location (a typed ZIP doesn't count).
+    static let located = 13
+    /// The Sysop validated them: Member.
+    static let member = 16
     static let coSysop = 250
     static let sysop = 255
+
+    /// One sum for everyone (your own level, the User Editor, Conferences).
+    static func level(applied: Bool, zipVerified: Bool, sysopValidated: Bool, coSysop isCo: Bool, sysop isSysop: Bool) -> Int {
+        if isSysop { return sysop }
+        if isCo { return coSysop }
+        if sysopValidated { return member }
+        guard applied else { return 0 }
+        return zipVerified ? located : validated
+    }
 }

@@ -47,6 +47,7 @@ final class Session: ObservableObject {
         if on { next.insert(key) } else { next.remove(key) }
         try await Board.saveBlocks(next.sorted())
         blocked = next
+        log(on ? "%UN blocked a caller" : "%UN unblocked a caller")
         guard let myKey else { return }
         if on {
             try await Board.unfollow(key, myKey: myKey)
@@ -240,6 +241,7 @@ final class Session: ObservableObject {
         do {
             let key = try await Board.myKey()
             myKey = key
+            CallerPictures.shared.myKey = key
             if let caller = try await Board.caller(key) {
                 me = caller
                 // REM: if the block list can't be read, the board still opens; nobody is hidden until it can.
@@ -254,6 +256,7 @@ final class Session: ObservableObject {
                     }
                 }
                 stage = .onBoard
+                Movements.opened = { [weak self] page in self?.log("%UN opened \(page)") }
                 checkLogon()
             } else {
                 stage = .application
@@ -304,16 +307,20 @@ final class Session: ObservableObject {
         try await refreshAccess()
         // REM: a new user has just been through the application; today's logon sequence starts tomorrow.
         finishLogon()
+        log("%UN sent a new user application")
+        Movements.opened = { [weak self] page in self?.log("%UN opened \(page)") }
         stage = .onBoard
     }
 
     /// Your ZIP code (5 digits, or 5 + 4), or nil to take it off. Only the first 5 are ever matched.
-    func setZip(_ zip: String?) async throws {
+    func setZip(_ zip: String?, fromLocation: Bool = false) async throws {
         guard var caller = me else { return }
         let had = caller.zip != nil
         caller.zip = zip
+        caller.zipVerified = zip != nil && fromLocation
         try await Board.saveCaller(caller, clearingZip: had)
         me = caller
+        try? await refreshAccess()
     }
 
     // MARK: Logon sequence
@@ -345,6 +352,7 @@ final class Session: ObservableObject {
         loggedOnThisLaunch = true
         logonDue = false
         touchPresence(logon: true)
+        log("%UN logged on to %BN")
     }
 
     /// A survey the Sysop picked for the logon sequence, if it's open and this user hasn't taken it.
@@ -378,6 +386,7 @@ final class Session: ObservableObject {
         if result.leftAt == nil, !caller.surveysTaken.contains(id.uuidString) { caller.surveysTaken.append(id.uuidString) }
         try await Board.saveCaller(caller)
         me = caller
+        log(result.leftAt == nil ? "%UN finished a survey" : "%UN left a survey partway")
         try await refreshAccess()
     }
 
@@ -423,17 +432,23 @@ final class Session: ObservableObject {
             isValidated = try await Board.validated([key], sysop: system.sysop, myKey: key).contains(key)
         }
         let set = try await Board.access([key], sysop: system.sysop, myKey: key)[key] ?? CallerAccess()
-        var earned = me == nil ? 0 : Earned.applied
-        if isValidated { earned = Earned.validated }
-        if isCoSysop { earned = Earned.coSysop }
-        if isSysop { earned = Earned.sysop }
+        let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, sysopValidated: isValidated,
+                                  coSysop: isCoSysop, sysop: isSysop)
         level = max(earned, set.level)
         flags = SurveyFlag.sorted(Set((me?.flags ?? []) + set.flags))
         title = set.title
     }
 
     /// Logoff. Your caller record stays on the board; this phone forgets the sign-in.
+    /// One Sysop Log line for me ("%UN" is my handle).
+    func log(_ template: String) {
+        guard let key = myKey, let me else { return }
+        Board.log(template, handle: me.handle, myKey: key)
+    }
+
     func logoff() {
+        log("%UN logged off")
+        Movements.opened = nil
         leavePresence()
         appleUserID = nil
         me = nil

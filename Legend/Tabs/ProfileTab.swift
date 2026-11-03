@@ -16,11 +16,13 @@ struct ProfileTab: View {
     @State private var email: String?
     @State private var callers: [String: Caller] = [:]
     @AppStorage("profileFeedOthers") private var showOthers = false
+    @State private var posted = 0
 
     var body: some View {
         MenuFrame(page: "Profile") {
             if let me = session.me {
                 ProfileFrame(caller: me)
+                NewPostButton(posted: $posted)
                 Section {
                     VStack(alignment: .leading, spacing: 2) {
                         if let email {
@@ -33,7 +35,7 @@ struct ProfileTab: View {
                         }
                         Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
                             .font(AppFont.body)
-                        Text(session.isSysop ? "Sysop" : session.isValidated ? "Validated user" : "Waiting for the Sysop to validate you")
+                        Text(session.isSysop ? "Sysop" : session.isValidated ? "Member" : "Verified with Apple\(me.zipVerified ? " and location" : "")")
                             .font(AppFont.body)
                     }
                     .padding(.vertical, 4)
@@ -87,7 +89,7 @@ struct ProfileTab: View {
                     .listRowBackground(Color.clear)
                 }
                 FeedFrame(kind: showOthers ? .personal : .page(me))
-                    .id(showOthers)
+                    .id("\(showOthers)-\(posted)")
             } else {
                 Section { ProgressView() }
             }

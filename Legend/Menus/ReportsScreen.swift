@@ -13,11 +13,61 @@ struct ReportsScreen: View {
     @State private var reports: [Board.Report] = []
     @State private var loading = true
     @State private var problem: String?
+    /// REM: his feedback, build 56 (2026-11-02): Reports "could also show the sysop logs". Reports | Sysop Log.
+    @State private var showLog = false
+    @State private var log: [Board.LogLine]?
+    @State private var logDays = 1
+    /// Live: refresh every 5 seconds, the FOSSIL-era sysop looking over the caller's shoulder.
+    @State private var watching = false
 
     var body: some View {
-        MenuFrame(page: "Reports") {
+        MenuFrame(page: showLog ? "Sysop Log" : "Reports") {
+            if session.isSysop {
+                Section {
+                    Picker("Show", selection: $showLog) {
+                        Text("Reports").tag(false)
+                        Text("Sysop Log").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                }
+            }
             if !session.isSysop {
                 Section { Text("Only the Sysop reads reports.").font(AppFont.body) }
+            } else if showLog {
+                Section {
+                    Picker("Since", selection: $logDays) {
+                        Text("Today").tag(1)
+                        Text("7 days").tag(7)
+                        Text("30 days").tag(30)
+                    }
+                    .font(AppFont.body)
+                    Toggle(isOn: $watching) { Text("Watch live").font(AppFont.body) }
+                    if let log {
+                        if log.isEmpty { Text("Nothing logged.").font(AppFont.body).foregroundStyle(.secondary) }
+                        ForEach(log) { line in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(line.line).font(AppFont.body).monospaced()
+                                Text(line.posted.formatted(date: .abbreviated, time: .standard)).font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        ProgressView()
+                    }
+                } footer: {
+                    Text("Every caller's logons, logoffs, the pages they open, what they post, note, one-line and say in chat, reports, blocks, surveys and moderator actions, newest first. Watch live refreshes every 5 seconds.")
+                        .font(AppFont.body)
+                }
+                .task(id: "\(logDays)-\(watching)") {
+                    await loadLog()
+                    while watching && !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(5))
+                        if let key = session.myKey,
+                           let fresh = try? await Board.sysopLog(since: Date().addingTimeInterval(-Double(logDays) * 86_400), myKey: key) {
+                            log = fresh
+                        }
+                    }
+                }
             } else if loading {
                 Section { ProgressView() }
             } else if reports.isEmpty && problem == nil {
@@ -43,6 +93,17 @@ struct ReportsScreen: View {
         }
         .refreshable { await load() }
         .task { if loading { await load() } }
+    }
+
+    private func loadLog() async {
+        guard session.isSysop, let key = session.myKey else { return }
+        log = nil
+        do {
+            log = try await Board.sysopLog(since: Date().addingTimeInterval(-Double(logDays) * 86_400), myKey: key)
+        } catch {
+            problem = Board.explain(error)
+            log = []
+        }
     }
 
     private func load() async {

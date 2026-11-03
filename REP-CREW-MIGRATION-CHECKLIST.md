@@ -109,8 +109,8 @@
 | 71 | Groups: home pages, swipe between, invites/requests, Find a Group | e97e449, ec6b9db | ⚠️ (Legend Conferences) | [ ] |
 | 72 | The Smitty Bunch = parent, never a group (build 220) | 98ddd47 | ⚠️ (Legend: the board itself) | [ ] |
 | 73 | Lobby: shared feed filtered by fitness level | 662decc | ⚠️ (Legend public Feed tab) | [ ] |
-| 74 | Events board; My Events / Edit Event | 8da6c9a, 9e42d48 | ➖ (Legend "Events" placeholder) | [ ] |
-| 75 | Get-Togethers: Apple Maps place, Going / Not Going | d264d91 | ➖ | [ ] |
+| 74 | Events board; My Events / Edit Event | 8da6c9a, 9e42d48 | ✅ (Legend Events, Nov 2; posters not yet) | [ ] |
+| 75 | Get-Togethers: Apple Maps place, Going / Not Going | d264d91 | ✅ (Legend Events, Nov 2) | [ ] |
 | 76 | Legend Affiliates: Rep Crew in the linchpin | 7687ef2 | ✅ | [ ] |
 
 ## 8. App shell

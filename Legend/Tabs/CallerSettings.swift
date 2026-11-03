@@ -39,11 +39,7 @@ struct CallerSettings: View {
                 Section {
                     TextField("Handle", text: $handle).font(AppFont.body).accessibilityLabel("Your handle")
                     TextField("Real name", text: $realName).font(AppFont.body).accessibilityLabel("Your real name")
-                    if nameEdited {
-                        Button("Save name") { run { try await session.rename(handle: handle.trimmingCharacters(in: .whitespaces),
-                                                                             realName: realName.trimmingCharacters(in: .whitespaces)) } }
-                            .font(AppFont.bodyBold).disabled(working)
-                    }
+                    if nameEdited || working { AutosaveStatus(working: working, dirty: nameEdited) }
                 } header: { header("Handle and real name") }
 
                 Section {
@@ -129,6 +125,11 @@ struct CallerSettings: View {
 
                 if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
             }
+        }
+        .autosave(Binding(get: { [handle, realName] }, set: { handle = $0[0]; realName = $0[1] }), dirty: nameEdited) {
+            working = true
+            try? await session.rename(handle: handle.trimmingCharacters(in: .whitespaces), realName: realName.trimmingCharacters(in: .whitespaces))
+            working = false
         }
         .task {
             handle = session.me?.handle ?? ""

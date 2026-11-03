@@ -53,11 +53,14 @@ struct UserList: View {
     }
 
     private func row(_ caller: Caller) -> some View {
+        HStack(spacing: 12) {
+        CallerAvatar(key: caller.id)
         VStack(alignment: .leading, spacing: 2) {
             Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
             if !caller.realName.isEmpty {
                 Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
             }
+        }
         }
     }
 
@@ -142,6 +145,7 @@ struct UserCard: View {
         do {
             try await Board.sendReport(on: caller, from: session.me?.handle ?? "",
                                        reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
+            session.log("%UN reported \(caller.handle)")
             reason = ""
             note = "Sent. The Sysop will read it."
         } catch {

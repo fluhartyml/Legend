@@ -108,6 +108,7 @@ struct Teleconference: View {
         sending = true
         do {
             try await Board.sayInChat(String(text.prefix(500)), handle: me.handle, myKey: key)
+            session.log("%UN in Teleconference: \"\(String(text.prefix(120)))\"")
             draft = ""
             session.touchPresence()
             await load()
@@ -152,6 +153,7 @@ struct FaceTimeDirectory: View {
         let on = (here?.isOnline ?? false) && session.showsOnline(caller)
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
+                CallerAvatar(key: caller.id, size: 36)
                 Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
                 if on { Text("on now").font(AppFont.body).foregroundStyle(.green) }
             }

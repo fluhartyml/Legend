@@ -100,7 +100,7 @@ struct ZipCodeScreen: View {
             // zipcode? Why didn't it save automatically by saying zipcode saved and automatically < ?" A ZIP read
             // from location saves itself, says so, and goes back. A typed ZIP still uses Save ZIP Code.
             Task {
-                await save(five)
+                await save(five, fromLocation: true)
                 guard note == "Saved." else { return }
                 note = "ZIP code saved."
                 try? await Task.sleep(for: .seconds(1.2))
@@ -109,11 +109,11 @@ struct ZipCodeScreen: View {
         }
     }
 
-    private func save(_ value: String?) async {
+    private func save(_ value: String?, fromLocation: Bool = false) async {
         working = true
         note = nil
         do {
-            try await session.setZip(value)
+            try await session.setZip(value, fromLocation: fromLocation)
             note = value == nil ? "Removed." : "Saved."
             if value == nil { five = ""; four = "" }
         } catch {

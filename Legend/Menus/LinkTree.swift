@@ -201,6 +201,8 @@ struct BranchEditor: View {
     let start: [LinkItem]
     var saved: () async -> Void
     @State private var links: [LinkItem] = []
+    /// What was last saved, so autosave knows when there is something new.
+    @State private var savedLinks: [LinkItem] = []
     @State private var loaded = false
     @State private var working = false
     @State private var problem: String?
@@ -247,28 +249,22 @@ struct BranchEditor: View {
                     .font(AppFont.body).foregroundStyle(.primary)
             }
             Section {
-                Button { Task { await save() } } label: {
-                    HStack {
-                        Text("Save").font(AppFont.bodyBold)
-                        Spacer()
-                        if working { ProgressView() }
-                    }
-                }
-                .disabled(working || bad != nil || links == start)
+                AutosaveStatus(working: working, dirty: links != savedLinks, ready: bad == nil,
+                               notReady: "Not saved: every link needs a title and a web address.")
             } footer: {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
-                } else if bad != nil {
-                    Text("Every link needs a title and a web address.").font(AppFont.body)
                 }
             }
         }
         #if os(iOS)
         .environment(\.editMode, .constant(.active))
         #endif
+        .autosave($links, dirty: loaded && links != savedLinks, ready: bad == nil) { await save() }
         .onAppear {
             guard !loaded else { return }
             links = start
+            savedLinks = start
             loaded = true
         }
     }
@@ -281,8 +277,8 @@ struct BranchEditor: View {
                                          url: LinkText.cleaned($0.url) ?? $0.url) }
         do {
             try await Board.saveBranch(side, links: clean, handle: session.me?.handle ?? "", myKey: myKey)
+            savedLinks = links
             await saved()
-            dismiss()
         } catch {
             problem = Board.explain(error)
         }

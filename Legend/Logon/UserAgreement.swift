@@ -17,7 +17,9 @@
 import SwiftUI
 
 enum UserAgreement {
-    static let version = 1
+    /// REM: version 2 (2026-11-02, after builds 58/60 shipped v1): adds the Sysop Log line to Your privacy, so everyone
+    /// agrees again.
+    static let version = 2
     static let storageKey = "agreementVersion"
 
     /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
@@ -49,7 +51,7 @@ enum UserAgreement {
         ("Our honest best effort",
          "The Sysop, Co-Sysops and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the board safe. If something worries you, report it, block the person, or contact the Sysop."),
         ("Your privacy",
-         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact location."),
+         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact location. What you do on a board (logons, the pages you open, what you post and say) is written to that board's Sysop Log, which its Sysop can read, as on the BBSes of old."),
         ("Apple's terms",
          "Apple's standard license agreement for apps from the App Store also applies."),
         ("Changes",

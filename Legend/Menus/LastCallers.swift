@@ -36,11 +36,14 @@ struct LastCallers: View {
                     if calls.isEmpty { Text("No calls yet.").font(AppFont.body).foregroundStyle(.secondary) }
                     ForEach(Array(calls)) { row in
                         NavigationLink { UserCard(caller: row.caller) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(row.caller.id == session.myKey ? "\(row.caller.handle) (you)" : row.caller.handle)
-                                    .font(AppFont.bodyBold)
-                                Text(row.presence.lastLogon!.formatted(date: .abbreviated, time: .shortened))
-                                    .font(AppFont.body).foregroundStyle(.secondary)
+                            HStack(spacing: 12) {
+                                CallerAvatar(key: row.caller.id)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.caller.id == session.myKey ? "\(row.caller.handle) (you)" : row.caller.handle)
+                                        .font(AppFont.bodyBold)
+                                    Text(row.presence.lastLogon!.formatted(date: .abbreviated, time: .shortened))
+                                        .font(AppFont.body).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
@@ -122,6 +125,8 @@ struct OnlineNow: View {
 
     private func callerRow(_ row: CallerPresence, seen: Date?) -> some View {
         NavigationLink { UserCard(caller: row.caller) } label: {
+            HStack(spacing: 12) {
+            CallerAvatar(key: row.caller.id)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     Text(row.caller.id == session.myKey ? "\(row.caller.handle) (you)" : row.caller.handle)
@@ -135,6 +140,7 @@ struct OnlineNow: View {
                 if !row.presence.status.isEmpty {
                     Text(row.presence.status).font(AppFont.body).foregroundStyle(.secondary)
                 }
+            }
             }
         }
     }

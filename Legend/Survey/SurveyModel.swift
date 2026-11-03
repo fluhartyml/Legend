@@ -110,8 +110,13 @@ enum SurveyFlag {
     /// ac ad" · and AAA–ZZZ, AAAA–ZZZZ.
     static let maxLength = 4
 
+    /// Words the rule language uses ("level 11 and not X"), so they can never be flags.
+    /// REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Theres that NOT TOO again" — a survey answer's flags box
+    /// held "not too", which became flags NOT and TOO. NOT can't be a flag; TOO is a real (if accidental) 3-letter flag.
+    static let reserved: Set<String> = ["AND", "OR", "NOT", "LEVEL", "ZIP"]
+
     static func isValid(_ flag: String) -> Bool {
-        (1...maxLength).contains(flag.count) && flag.allSatisfy { ("A"..."Z").contains($0) }
+        (1...maxLength).contains(flag.count) && flag.allSatisfy { ("A"..."Z").contains($0) } && !reserved.contains(flag)
     }
 
     /// Turns typed text ("g, aa x") into flags (["G", "AA", "X"]); anything that isn't a flag is dropped.

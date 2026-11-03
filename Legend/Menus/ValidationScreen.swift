@@ -97,6 +97,7 @@ struct ValidationScreen: View {
         working = caller.id
         do {
             try await Board.validate(caller.id)
+            session.log("%UN validated \(caller.handle)")
             waiting.removeAll { $0.id == caller.id }
         } catch {
             problem = Board.explain(error)

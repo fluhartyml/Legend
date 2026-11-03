@@ -88,21 +88,10 @@ struct MenuPageEditor: View {
                     .font(AppFont.body)
             }
             Section {
-                Button { Task { await save() } } label: {
-                    HStack {
-                        Text("Save").font(AppFont.bodyBold)
-                        Spacer()
-                        if working { ProgressView() }
-                    }
-                }
-                .disabled(working || !changed || hasBadRule)
+                AutosaveStatus(working: working, dirty: changed, ready: !hasBadRule, notReady: "Not saved: fix the rule marked in red.")
             } footer: {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
-                } else if hasBadRule {
-                    Text("Fix the rule marked in red first.").font(AppFont.body)
-                } else if let note {
-                    Text(note).font(AppFont.body)
                 }
             }
         }
@@ -110,6 +99,8 @@ struct MenuPageEditor: View {
         // REM: grabbers show only in edit mode, so this page is always in it.
         .environment(\.editMode, .constant(.active))
         #endif
+        .autosave(Binding(get: { MenuDraft(config: config, table: table) }, set: { config = $0.config; table = $0.table }),
+                  dirty: loaded && changed, ready: !hasBadRule) { await save() }
         .onAppear {
             guard !loaded else { return }
             config = (session.system?.menus ?? MenusConfig()).config(menu)
@@ -284,4 +275,10 @@ private struct ItemEditor: View {
 @MainActor final class MenuClipboard: ObservableObject {
     static let shared = MenuClipboard()
     @Published var key: String?
+}
+
+/// What the Menu Editor autosaves: the menu's rows and the Security Levels table its rules live in.
+private struct MenuDraft: Equatable {
+    var config: MenuConfig
+    var table: AccessTable
 }

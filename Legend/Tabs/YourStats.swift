@@ -20,7 +20,7 @@ struct YourStats: View {
                     if !me.realName.isEmpty { row("Real name", me.realName) }
                     row("Level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }
-                    row("Status", session.isSysop ? "Sysop" : session.isValidated ? "Validated" : "Waiting for the Sysop")
+                    row("Status", session.isSysop ? "Sysop" : session.isValidated ? "Member" : "Verified with Apple\(session.me?.zipVerified == true ? " and location" : "")")
                     if let since = me.applied { row("On the system since", since.formatted(date: .long, time: .omitted)) }
                 } header: { header("You") }
                 Section {

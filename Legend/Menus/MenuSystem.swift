@@ -133,7 +133,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "lastUsers", title: "Last Callers", icon: "clock.fill", renegade: "OL", group: "Who's On") { AnyView(LastCallers()) },
                 MenuItemSpec(key: "onlineNow", title: "Online Now", icon: "dot.radiowaves.left.and.right", group: "Who's On") { AnyView(OnlineNow()) },
                 MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences, group: "People") { AnyView(ConferencesScreen()) },
-                MenuItemSpec(key: "events", title: "Events", icon: "pin.fill"),
+                MenuItemSpec(key: "events", title: "Events", icon: "pin.fill") { AnyView(EventsBoard()) },
                 // REM: moderators (55) can't open the Sysop Menu (250), so Callers' Media is here too, for whoever passes
                 // Moderate Callers' Media.
                 MenuItemSpec(key: "complaints", title: "Complaints", icon: "flag.fill", command: .moderateMedia, group: "Moderation") { AnyView(ComplaintsScreen()) },

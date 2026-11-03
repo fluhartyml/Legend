@@ -15,9 +15,12 @@ struct MainMenu: View {
     var body: some View {
         // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
         ConfiguredMenu(menu: .home) {
-            if !session.isValidated {
+            if !session.isValidated && !session.isSysop {
                 Section {
-                    Text("Your application is with the Sysop. Pull down to check again.").font(AppFont.body)
+                    Text(session.me?.zipVerified == true
+                         ? "You're in. When the Sysop validates you, you become a Member."
+                         : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the Sysop validates you, you become a Member.")
+                        .font(AppFont.body).fixedSize(horizontal: false, vertical: true)
                 }
             }
             // REM: his "end should always leave the door open to come back later" (2026-11-01): a survey left with

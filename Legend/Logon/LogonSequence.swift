@@ -20,7 +20,7 @@ import SwiftUI
 
 /// One step of the sequence. A step whose feature isn't built yet can be ordered but not switched on.
 enum LogonStep: String, Codable, CaseIterable, Identifiable {
-    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen, oneLiners
+    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen, oneLiners, lastCallers
 
     var id: String { rawValue }
 
@@ -32,8 +32,11 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newDoors: return "New Doors"
         case .newFiles: return "New Files"
         case .newUsers: return "New Users"
-        case .sysopScreen: return "Sysop's Screen"
+        // REM: his feedback, build 56 (2026-11-02): "A sysops screen needs a new name because sysops screen is not
+        // intuitive" → "welcome message the screen makes it ambiguous". The case name stays (saved settings use it).
+        case .sysopScreen: return "Welcome Message"
         case .oneLiners: return "One-Liners"
+        case .lastCallers: return "Last Callers"
         }
     }
 
@@ -47,6 +50,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newUsers: return "person.badge.plus"
         case .sysopScreen: return "key.fill"
         case .oneLiners: return "text.bubble.fill"
+        case .lastCallers: return "clock.fill"
         }
     }
 
@@ -59,8 +63,10 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newDoors: return "Waits on the Doors Menu."
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."
-        case .sysopScreen: return "A full page you write, with a title and text, in the Sysop's Screen box further down (like Renegade's logon screen)."
+        case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every caller reads it on the way in."
         case .oneLiners: return "The newest one-liners from callers on every Legend board, and a line to add their own."
+        // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
+        case .lastCallers: return "The last 10 callers before them, newest first (incognito callers included, as on the Users Menu)."
         }
     }
 
@@ -127,6 +133,7 @@ struct LogonSequenceView: View {
         case newUsers([Caller])
         case sysopScreen(String, String)
         case oneLiners([Linchpin.OneLiner])
+        case lastCallers([(Caller, Date)])
     }
 
     var body: some View {
@@ -191,12 +198,28 @@ struct LogonSequenceView: View {
                 Section { continueButton }
             }
         case .sysopScreen(let title, let text):
-            MenuFrame(page: title.isEmpty ? "From the Sysop" : title) {
+            MenuFrame(page: title.isEmpty ? "Welcome" : title) {
                 Section { Text(text).font(AppFont.body).foregroundStyle(.primary) }
                 Section { continueButton }
             }
         case .oneLiners(let lines):
             OneLinersPage(lines: lines) { continueButton }
+        case .lastCallers(let list):
+            MenuFrame(page: "Last Callers") {
+                Section {
+                    ForEach(list, id: \.0.id) { caller, when in
+                        HStack(spacing: 12) {
+                            CallerAvatar(key: caller.id)
+                            Text(caller.handle).font(AppFont.bodyBold)
+                            Spacer()
+                            Text(when.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: {
+                    Text("Called before you").font(AppFont.body)
+                }
+                Section { continueButton }
+            }
         }
     }
 
@@ -257,6 +280,12 @@ struct LogonSequenceView: View {
             case .sysopScreen:
                 let text = settings.screenText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !text.isEmpty, session.passes(settings.screenRule) { built.append(.sysopScreen(settings.screenTitle.trimmingCharacters(in: .whitespaces), text)) }
+            case .lastCallers:
+                let callers = ((try? await Board.allCallers()) ?? []).filter { $0.id != session.myKey && !session.hidden.contains($0.id) }
+                let presence = (try? await Board.presences(callers.map(\.id))) ?? [:]
+                let recent = callers.compactMap { c in presence[c.id]?.lastLogon.map { (c, $0) } }
+                    .sorted { $0.1 > $1.1 }.prefix(10)
+                if !recent.isEmpty { built.append(.lastCallers(Array(recent))) }
             case .oneLiners:
                 // Shown even when empty, so the first caller can write the first line.
                 built.append(.oneLiners((try? await Linchpin.oneLiners()) ?? []))
@@ -342,6 +371,7 @@ private struct OneLinersPage<Continue: View>: View {
             try await Board.complain(target: line.id, what: "One-liner by \(line.handle) · \(line.board)", excerpt: line.text,
                                      reason: "Reported from the logon one-liners", myKey: key)
             reported.insert(line.id)
+            session.log("%UN reported \(line.handle)'s one-liner: \"\(line.text)\"")
         } catch {
             problem = Board.explain(error)
         }
@@ -352,6 +382,7 @@ private struct OneLinersPage<Continue: View>: View {
         working = true; problem = nil
         do {
             try await Linchpin.addOneLiner(draft.trimmingCharacters(in: .whitespaces), handle: me.handle, board: System.name)
+            session.log("%UN added a one-liner: \"\(draft.trimmingCharacters(in: .whitespaces))\"")
             lines = (try? await Linchpin.oneLiners()) ?? lines
             sent = true
         } catch {

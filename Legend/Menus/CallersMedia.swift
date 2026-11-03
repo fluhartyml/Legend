@@ -104,6 +104,7 @@ struct CallersMediaSections: View {
         working = true; problem = nil
         do {
             try await Board.takeDown(target, on, myKey: key)
+            session.log(on ? "%UN took down a picture" : "%UN restored a picture")
             down = Board.takenDown
             if target.hasPrefix(CallerPictureKind.avatar.rawValue) || target.hasPrefix(CallerPictureKind.banner.rawValue),
                let owner = callers.first(where: { c in CallerPictureKind.allCases.contains { $0.recordName(c.id) == target } }) {
@@ -177,7 +178,11 @@ struct ComplaintsScreen: View {
 
     private func setDown(_ target: String, _ on: Bool) async {
         guard let key = session.myKey else { return }
-        do { try await Board.takeDown(target, on, myKey: key); down = Board.takenDown } catch { problem = Board.explain(error) }
+        do {
+            try await Board.takeDown(target, on, myKey: key)
+            session.log(on ? "%UN took down reported content" : "%UN restored reported content")
+            down = Board.takenDown
+        } catch { problem = Board.explain(error) }
     }
 
     private func load() async {

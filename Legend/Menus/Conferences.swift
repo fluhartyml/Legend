@@ -46,10 +46,8 @@ struct BoardRoster {
         let access = try await Board.access(keys, sysop: system.sysop, myKey: key)
         let validated = try await Board.validated(keys, sysop: system.sysop, myKey: key)
         let people = callers.map { caller -> Person in
-            var earned = Earned.applied
-            if validated.contains(caller.id) { earned = Earned.validated }
-            if system.coSysops.contains(caller.id) { earned = Earned.coSysop }
-            if system.sysop == caller.id { earned = Earned.sysop }
+            let earned = Earned.level(applied: true, zipVerified: caller.zipVerified, sysopValidated: validated.contains(caller.id),
+                                      coSysop: system.coSysops.contains(caller.id), sysop: system.sysop == caller.id)
             let set = access[caller.id] ?? CallerAccess()
             return Person(caller: caller, level: max(earned, set.level), flags: Set(caller.flags + set.flags))
         }
@@ -167,21 +165,11 @@ struct ConferenceEditor: View {
                         .font(AppFont.body)
                 }
                 Section {
-                    Button { Task { await save() } } label: {
-                        HStack {
-                            Text("Save").font(AppFont.bodyBold)
-                            Spacer()
-                            if working { ProgressView() }
-                        }
-                    }
-                    .disabled(working || hasBadRule || conferences == (session.system?.conferences ?? []))
+                    AutosaveStatus(working: working, dirty: conferences != (session.system?.conferences ?? []), ready: !hasBadRule,
+                                   notReady: "Not saved: fix the rule marked in red.")
                 } footer: {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
-                    } else if hasBadRule {
-                        Text("Fix the rule marked in red first.").font(AppFont.body)
-                    } else if let note {
-                        Text(note).font(AppFont.body)
                     }
                 }
             }
@@ -189,6 +177,7 @@ struct ConferenceEditor: View {
         #if os(iOS)
         .environment(\.editMode, .constant(.active))
         #endif
+        .autosave($conferences, dirty: loaded && conferences != (session.system?.conferences ?? []), ready: !hasBadRule) { await save() }
         .task {
             if !loaded { conferences = session.system?.conferences ?? []; loaded = true }
             roster = try? await BoardRoster.load(session)
