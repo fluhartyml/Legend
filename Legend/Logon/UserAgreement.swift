@@ -67,17 +67,49 @@ enum UserAgreement {
 struct AgreementText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(UserAgreement.eulaLine).font(AppFont.bodyBold)
+            Text(UserAgreement.eulaLine).font(AppFont.bodyBold).tvReadable()
             ForEach(UserAgreement.sections, id: \.heading) { section in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(UserAgreement.styled(section.heading)).font(AppFont.heading).fixedSize(horizontal: false, vertical: true)
                     Text(UserAgreement.styled(section.body)).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
                 }
+                .tvReadable()
             }
-            Text("Version \(UserAgreement.version)").font(AppFont.body).foregroundStyle(.secondary)
+            Text("Version \(UserAgreement.version)").font(AppFont.body).foregroundStyle(.secondary).tvReadable()
         }
     }
 }
+
+// REM  APPLE TV WITH ANY REMOTE — his report, 2026-11-03: "i am stuck on the user agreement because i dont use an apple
+// REM  branded remote so i dont have swipe, i only have up down forward bach and center IR". On tvOS a ScrollView moves only
+// REM  by focus, and plain text can't take focus — so arrows had nothing to land on, the page never scrolled, and I Agree
+// REM  stayed locked. Each block of the agreement takes focus on tvOS (lit when focused): ▼ steps through it, the page
+// REM  scrolls with it, and reaching the end unlocks I Agree. Works with arrow-only (IR) remotes; other platforms unchanged.
+extension View {
+    @ViewBuilder func tvReadable() -> some View {
+        #if os(tvOS)
+        modifier(TVReadable())
+        #else
+        self
+        #endif
+    }
+}
+
+#if os(tvOS)
+/// A block of text the remote can land on, so arrows scroll the page.
+struct TVReadable: ViewModifier {
+    @FocusState private var focused: Bool
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(focused ? Color.white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12))
+            .focusable()
+            .focused($focused)
+            .animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+#endif
 
 /// Full screen, before the Shuttle.
 struct UserAgreementView: View {
@@ -89,7 +121,7 @@ struct UserAgreementView: View {
             ScrollView {
                 // Lazy, so the marker at the end appears only when it's scrolled onto the screen.
                 LazyVStack(alignment: .leading, spacing: 20) {
-                    Text(UserAgreement.styled("Please read this before using \(UserAgreement.formalName).")).font(AppFont.body)
+                    Text(UserAgreement.styled("Please read this before using \(UserAgreement.formalName).")).font(AppFont.body).tvReadable()
                     AgreementText()
                     Color.clear.frame(height: 1).onAppear { readToEnd = true }
                 }
