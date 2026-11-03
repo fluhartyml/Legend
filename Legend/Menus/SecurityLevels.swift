@@ -144,7 +144,10 @@ struct RuleField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField(title, text: $text, axis: .vertical)
+            // REM: his feedback, build 56 (2026-11-02): he typed the Sysop's Screen text into this box because its label
+            // was a placeholder cut off at "Who sees this step (emp…". The label now sits above the box and always wraps.
+            Text(title).font(AppFont.finePrint).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            TextField("Rule, like level 11 and not X", text: $text, axis: .vertical)
                 .font(AppFont.body)
                 .monospaced()
                 .capitalizeOnPhone(.never)
@@ -152,7 +155,7 @@ struct RuleField: View {
                 .onAppear { text = rule }
                 .onChange(of: text) { _, new in rule = new }
             if let problem = AccessRule.problem(text) {
-                Text(problem).font(AppFont.body).foregroundStyle(.red)
+                Text(problem).font(AppFont.body).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
         }
     }

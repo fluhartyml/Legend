@@ -15,6 +15,7 @@ struct ProfileTab: View {
     @EnvironmentObject private var session: Session
     @State private var email: String?
     @State private var callers: [String: Caller] = [:]
+    @AppStorage("profileFeedOthers") private var showOthers = false
 
     var body: some View {
         MenuFrame(page: "Profile") {
@@ -54,7 +55,10 @@ struct ProfileTab: View {
                     }
                 }
                 Section {
-                    PlannedRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
+                    // REM: his "build your stats and keep the codes" (2026-11-02).
+                    NavigationLink { YourStats() } label: {
+                        MenuRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
+                    }
                     // REM: his word, 2026-11-01: conferences by ZIP code, read once, never tracked.
                     NavigationLink { ZipCodeScreen() } label: {
                         HStack {
@@ -62,13 +66,27 @@ struct ProfileTab: View {
                             if let zip = me.zip { Text(zip).font(AppFont.body).foregroundStyle(.secondary).monospacedDigit() }
                         }
                     }
-                    PlannedRow(title: "Settings", icon: "gearshape")
-                    PlannedRow(title: "About", icon: "info.circle")
+                    // REM: his feedback, build 56 (2026-11-02): "Settings and about are dead buttons what are they supposed to
+                    // do?" → "this is a user related settings" · "all of them".
+                    NavigationLink { CallerSettings() } label: { MenuRow(title: "Settings", icon: "gearshape") }
+                    NavigationLink { AboutLegend() } label: { MenuRow(title: "About", icon: "info.circle") }
                     Button { session.logoff() } label: {
                         MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
                     }
                 }
-                FeedFrame(kind: .personal)
+                // REM: his words, 2026-11-02: "the personal feed on the users page should have two tabs too personal posts
+                // and other posts" → "my posts | my posts with others?". My Posts = your own; My Posts with Others = yours plus
+                // people you follow (switch on), both with the post box.
+                Section {
+                    Picker("Your feed", selection: $showOthers) {
+                        Text("My Posts").tag(false)
+                        Text("My Posts with Others").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                }
+                FeedFrame(kind: showOthers ? .personal : .page(me))
+                    .id(showOthers)
             } else {
                 Section { ProgressView() }
             }

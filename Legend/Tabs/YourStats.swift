@@ -1,0 +1,70 @@
+//
+//  YourStats.swift
+//  Legend
+//
+//  Profile → Your Stats (Renegade's OB). REM: his feedback, build 56 (2026-11-02): "What is 'your stats' OB? What is OB?
+//  What is it's source?" · "build your stats and keep the codes". Everything here is read from what Legend already
+//  keeps; logons and last logon are counted on this device only (Legend has no server to count calls).
+
+import SwiftUI
+
+struct YourStats: View {
+    @EnvironmentObject private var session: Session
+    @State private var posts: [Board.Post]?
+
+    var body: some View {
+        MenuFrame(page: "Your Stats") {
+            if let me = session.me {
+                Section {
+                    row("Handle", me.handle)
+                    if !me.realName.isEmpty { row("Real name", me.realName) }
+                    row("Level", "\(session.level) · \(session.table.name(for: session.level))")
+                    if !session.title.isEmpty { row("Title", session.title) }
+                    row("Status", session.isSysop ? "Sysop" : session.isValidated ? "Validated" : "Waiting for the Sysop")
+                    if let since = me.applied { row("On the system since", since.formatted(date: .long, time: .omitted)) }
+                } header: { header("You") }
+                Section {
+                    row("Logons", "\(session.logonCount)")
+                    if let last = session.lastLogon { row("Last logon", last.formatted(date: .abbreviated, time: .shortened)) }
+                } header: { header("Calls") } footer: {
+                    Text("Counted on this device.").font(AppFont.body)
+                }
+                Section {
+                    if let posts {
+                        row("Posts", "\(posts.count)")
+                        if let last = posts.first?.posted { row("Last post", last.formatted(date: .abbreviated, time: .shortened)) }
+                    } else {
+                        ProgressView()
+                    }
+                    row("Followers", "\(session.followers.subtracting(session.hidden).count)")
+                    row("Following", "\(session.following.keys.filter { !session.hidden.contains($0) }.count)")
+                    row("Friends", "\(session.following.keys.filter { session.isFriend($0) && !session.hidden.contains($0) }.count)")
+                } header: { header("Activity") }
+                Section {
+                    row("ZIP code", me.zip ?? "Not set")
+                    row("Flags", me.flags.isEmpty ? "None" : me.flags.joined(separator: " "))
+                    row("Surveys taken", "\(me.surveysTaken.count)")
+                } header: { header("Account") }
+            } else {
+                Section { ProgressView() }
+            }
+        }
+        .task {
+            guard let key = session.myKey else { return }
+            posts = (try? await Board.posts(by: key, myKey: key)) ?? []
+        }
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).font(AppFont.body)
+            Spacer()
+            Text(value).font(AppFont.bodyBold).multilineTextAlignment(.trailing).monospacedDigit()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+    }
+}

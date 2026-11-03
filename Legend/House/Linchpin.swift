@@ -76,4 +76,47 @@ enum Linchpin {
             return
         }
     }
+
+    // MARK: One-liners (network-wide, shown at logon)
+    // REM: his words, 2026-11-02: "the user one liners was usually shown before logoff so it encouraged gracefull log offs
+    // instead of dropped carriers. but log in one liners sounds better and probably could be a legend affiliates feature by
+    // using the linchpin database". One OneLiner record per line in the hub: text, handle, board name, posted.
+    // Small text only (the hub is a mailroom). A line counts only if its writer made it (creator check in the hub).
+
+    struct OneLiner: Identifiable, Equatable {
+        let id: String
+        let text: String
+        let handle: String
+        let board: String
+        let posted: Date
+    }
+
+    /// The newest one-liners from every board, last 7 days, newest first (up to `limit`).
+    static func oneLiners(limit: Int = 15) async throws -> [OneLiner] {
+        let since = Date().addingTimeInterval(-7 * 86_400)
+        let query = CKQuery(recordType: "OneLiner", predicate: NSPredicate(format: "kind == %@ AND posted > %@", "oneliner", since as NSDate))
+        let (results, _) = try await hub.records(matching: query, resultsLimit: 100)
+        let me = try? await container.userRecordID().recordName
+        return results.compactMap { id, result -> OneLiner? in
+            guard let record = try? result.get(), let writer = record["writer"] as? String else { return nil }
+            let made = record.creatorUserRecordID?.recordName
+            guard made == writer || (made == CKCurrentUserDefaultName && writer == me) else { return nil }
+            return OneLiner(id: id.recordName, text: record["text"] as? String ?? "", handle: record["handle"] as? String ?? "",
+                            board: record["board"] as? String ?? "", posted: record["posted"] as? Date ?? .distantPast)
+        }
+        .sorted { $0.posted > $1.posted }
+        .prefix(limit).map { $0 }
+    }
+
+    static func addOneLiner(_ text: String, handle: String, board: String) async throws {
+        let writer = try await container.userRecordID().recordName
+        let record = CKRecord(recordType: "OneLiner", recordID: CKRecord.ID(recordName: "oneliner-\(UUID().uuidString)"))
+        record["kind"] = "oneliner"
+        record["writer"] = writer
+        record["text"] = String(text.prefix(80))
+        record["handle"] = handle
+        record["board"] = board
+        record["posted"] = Date()
+        _ = try await hub.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
 }

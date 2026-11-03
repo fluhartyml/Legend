@@ -1,0 +1,132 @@
+# Rep Crew → Legend ecosystem — migration checklist
+
+> Started 2026-11-02 at his word: "keep them in a separate check list so when we bring smittys app into the legend app
+> echosystem we can verify we dont have to add them again after moving over."
+> Built from Rep Crew's git log (`~/Developer.complex/Rep Crew`, 220 commits, 2026-10-22 → 2026-11-02, build 220).
+> **In Legend?** ✅ Legend has its own version · ➖ not in Legend · ⚠️ verify. After the move, test each row in the moved app → `✅ verified`.
+> Add a row whenever Rep Crew gets a new feature, until the move is done.
+> **His word, 2026-11-02:** "most of the changes we are doing to the legend app should eliminate the smitty app issues before
+> we bring smitty on board." So a Rep Crew issue that Legend's design already prevents is marked **🛡 covered by Legend**
+> and isn't fixed in Rep Crew separately.
+
+## 1. Challenges (the core)
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 1 | Solo daily challenges: create, log reps, what's left | 7d3ca92 | ➖ | [ ] |
+| 2 | Rep buttons +5, +10, Other, +daily goal; undo on the to-go line | b9e6411 | ➖ | [ ] |
+| 3 | Delete in ··· menu; Send to Crew shares today's results | b0b7645 | ➖ | [ ] |
+| 4 | Public/private challenges; everyone sees every board | 0bf1bc5, b1ae23c | ➖ | [ ] |
+| 5 | Ask to Join → leader Approve/Decline, notifications both ways | 798dbd3 | ➖ | [ ] |
+| 6 | Share Challenge with progress + join link | bb2e19f, ccb713c | ➖ | [ ] |
+| 7 | Challenges live in iCloud; lost ones rebuild from the crew's copy | 942e74e | ➖ | [ ] |
+| 8 | Past challenges + Start Again | 58ad607 | ➖ | [ ] |
+| 9 | Start Routine; dates + last activity on rows | 37490da | ➖ | [ ] |
+| 10 | Exercise units: reps, steps, minutes, miles, laps | 8c90177 | ➖ | [ ] |
+| 11 | Edit Exercises on a running challenge (members follow) | e5dcea4 | ➖ | [ ] |
+| 12 | Library of every public challenge; coach can remove | e71c3bd | ➖ | [ ] |
+| 13 | Challenges page: Active / Available / Finished | c39d8ca, 9ce17c9 | ➖ | [ ] |
+| 14 | My Week: 7 swipe sheets; Every day / weekdays per challenge | bcd684a, b985648 | ⚠️ (Legend Doors has a "My Week" placeholder) | [ ] |
+| 15 | Archive (was Close): leader, coach, or leader's level+; Archive for Everyone | 5f90a38, b409eb8 | ➖ | [ ] |
+| 16 | "I didn't eat…" calorie race (skips unit, foods, daily total) | 423a539, b8d93d7, 3079566 | ➖ | [ ] |
+| 17 | Water challenge: ounces, +8/+16, From Health | 631f1cd | ➖ | [ ] |
+| 18 | Reps to go on leaderboard rows; reminders you set | df5bcd6 | ➖ | [ ] |
+
+## 2. Leaderboards, rewards, widget
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 19 | Leaderboard by today's reps, no place labels; Leaderboards screen | ece4d69, 8ecf12f | ⚠️ (Legend has a Leaderboard tab) | [ ] |
+| 20 | Crew Boards: who started, when, when closed | 83a1c22 | ➖ | [ ] |
+| 21 | Finished-challenge seals bronze/silver/gold + ×count | f3767b8, e08e8a5 | ➖ | [ ] |
+| 22 | Points, awards, weekly leagues (`Rewards.swift`; 100 pts = Rep Level) | 705b0bc | ➖ | [ ] |
+| 23 | Home Screen leaderboard widget; + buttons log reps | 76380a6, 1cf83bb | ➖ | [ ] |
+| 24 | Levels Beginner / Intermediate / Advanced | e706105 | ➖ | [ ] |
+
+## 3. Health, Watch, body stats
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 25 | Start Set timer saves workouts to Health (right workout type, skips if Watch recorded) | 2a27eb1, 6365d15 | ➖ | [ ] |
+| 26 | Watch app: Start Set live workout, reps to iPhone; icon | 2aceda3, f89f02e | ➖ | [ ] |
+| 27 | Reps/laps start at 0 after Finish Set (Watch + iPhone) | 4bb1184, 8c89991 | ➖ | [ ] |
+| 28 | Health matching: Off / Checks off / Minutes / Calories | b1f6cae | ➖ | [ ] |
+| 29 | Heart rate per set; Health shared with crew only by opt-in | 3584b7c | ➖ | [ ] |
+| 30 | Body stats (weight, height, body fat, resting HR), private | 285c872 | ➖ | [ ] |
+| 31 | Log Weight to Health; one tap from Home; latest weight shown | e16e9d5, 54a1236, ce010c2 | ➖ | [ ] |
+| 32 | Weight trend chart D/W/M/Y/All vs start, pink/blue | f998d32, d570425, 255765e, 402d8e1 | ➖ | [ ] |
+| 33 | Daily stats seal: today's sets, time per day, activity chart | 6d15eab | ➖ | [ ] |
+
+## 4. People: sign-up, profiles, directory
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 34 | Sign in with Apple before joining | fa98f0c | ✅ | [ ] |
+| 35 | User Agreement / EULA (v4), agree before use | 1246c17 … 4f1c8fb | ✅ (Legend v1, Nov 2) | [ ] |
+| 36 | New member application → coach notification, welcome letter | 6223593, dcbd940 | ✅ (Legend's New User Application) | [ ] |
+| 37 | Application from Home: Not Now, opens filled in | 49ba180, 27de408 | ⚠️ | [ ] |
+| 38 | Approve applicants (head coach, or coaches when allowed); Already verified | 12fae00, e668814 | ✅ (Legend Validation) | [ ] |
+| 39 | Start Over at Next Launch (head coach long-press) | 97a8ad6 | ➖ | [ ] |
+| 40 | Real user numbers, two digits (01, 02…) | 6af6dfc, d664ca0 | ➖ | [ ] |
+| 41 | Profiles: photo, phone, email, FaceTime; Coaches-only sealed fields | 0154be9, 689c875 | ⚠️ (Legend: picture/banner, Show my email) | [ ] |
+| 42 | Profile banner + timeline (posts, YouTube, finished challenges) | b152235 | ✅ (Legend banner + personal feed) | [ ] |
+| 43 | Full-size photo view that screenshots black out | ec6b9db | ➖ | [ ] |
+| 44 | Banner above photo in profile editor (build 219) | 50fbca2 | ✅ | [ ] |
+| 45 | Crew Directory: cards, preferred contact button, Head Coach on top; lists everyone (build 220) | 8acf247 … 98ddd47 | ⚠️ (Legend User List) | [ ] |
+| 46 | Verified seal (olive checkmark) at level 11+ | 9fd54ad | ➖ | [ ] |
+| 47 | Contacts: one-contact save and invite | 0154be9 | ➖ | [ ] |
+| 48 | Head coach sets/overrides anyone's photo | e16e9d5 | ➖ | [ ] |
+| 49 | Crew Media: built-in pictures (incl. Male 2), event posters | 9ab9c09, d04cb6a | ✅ (Legend Media Library / Clip Art) | [ ] |
+
+## 5. Access, coaches, moderation
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 50 | Access levels 0–255, ranges, A–Z flags, titles | 0fd9121 | ✅ (Legend ACS, brought from Rep Crew) | [ ] |
+| 51 | Command keys: flags required / blocked per command | 1e78a7c | ✅ (Legend AccessRule) | [ ] |
+| 52 | Levels earned automatically (6, 11, 16, 55) | 1ce3a64 | ⚠️ (Legend: 6, 11 only) | [ ] |
+| 53 | Levels snap to ranges; long-press → Set Access Level | a684369, 8126717 | ⚠️ | [ ] |
+| 54 | Coaches granted/revoked by him; trust CloudKit creator | 2fe4ff4 | ✅ (Legend Co-Sysops) | [ ] |
+| 55 | Coach Mode (god mode) at top of Settings | 3d64cd7, ee598d4 | ✅ (Legend Sysop Menu) | [ ] |
+| 56 | Coach User List: private contact, application, access | 76c1b54, cef7fab | ✅ (Legend User Editor) | [ ] |
+| 57 | Leader kick/ban; Disqualified on board | 61b8870, 4aee9ff | ⚠️ (Legend has bans) | [ ] |
+| 58 | Report a photo, Block a person | 61b8870 | ✅ (Legend report + block) | [ ] |
+| 59 | Photo filter (Apple on-device check) | 2790b23 | ➖ | [ ] |
+| 60 | Eight Home screens per range; 0–10 read only; View Home As | ef67416 | ⚠️ (Legend "View Home As" row) | [ ] |
+
+## 6. Messages, inbox, notifications
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 61 | Crew messages, announcements, Reply / Reply All from notification | 88e220b, 63134f1 | ➖ | [ ] |
+| 62 | Coach announcements; Announce to All Crews; Allow replies switch | 452ed90, d8b4b28 | ⚠️ (Legend logon announcements) | [ ] |
+| 63 | Must-read announcements, can expire | d0797d9, e413800 | ⚠️ | [ ] |
+| 64 | Inbox: replies, announcements, invites, requests, applications; unread badge + dots | b06157c, 41fe5b8, 0956c57 | ➖ | [ ] |
+| 65 | Direct messages to a member's Inbox | 130d486 | ➖ | [ ] |
+| 66 | Message the Head Coach (message to sysop) | c5acd18 | ✅ (Legend Contact Sysop / Sysop Mail) | [ ] |
+| 67 | Settings → Notifications: per-challenge, general, coach switches | 63134f1 | ⚠️ (Legend: new follower only) | [ ] |
+| 68 | Crew notifications subscribe once per crew; background sync pushes | a5537a2 | ➖ | [ ] |
+| 69 | Finished-today crew alert; invite check-off notification | 2a27eb1, 7abf0ab | ➖ | [ ] |
+
+## 7. Groups, community, events
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 70 | Crew Name set by head coach | b7d9790 | ✅ (Legend System Info board name) | [ ] |
+| 71 | Groups: home pages, swipe between, invites/requests, Find a Group | e97e449, ec6b9db | ⚠️ (Legend Conferences) | [ ] |
+| 72 | The Smitty Bunch = parent, never a group (build 220) | 98ddd47 | ⚠️ (Legend: the board itself) | [ ] |
+| 73 | Lobby: shared feed filtered by fitness level | 662decc | ⚠️ (Legend public Feed tab) | [ ] |
+| 74 | Events board; My Events / Edit Event | 8da6c9a, 9e42d48 | ➖ (Legend "Events" placeholder) | [ ] |
+| 75 | Get-Togethers: Apple Maps place, Going / Not Going | d264d91 | ➖ | [ ] |
+| 76 | Legend Affiliates: Rep Crew in the linchpin | 7687ef2 | ✅ | [ ] |
+
+## 8. App shell
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 77 | Five bottom tabs (from Legend) | a6a9afc | ✅ | [ ] |
+| 78 | Home layout: My Memberships, Head Coach, Coach, Crew Leader; Log Weight row | 9e42d48, f83e6d2, 98ddd47 | ➖ | [ ] |
+| 79 | Leaving the app: ask once, remember; Links Outside Rep Crew | 0a5fe32 | ➖ | [ ] |
+| 80 | About: build number, Need help? link + email | 7d3ca92, 9e4fea5 | ⚠️ (Legend About: build, no help link) | [ ] |
+| 81 | Apple TV board (read-only): announcements, week, boards | c2a1b18, 03a6e7e | ✅ (Legend runs on Apple TV) | [ ] |
+| 82 | Accent olive green 61%; app icon light/dark; official words (Crew, Crewmate, My Memberships) | 702ebe1, 987ab26, 0ea19eb | ➖ | [ ] |
+
+## 9. Decided but not built in Rep Crew yet (Nov 2)
+| # | Rule | Source | After move |
+|---|---|---|---|
+| 83 | Verification ladder: **11** Sign in with Apple · **12** + verified email (inbox confirm) · **13** + verified location ZIP; coach Verified separate, can override | Nov 2 1800 thread L517–588 | [ ] |
+| 84 | Bonus points: 10 location, 10 email, 50 all, 100 mailing list (is 50 on top or total? open) | L602–622 | [ ] |
+| 85 | New iCloud account on the phone → start fresh (run Start Over) | L281, L360 | 🛡 covered by Legend: profile is read from iCloud by account key (`Session.enterBoard`), Sign in with Apple at every fresh launch. Verify after move. [ ] |
+| 86 | "Email given" must live in iCloud, not only on the phone | L491–499 | 🛡 covered by Legend: email kept in the private Account record in iCloud (`Board.saveAccount`). Verify after move. [ ] |

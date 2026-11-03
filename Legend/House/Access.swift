@@ -68,7 +68,7 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia, incognito, seeIncognito, teleconference, writeNotes, moderateNotes, moderateMedia
     case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu, mediaLibrary
     var id: String { rawValue }
 
@@ -101,15 +101,33 @@ enum Command: String, CaseIterable, Identifiable {
         case .conferenceMenu: return "Conference Menu"
         case .myMedia: return "My Media"
         case .mediaLibrary: return "Media Library"
+        case .incognito: return "Incognito"
+        case .seeIncognito: return "See Incognito"
+        case .teleconference: return "Teleconference"
+        case .writeNotes: return "Write Community Notes"
+        case .moderateNotes: return "Moderate Community Notes"
+        case .moderateMedia: return "Moderate Callers' Media"
         }
     }
 
     /// Where each starts. Co-Sysops get the Sysop Menu and the User Editor (to ban); the Survey Menu is the Sysop's.
     var starter: CommandAccess {
         switch self {
-        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .network, .conferences, .myMedia:
+        case .messageMenu, .doorsMenu, .filesMenu, .linkTreeMenu, .network, .conferences, .myMedia, .teleconference:
             return CommandAccess(minLevel: Earned.validated)
         case .usersMenu: return CommandAccess(minLevel: Earned.applied)
+        // REM: his word, 2026-11-02: incognito needs "a flag permission from the sysop OR a high enough ACS level above
+        // acs 60". Flag I or level 61 to start; the Sysop changes it in Security Levels.
+        case .incognito: return CommandAccess(rule: "level 61 or I")
+        // REM: his word, 2026-11-02: "acs 200 and above or a flag permission can see incognito users". Co-Sysops (250) pass.
+        case .seeIncognito: return CommandAccess(rule: "level 200 or W")
+        // REM: his word, 2026-11-02: "community notes? is that a possibility?" → "yes build it moderators too".
+        // Members write and rate; Moderators (55, the starter table's band) approve or remove.
+        case .writeNotes: return CommandAccess(minLevel: 16)
+        case .moderateNotes: return CommandAccess(minLevel: 55)
+        // REM: his feedback, build 56 (2026-11-02): "Is this where the sysop can see user's personal media like avatars and
+        // banners or anything uploaded so the sysop can remove objectionable media?" Moderators too, as with notes.
+        case .moderateMedia: return CommandAccess(minLevel: 55)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
         case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu,

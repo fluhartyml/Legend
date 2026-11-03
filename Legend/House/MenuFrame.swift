@@ -123,6 +123,8 @@ struct MenuRow: View {
     /// The picture of the menu this row opens; when it's set, it takes the glyph's place at glyph size.
     var picture: BoardImageSlot? = nil
     @ObservedObject private var images = BoardImages.shared
+    /// Settings → Expert mode hides the gray codes on this device.
+    @AppStorage("expertMode") private var expertMode = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -136,7 +138,7 @@ struct MenuRow: View {
             }
             Text(title).font(AppFont.bodyBold).foregroundStyle(.primary)
             Spacer()
-            if !renegade.isEmpty {
+            if !renegade.isEmpty && !expertMode {
                 Text(renegade).font(AppFont.body).foregroundStyle(.secondary).monospaced()
             }
         }

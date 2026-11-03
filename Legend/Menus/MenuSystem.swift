@@ -64,42 +64,60 @@ enum MenuID: String, CaseIterable, Identifiable {
         }
     }
 
+    /// A row by key: one of this menu's own, or a copy pasted in from another menu ("users/onlineNow").
+    @MainActor func spec(for key: String) -> MenuItemSpec? {
+        if let own = items.first(where: { $0.key == key }) { return own }
+        return MenuID.pasted(key)
+    }
+
+    /// A pasted copy: the original row from its own menu, under the copy's key, with no group of its own.
+    /// REM: his words, 2026-11-02: "a bonus would be to highlight a menu option in one menu commmand c and go to another menu
+    /// and press command v then rearange with the grabber to group with similar colapsable groupings".
+    @MainActor static func pasted(_ key: String) -> MenuItemSpec? {
+        let parts = key.split(separator: "/", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let from = MenuID(rawValue: parts[0]),
+              var spec = from.items.first(where: { $0.key == parts[1] }) else { return nil }
+        spec = MenuItemSpec(key: key, title: spec.title, icon: spec.icon, renegade: spec.renegade, command: spec.command,
+                            essential: false, opens: spec.opens, group: nil, destination: spec.destination)
+        return spec
+    }
+
     /// The rows this menu offers, as Legend ships them.
     @MainActor var items: [MenuItemSpec] {
         switch self {
         case .home:
             return [
-                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage) { AnyView(MessageMenu()) },
-                MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors) { AnyView(DoorsMenu()) },
-                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles) { AnyView(FilesMenu()) },
+                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage, group: "Boards") { AnyView(MessageMenu()) },
+                MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors, group: "Boards") { AnyView(DoorsMenu()) },
+                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles, group: "Boards") { AnyView(FilesMenu()) },
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
-                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu) { AnyView(LinkTreeMenu()) },
+                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu, group: "Boards") { AnyView(LinkTreeMenu()) },
                 // REM: his word, 2026-11-01: "build the linchpin". The network every Legend board shares; see Linchpin.swift.
-                MenuItemSpec(key: "network", title: "Network", icon: "network", command: .network) { AnyView(NetworkScreen()) },
-                MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers) { AnyView(UsersMenu()) },
+                MenuItemSpec(key: "network", title: "Network", icon: "network", command: .network, group: "Community") { AnyView(NetworkScreen()) },
+                MenuItemSpec(key: "users", title: "Users Menu", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers, group: "Community") { AnyView(UsersMenu()) },
                 // REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". Its own
                 // rule (empty = everyone), set in the Menu Editor.
-                MenuItemSpec(key: "suggestionBox", title: "Suggestion Box", icon: "lightbulb.fill") { AnyView(SuggestionBox()) },
+                MenuItemSpec(key: "suggestionBox", title: "Suggestion Box", icon: "lightbulb.fill", group: "Community") { AnyView(SuggestionBox()) },
                 // REM: the sysop's menu is its own branch (Renegade's * commands). Essential: hiding it would lock the
                 // Sysop out of the Menu Editor that could bring it back.
                 MenuItemSpec(key: "sysop", title: "Sysop Menu", icon: "key.fill", renegade: "*", command: .sysopMenu, essential: true, opens: .menuSysop) { AnyView(SysopMenu()) },
             ]
         case .message:
             return [
-                MenuItemSpec(key: "bases", title: "Message Bases", icon: "bubble.left.fill", renegade: "MA"),
-                MenuItemSpec(key: "bulletins", title: "Bulletins", icon: "exclamationmark.bubble.fill", renegade: "OS"),
-                MenuItemSpec(key: "feedback", title: "Feedback to Sysop", icon: "envelope.fill", renegade: "OC"),
+                MenuItemSpec(key: "bases", title: "Message Bases", icon: "bubble.left.fill", renegade: "MA", group: "Read & Post"),
+                MenuItemSpec(key: "bulletins", title: "Bulletins", icon: "exclamationmark.bubble.fill", renegade: "OS", group: "Read & Post"),
+                MenuItemSpec(key: "feedback", title: "Feedback to Sysop", icon: "envelope.fill", renegade: "OC", group: "The Sysop"),
                 // REM: his word, 2026-10-30: "i would have it off the messages menu", behind its own ACS.
-                MenuItemSpec(key: "survey", title: "Survey Menu", icon: "list.bullet.clipboard.fill", command: .surveyMenu) { AnyView(SurveyScreen()) },
+                MenuItemSpec(key: "survey", title: "Survey Menu", icon: "list.bullet.clipboard.fill", command: .surveyMenu, group: "The Sysop") { AnyView(SurveyScreen()) },
             ]
         case .doors:
             // REM: his word, 2026-10-30: "challenges are part of rep acountabilities vernacular not legend apps". Doors.
             // Quests: his "add quests to legend app" (Duolingo's Quests page as inspiration, not a copy).
             return [
-                MenuItemSpec(key: "doors", title: "Doors", icon: "flag.checkered", renegade: "DD"),
-                MenuItemSpec(key: "newDoor", title: "New Door", icon: "plus.circle.fill"),
-                MenuItemSpec(key: "myWeek", title: "My Week", icon: "calendar"),
-                MenuItemSpec(key: "quests", title: "Quests", icon: "rosette"),
+                MenuItemSpec(key: "doors", title: "Doors", icon: "flag.checkered", renegade: "DD", group: "Doors"),
+                MenuItemSpec(key: "newDoor", title: "New Door", icon: "plus.circle.fill", group: "Doors"),
+                MenuItemSpec(key: "myWeek", title: "My Week", icon: "calendar", group: "Plans"),
+                MenuItemSpec(key: "quests", title: "Quests", icon: "rosette", group: "Plans"),
             ]
         case .files:
             return [
@@ -111,30 +129,34 @@ enum MenuID: String, CaseIterable, Identifiable {
             ]
         case .users:
             return [
-                MenuItemSpec(key: "userList", title: "User List", icon: "person.text.rectangle.fill", renegade: "OU") { AnyView(UserList()) },
-                MenuItemSpec(key: "lastUsers", title: "Last Users", icon: "clock.fill", renegade: "OL"),
-                MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences) { AnyView(ConferencesScreen()) },
+                MenuItemSpec(key: "userList", title: "User List", icon: "person.text.rectangle.fill", renegade: "OU", group: "People") { AnyView(UserList()) },
+                MenuItemSpec(key: "lastUsers", title: "Last Callers", icon: "clock.fill", renegade: "OL", group: "Who's On") { AnyView(LastCallers()) },
+                MenuItemSpec(key: "onlineNow", title: "Online Now", icon: "dot.radiowaves.left.and.right", group: "Who's On") { AnyView(OnlineNow()) },
+                MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences, group: "People") { AnyView(ConferencesScreen()) },
                 MenuItemSpec(key: "events", title: "Events", icon: "pin.fill"),
+                // REM: moderators (55) can't open the Sysop Menu (250), so Callers' Media is here too, for whoever passes
+                // Moderate Callers' Media.
+                MenuItemSpec(key: "callersMediaUsers", title: "Callers' Media", icon: "photo.badge.exclamationmark", command: .moderateMedia, group: "Moderation") { AnyView(CallersMedia()) },
             ]
         case .sysop:
             return [
-                MenuItemSpec(key: "userEditor", title: "User Editor", icon: "person.3.fill", renegade: "*U", command: .userEditor) { AnyView(UserEditor()) },
-                MenuItemSpec(key: "validation", title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S", command: .validation) { AnyView(ValidationScreen()) },
+                MenuItemSpec(key: "userEditor", title: "User Editor", icon: "person.3.fill", renegade: "*U", command: .userEditor, group: "Callers") { AnyView(UserEditor()) },
+                MenuItemSpec(key: "validation", title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S", command: .validation, group: "Callers") { AnyView(ValidationScreen()) },
                 MenuItemSpec(key: "sysopMail", title: "Sysop Mail", icon: "envelope.open.fill", command: .sysopMail) { AnyView(SysopMailScreen()) },
-                MenuItemSpec(key: "systemInfo", title: "System Info", icon: "character.cursor.ibeam", renegade: "*P", command: .systemInfo) { AnyView(SystemInfoScreen()) },
-                MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports) { AnyView(ReportsScreen()) },
-                MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence) { AnyView(LogonSequenceEditor()) },
-                MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels) { AnyView(SecurityLevels()) },
-                MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops) { AnyView(UserEditor(coSysopsOnly: true)) },
-                MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true, opens: .menuEditor) { AnyView(MenuEditor()) },
+                MenuItemSpec(key: "systemInfo", title: "System Info", icon: "character.cursor.ibeam", renegade: "*P", command: .systemInfo, group: "Board Setup") { AnyView(SystemInfoScreen()) },
+                MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports, group: "Callers") { AnyView(ReportsScreen()) },
+                MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence, group: "Board Setup") { AnyView(LogonSequenceEditor()) },
+                MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels, group: "Board Setup") { AnyView(SecurityLevels()) },
+                MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops, group: "Callers") { AnyView(UserEditor(coSysopsOnly: true)) },
+                MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true, opens: .menuEditor, group: "Menus & Media") { AnyView(MenuEditor()) },
                 // REM: his media engine (2026-11-01): System Media (the board's own) and Clip Art (shared with users).
-                MenuItemSpec(key: "mediaLibrary", title: "Media Library", icon: "photo.stack.fill", command: .mediaLibrary) {
+                MenuItemSpec(key: "mediaLibrary", title: "Media Library", icon: "photo.stack.fill", command: .mediaLibrary, group: "Menus & Media") {
                     AnyView(MediaLibraryScreen(page: "Media Library", libraries: [.system, .clipArt]))
                 },
                 // REM: his word, 2026-11-01: "a conference menu child from the sysop menu".
-                MenuItemSpec(key: "conferenceEditor", title: "Conference Menu", icon: "rectangle.3.group.fill", renegade: "*R", command: .conferenceMenu) { AnyView(ConferenceEditor()) },
-                MenuItemSpec(key: "messageBaseEditor", title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B", command: .menuEditor),
-                MenuItemSpec(key: "viewHomeAs", title: "View Home As", icon: "eye.fill", command: .menuEditor),
+                MenuItemSpec(key: "conferenceEditor", title: "Conference Menu", icon: "rectangle.3.group.fill", renegade: "*R", command: .conferenceMenu, group: "Board Setup") { AnyView(ConferenceEditor()) },
+                MenuItemSpec(key: "messageBaseEditor", title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B", command: .menuEditor, group: "Board Setup"),
+                MenuItemSpec(key: "viewHomeAs", title: "View Home As", icon: "eye.fill", command: .menuEditor, group: "Menus & Media"),
             ]
         }
     }
@@ -153,11 +175,16 @@ struct MenuItemSpec {
     /// The picture of the menu this row opens: when the Sysop has set one, the row shows it, glyph-sized, for its icon.
     var opens: BoardImageSlot? = nil
     var destination: (() -> AnyView)? = nil
+    /// The reveal group this row folds into; nil = always showing.
+    /// REM: his feedback, build 56 (2026-11-02): "We need to organize these menu options into reveal groups so the menu
+    /// doesn't get unrealistically long and scroll off the screen" · "can we group similar menu commands behind reveals on
+    /// as many menue as possible to conserve iphone screen realestate?"
+    var group: String? = nil
 
     init(key: String, title: String, icon: String, renegade: String = "", command: Command? = nil, essential: Bool = false,
-         opens: BoardImageSlot? = nil, destination: (() -> AnyView)? = nil) {
+         opens: BoardImageSlot? = nil, group: String? = nil, destination: (() -> AnyView)? = nil) {
         self.key = key; self.title = title; self.icon = icon; self.renegade = renegade
-        self.command = command; self.essential = essential; self.opens = opens; self.destination = destination
+        self.command = command; self.essential = essential; self.opens = opens; self.group = group; self.destination = destination
     }
 
     var isPlanned: Bool { destination == nil }
@@ -170,6 +197,10 @@ struct MenuItemConfig: Codable, Equatable, Identifiable {
     var icon: String? = nil
     var on = true
     var rule: String? = nil
+    /// The Sysop's reveal group for this row: nil = as Legend ships it, "" = no group, a name = that group.
+    /// REM: his words, 2026-11-02: "now for the menu editor can it have grabbers on each to move up or down and maybe an
+    /// indent to put into a collapse?"
+    var group: String? = nil
     var id: String { key }
 }
 
@@ -177,9 +208,12 @@ struct MenuItemConfig: Codable, Equatable, Identifiable {
 struct MenuConfig: Codable, Equatable {
     var title: String? = nil
     var items: [MenuItemConfig] = []
+    /// Rows pasted in from other menus, by copy key ("users/onlineNow"). Optional so older saved menus still read.
+    var pasted: [String]? = nil
 
-    /// Rows in the Sysop's order; any row Legend added since goes at the end, as shipped.
-    func arranged(_ specs: [MenuItemSpec]) -> [MenuEntry] {
+    /// Rows in the Sysop's order; any row Legend added since goes at the end, as shipped. Pasted copies count as rows.
+    @MainActor func arranged(_ shipped: [MenuItemSpec]) -> [MenuEntry] {
+        let specs = shipped + (pasted ?? []).compactMap(MenuID.pasted)
         var out: [MenuEntry] = []
         for item in items {
             if let spec = specs.first(where: { $0.key == item.key }) { out.append(MenuEntry(spec: spec, config: item)) }
@@ -197,6 +231,11 @@ struct MenuEntry: Identifiable {
     var id: String { spec.key }
     var title: String { config.title.flatMap { $0.isEmpty ? nil : $0 } ?? spec.title }
     var icon: String { config.icon.flatMap { $0.isEmpty ? nil : $0 } ?? spec.icon }
+    /// The reveal group it shows in: the Sysop's choice, else Legend's; nil = always showing.
+    var group: String? {
+        let g = (config.group ?? spec.group ?? "").trimmingCharacters(in: .whitespaces)
+        return g.isEmpty ? nil : g
+    }
 }
 
 /// Every menu's settings, kept on the System record.
@@ -217,17 +256,71 @@ struct ConfiguredMenu<Top: View>: View {
         let menus = session.system?.menus ?? MenusConfig()
         MenuFrame(page: menus.title(menu), image: menu.slot, glyph: menu.glyph(menus)) {
             top
+            let entries = menus.config(menu).arranged(menu.items).filter(shows)
             Section {
-                ForEach(menus.config(menu).arranged(menu.items).filter(shows)) { entry in
-                    if let destination = entry.spec.destination {
-                        NavigationLink { destination() } label: {
-                            MenuRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade, picture: entry.spec.opens)
-                        }
-                    } else {
-                        PlannedRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade)
+                ForEach(entries.filter { $0.group == nil }) { entry in row(entry) }
+            }
+            // Reveal groups, in the order their first row comes; tap the heading to open or close.
+            let names = groupNames(entries)
+            if names.count > 1 {
+                let anyOpen = names.contains(where: isOpen)
+                Section {
+                    Button { setAll(names, open: !anyOpen) } label: {
+                        Label(anyOpen ? "Collapse all" : "Expand all", systemImage: anyOpen ? "rectangle.compress.vertical" : "rectangle.expand.vertical")
+                            .font(AppFont.body)
                     }
                 }
             }
+            ForEach(names, id: \.self) { name in
+                Section {
+                    Button { toggle(name) } label: {
+                        HStack {
+                            Text(name).font(AppFont.bodyBold).foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: isOpen(name) ? "chevron.down" : "chevron.right").foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityLabel("\(name), \(isOpen(name) ? "open" : "closed")")
+                    if isOpen(name) {
+                        ForEach(entries.filter { $0.group == name }) { entry in row(entry) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Groups start open; the ones you close stay closed on this device, per menu.
+    /// REM: his words, 2026-11-02: "should the reveals have an expand all collapse all on each menu with normally expand all
+    /// set? but persistant if collapsed?"
+    @AppStorage("closedMenuGroups") private var closedGroups = ""
+    private func groupKey(_ name: String) -> String { "\(menu.rawValue)/\(name)" }
+    private var closedSet: [String] { closedGroups.split(separator: "|").map(String.init) }
+    private func isOpen(_ name: String) -> Bool { !closedSet.contains(groupKey(name)) }
+    private func toggle(_ name: String) {
+        var set = closedSet
+        if let i = set.firstIndex(of: groupKey(name)) { set.remove(at: i) } else { set.append(groupKey(name)) }
+        closedGroups = set.joined(separator: "|")
+    }
+    private func setAll(_ names: [String], open: Bool) {
+        let mine = Set(names.map(groupKey))
+        var set = closedSet.filter { !mine.contains($0) }
+        if !open { set += mine.sorted() }
+        closedGroups = set.joined(separator: "|")
+    }
+
+    private func groupNames(_ entries: [MenuEntry]) -> [String] {
+        var out: [String] = []
+        for entry in entries { if let g = entry.group, !out.contains(g) { out.append(g) } }
+        return out
+    }
+
+    @ViewBuilder private func row(_ entry: MenuEntry) -> some View {
+        if let destination = entry.spec.destination {
+            NavigationLink { destination() } label: {
+                MenuRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade, picture: entry.spec.opens)
+            }
+        } else {
+            PlannedRow(title: entry.title, icon: entry.icon, renegade: entry.spec.renegade)
         }
     }
 

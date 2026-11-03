@@ -1,0 +1,216 @@
+//
+//  CallerSettings.swift
+//  Legend
+//
+//  Profile → Settings and Profile → About: the caller's own settings (the board's are in the Sysop Menu).
+//  REM: his feedback, build 56 (2026-11-02): "Settings and about are dead buttons what are they supposed to do?" →
+//  "i think those settings in the sysop menu are done, this is a user related settings" → "all of them, add it to the
+//  checklist add incognito mode but it has to have a flag permission from the sysop OR a high enough ACS level above acs
+//  60" · "that acs lefel can be changed in the security levels".
+
+import SwiftUI
+#if os(iOS)
+import UIKit
+import UserNotifications
+#endif
+
+struct CallerSettings: View {
+    @EnvironmentObject private var session: Session
+    @State private var handle = ""
+    @State private var realName = ""
+    @State private var email: String?
+    @State private var callers: [String: Caller] = [:]
+    @State private var working = false
+    @State private var problem: String?
+    @AppStorage("expertMode") private var expertMode = false
+    @State private var followerAlerts = false
+    @State private var contactAddress = ""
+
+    private var alertsKey: String { "followerAlerts-\(session.myKey ?? "")" }
+    private var nameEdited: Bool {
+        guard let me = session.me else { return false }
+        let h = handle.trimmingCharacters(in: .whitespaces), r = realName.trimmingCharacters(in: .whitespaces)
+        return !h.isEmpty && !r.isEmpty && (h != me.handle || r != me.realName)
+    }
+
+    var body: some View {
+        MenuFrame(page: "Settings") {
+            if let me = session.me {
+                Section {
+                    TextField("Handle", text: $handle).font(AppFont.body).accessibilityLabel("Your handle")
+                    TextField("Real name", text: $realName).font(AppFont.body).accessibilityLabel("Your real name")
+                    if nameEdited {
+                        Button("Save name") { run { try await session.rename(handle: handle.trimmingCharacters(in: .whitespaces),
+                                                                             realName: realName.trimmingCharacters(in: .whitespaces)) } }
+                            .font(AppFont.bodyBold).disabled(working)
+                    }
+                } header: { header("Handle and real name") }
+
+                Section {
+                    if let email {
+                        Toggle(isOn: Binding(get: { me.publicEmail != nil },
+                                             set: { on in run { try await session.setPublicEmail(on ? email : nil) } })) {
+                            Text("Show my email on my page").font(AppFont.body)
+                        }
+                        Text(email).font(AppFont.body).foregroundStyle(.secondary)
+                    } else {
+                        Text("Apple didn't share an email with Legend, so there's none to show.")
+                            .font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                } header: { header("Email") } footer: {
+                    Text("Off, only the Sysop can reach you by email.").font(AppFont.body)
+                }
+
+                Section {
+                    TextField("Phone number or email", text: $contactAddress)
+                        .font(AppFont.body)
+                        .textContentType(.emailAddress)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .accessibilityLabel("Your FaceTime and iMessage address")
+                    if contactAddress.trimmingCharacters(in: .whitespaces) != (me.contactAddress ?? "") {
+                        Button(contactAddress.trimmingCharacters(in: .whitespaces).isEmpty ? "Take me off the directory" : "Save and list me") {
+                            let text = contactAddress.trimmingCharacters(in: .whitespaces)
+                            run { try await session.setContactAddress(text.isEmpty ? nil : text) }
+                        }
+                        .font(AppFont.bodyBold).disabled(working)
+                    }
+                } header: { header("FaceTime and iMessage") } footer: {
+                    Text("Filled in, you're listed in Comms → FaceTime Directory so callers can FaceTime or iMessage you. Empty, you're not listed.")
+                        .font(AppFont.body)
+                }
+
+                Section {
+                    let blocked = session.blocked.sorted { (callers[$0]?.handle ?? $0) < (callers[$1]?.handle ?? $1) }
+                    if blocked.isEmpty {
+                        Text("You haven't blocked anyone.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    ForEach(blocked, id: \.self) { key in
+                        HStack {
+                            Text(callers[key]?.handle ?? "A caller").font(AppFont.body)
+                            Spacer()
+                            Button("Unblock") { run { try await session.setBlocked(key, false) } }
+                                .font(AppFont.bodyBold).disabled(working)
+                        }
+                    }
+                } header: { header("Hidden callers") } footer: {
+                    Text("People you blocked. Only you see this list.").font(AppFont.body)
+                }
+
+                Section {
+                    Toggle(isOn: $expertMode) { Text("Expert mode").font(AppFont.body) }
+                } header: { header("Menus") } footer: {
+                    Text("Hides the gray command codes on menu rows, on this device.").font(AppFont.body)
+                }
+
+                #if os(iOS)
+                Section {
+                    Toggle(isOn: Binding(get: { followerAlerts }, set: { on in setAlerts(on) })) {
+                        Text("Tell me when someone follows me").font(AppFont.body)
+                    }
+                } header: { header("Notifications") }
+                #endif
+
+                Section {
+                    if session.can(.incognito) || me.incognito {
+                        Toggle(isOn: Binding(get: { me.incognito },
+                                             set: { on in run { try await session.setIncognito(on) } })) {
+                            Text("Incognito").font(AppFont.body)
+                        }
+                    } else {
+                        Text("Incognito needs the Sysop's permission.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                } header: { header("Incognito") } footer: {
+                    Text("You still show on Last Callers, but not on Online Now. The Sysop, Co-Sysops and anyone the Sysop allows still see you.")
+                        .font(AppFont.body)
+                }
+
+                if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
+            }
+        }
+        .task {
+            handle = session.me?.handle ?? ""
+            realName = session.me?.realName ?? ""
+            followerAlerts = UserDefaults.standard.bool(forKey: alertsKey)
+            contactAddress = session.me?.contactAddress ?? ""
+            email = await Board.myEmail()
+            if let all = try? await Board.allCallers() {
+                callers = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            }
+        }
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
+        Task {
+            working = true; problem = nil
+            do { try await work() } catch { problem = Board.explain(error) }
+            working = false
+        }
+    }
+
+    #if os(iOS)
+    private func setAlerts(_ on: Bool) {
+        guard let key = session.myKey else { return }
+        Task {
+            problem = nil
+            do {
+                if on {
+                    let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                    guard allowed else {
+                        problem = "Notifications are off for Legend. Turn them on in the iPhone's Settings → Notifications → Legend."
+                        return
+                    }
+                    UIApplication.shared.registerForRemoteNotifications()
+                }
+                try await Board.setFollowerAlerts(on, myKey: key)
+                followerAlerts = on
+                UserDefaults.standard.set(on, forKey: alertsKey)
+            } catch {
+                problem = Board.explain(error)
+            }
+        }
+    }
+    #endif
+}
+
+/// Profile → About: which board this is, who runs it, and which build of Legend you're on.
+struct AboutLegend: View {
+    @EnvironmentObject private var session: Session
+
+    var body: some View {
+        MenuFrame(page: "About") {
+            Section {
+                row("Board", session.system?.name ?? System.starterName)
+                if let tagline = session.system?.tagline, !tagline.isEmpty { row("Motto", tagline) }
+                if let sysop = session.system?.sysopName, !sysop.isEmpty { row("Sysop", sysop) }
+                if let web = session.system?.webAddress, !web.isEmpty { row("Web", web) }
+            } header: { header("This board") }
+            Section {
+                row("App", "Legend")
+                row("Build", BuildStamp.number)
+                row("Commit", BuildStamp.commit)
+                NavigationLink { AgreementReadView() } label: { Text("User Agreement").font(AppFont.body) }
+            } header: { header("Legend") } footer: {
+                Text("A bulletin board system in the spirit of Renegade and Telegard.").font(AppFont.body)
+            }
+        }
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+    }
+
+    private func row(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top) {
+            Text(label).font(AppFont.body)
+            Spacer()
+            Text(value).font(AppFont.body).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+        }
+    }
+}

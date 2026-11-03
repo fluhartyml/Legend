@@ -20,7 +20,7 @@ import SwiftUI
 
 /// One step of the sequence. A step whose feature isn't built yet can be ordered but not switched on.
 enum LogonStep: String, Codable, CaseIterable, Identifiable {
-    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen
+    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen, oneLiners
 
     var id: String { rawValue }
 
@@ -33,6 +33,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newFiles: return "New Files"
         case .newUsers: return "New Users"
         case .sysopScreen: return "Sysop's Screen"
+        case .oneLiners: return "One-Liners"
         }
     }
 
@@ -45,6 +46,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newFiles: return "books.vertical.fill"
         case .newUsers: return "person.badge.plus"
         case .sysopScreen: return "key.fill"
+        case .oneLiners: return "text.bubble.fill"
         }
     }
 
@@ -57,7 +59,8 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newDoors: return "Waits on the Doors Menu."
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."
-        case .sysopScreen: return "Your own screen, written below."
+        case .sysopScreen: return "A full page you write, with a title and text, in the Sysop's Screen box further down (like Renegade's logon screen)."
+        case .oneLiners: return "The newest one-liners from callers on every Legend board, and a line to add their own."
         }
     }
 
@@ -70,6 +73,11 @@ struct LogonStepSetting: Codable, Equatable, Identifiable {
     var on: Bool
     /// Who sees this step (AccessRule); nil or empty = everyone.
     var rule: String? = nil
+    /// The Sysop's pick for this step: a survey's id (Survey step) or an announcement's id (Announcements step).
+    /// Nil = the usual: the survey set to All users / every announcement posted since their last visit.
+    /// REM: his feedback, build 56 (2026-11-02): "In addition to the toggles can each section have a picker like to pich
+    /// the survey or pick the actual announcement".
+    var pick: String? = nil
     var id: String { step.id }
 }
 
@@ -118,6 +126,7 @@ struct LogonSequenceView: View {
         case announcements([Announcement])
         case newUsers([Caller])
         case sysopScreen(String, String)
+        case oneLiners([Linchpin.OneLiner])
     }
 
     var body: some View {
@@ -186,6 +195,8 @@ struct LogonSequenceView: View {
                 Section { Text(text).font(AppFont.body).foregroundStyle(.primary) }
                 Section { continueButton }
             }
+        case .oneLiners(let lines):
+            OneLinersPage(lines: lines) { continueButton }
         }
     }
 
@@ -218,12 +229,26 @@ struct LogonSequenceView: View {
         for setting in settings.ordered where settings.isOn(setting.step) && session.passes(setting.rule) {
             switch setting.step {
             case .survey:
-                if let found = try? await session.allUsersSurvey() { built.append(.survey(found.id, found.survey)) }
+                // REM: his words, 2026-11-02: "for the surveys i want it to do the user undone manditory surveys first before
+                // the sysop defined surveys". The mandatory one (set to All users, not yet taken) first, then the Sysop's pick.
+                let mandatory = try? await session.allUsersSurvey()
+                if let mandatory { built.append(.survey(mandatory.id, mandatory.survey)) }
+                if let pick = setting.pick.flatMap(UUID.init(uuidString:)), pick != mandatory?.id,
+                   let found = try? await session.pickedSurvey(pick) {
+                    built.append(.survey(found.id, found.survey))
+                }
             case .announcements:
-                let fresh = settings.announcements
-                    .filter { $0.posted > since && !$0.text.isEmpty && session.passes($0.rule) }
-                    .sorted { $0.posted > $1.posted }
-                if !fresh.isEmpty { built.append(.announcements(fresh)) }
+                // A picked announcement shows at every logon (until the Sysop changes the pick); otherwise, what's new.
+                if let pick = setting.pick.flatMap(UUID.init(uuidString:)) {
+                    if let one = settings.announcements.first(where: { $0.id == pick && !$0.text.isEmpty && session.passes($0.rule) }) {
+                        built.append(.announcements([one]))
+                    }
+                } else {
+                    let fresh = settings.announcements
+                        .filter { $0.posted > since && !$0.text.isEmpty && session.passes($0.rule) }
+                        .sorted { $0.posted > $1.posted }
+                    if !fresh.isEmpty { built.append(.announcements(fresh)) }
+                }
             case .newUsers:
                 let callers = ((try? await Board.allCallers()) ?? [])
                     .filter { $0.id != session.myKey && !session.hidden.contains($0.id) && ($0.applied ?? .distantPast) > since }
@@ -232,6 +257,9 @@ struct LogonSequenceView: View {
             case .sysopScreen:
                 let text = settings.screenText.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !text.isEmpty, session.passes(settings.screenRule) { built.append(.sysopScreen(settings.screenTitle.trimmingCharacters(in: .whitespaces), text)) }
+            case .oneLiners:
+                // Shown even when empty, so the first caller can write the first line.
+                built.append(.oneLiners((try? await Linchpin.oneLiners()) ?? []))
             case .newMessages, .newDoors, .newFiles:
                 break
             }
@@ -248,4 +276,63 @@ enum SurveyPlace {
     private static func key(_ id: UUID) -> String { "surveyPlace-\(id.uuidString)" }
     static func get(_ id: UUID) -> UUID? { UserDefaults.standard.string(forKey: key(id)).flatMap(UUID.init(uuidString:)) }
     static func set(_ place: UUID?, for id: UUID) { UserDefaults.standard.set(place?.uuidString, forKey: key(id)) }
+}
+
+
+/// Logon → One-Liners: the network's newest lines, and room for one of your own (optional).
+private struct OneLinersPage<Continue: View>: View {
+    @EnvironmentObject private var session: Session
+    @State var lines: [Linchpin.OneLiner]
+    @ViewBuilder var continueButton: Continue
+    @State private var draft = ""
+    @State private var sent = false
+    @State private var working = false
+    @State private var problem: String?
+
+    var body: some View {
+        MenuFrame(page: "One-Liners") {
+            Section {
+                if lines.isEmpty { Text("No one-liners this week. Be the first.").font(AppFont.body).foregroundStyle(.secondary) }
+                ForEach(lines) { line in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(line.text).font(AppFont.body)
+                        Text("\(line.handle) · \(line.board)").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("From callers on every Legend board").font(AppFont.body)
+            }
+            #if !os(tvOS)
+            if !sent {
+                Section {
+                    TextField("Say something in one line", text: $draft)
+                        .font(AppFont.body)
+                        .onChange(of: draft) { _, now in if now.count > 80 { draft = String(now.prefix(80)) } }
+                    Button { Task { await add() } } label: {
+                        HStack { Text("Add my one-liner").font(AppFont.bodyBold); Spacer(); if working { ProgressView() } }
+                    }
+                    .disabled(working || draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                } footer: {
+                    Text("Up to 80 characters. Callers on every Legend board will see it, with your handle and this board's name.")
+                        .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            #endif
+            if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
+            Section { continueButton }
+        }
+    }
+
+    private func add() async {
+        guard let me = session.me else { return }
+        working = true; problem = nil
+        do {
+            try await Linchpin.addOneLiner(draft.trimmingCharacters(in: .whitespaces), handle: me.handle, board: System.name)
+            lines = (try? await Linchpin.oneLiners()) ?? lines
+            sent = true
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
 }

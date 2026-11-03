@@ -115,6 +115,10 @@ struct MediaLibraryScreen: View {
                     Text(library.footer).font(AppFont.body)
                 }
             }
+            // The central media engine: the Sysop's Media Library also holds every caller's pictures and uploads.
+            if pick == nil, libraries.contains(.system), session.can(.moderateMedia) {
+                CallersMediaSections()
+            }
             if let problem {
                 Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }

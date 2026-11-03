@@ -139,6 +139,38 @@ final class Session: ObservableObject {
         me = caller
     }
 
+    /// Settings → Show my email (nil takes it off my page).
+    func setPublicEmail(_ email: String?) async throws {
+        guard let myKey, var caller = me else { return }
+        try await Board.savePublicEmail(email, myKey: myKey)
+        caller.publicEmail = email
+        me = caller
+    }
+
+    /// Settings → FaceTime and iMessage address (nil takes it off the directory).
+    func setContactAddress(_ address: String?) async throws {
+        guard let myKey, var caller = me else { return }
+        try await Board.saveContactAddress(address, myKey: myKey)
+        caller.contactAddress = address
+        me = caller
+    }
+
+    /// Settings → Incognito. Only when the Security Levels rule lets you (can(.incognito)); turning it off always works.
+    func setIncognito(_ on: Bool) async throws {
+        guard let myKey, var caller = me, !on || can(.incognito) else { return }
+        try await Board.saveIncognito(on, myKey: myKey)
+        caller.incognito = on
+        me = caller
+    }
+
+    /// Is this caller shown online now? Not if hidden; not if incognito, unless it's me or I pass See Incognito (Security Levels).
+    /// REM: his words, 2026-11-02: "the sysop however sees anyone wether in incognito mode or not" · "co sysops can see
+    /// incognito too" · "acs 200 and above or a flag permission can see incognito users".
+    func showsOnline(_ caller: Caller) -> Bool {
+        if hidden.contains(caller.id) { return false }
+        return !caller.incognito || caller.id == myKey || can(.seeIncognito)
+    }
+
     /// Change my handle and real name (edit in place on my profile).
     func rename(handle: String, realName: String) async throws {
         guard let myKey, var caller = me else { return }
@@ -231,6 +263,25 @@ final class Session: ObservableObject {
         }
     }
 
+    // MARK: Presence (Last Callers, Online Now)
+
+    private var lastPresence: Date?
+
+    /// Tell the board I'm here. At most once a minute unless it's a new call; never fails the board.
+    func touchPresence(logon: Bool = false) {
+        guard stage == .onBoard, let key = myKey else { return }
+        if !logon, let last = lastPresence, Date().timeIntervalSince(last) < 60 { return }
+        lastPresence = Date()
+        Task { try? await Board.savePresence(online: true, logon: logon, myKey: key) }
+    }
+
+    /// The app left the screen: I'm not on now.
+    func leavePresence() {
+        guard let key = myKey else { return }
+        lastPresence = nil
+        Task { try? await Board.savePresence(online: false, myKey: key) }
+    }
+
     /// The board's new user survey, if the Sysop has written one. Empty on a board with no Sysop yet.
     func newUserSurvey() async throws -> Survey {
         guard let key = myKey, let sysop = try await Board.sysopKey(myKey: key) else { return Survey() }
@@ -285,10 +336,25 @@ final class Session: ObservableObject {
         logonDue = true
     }
 
+    /// Logons finished on this device, for Your Stats (Renegade's "times on").
+    var logonCount: Int { UserDefaults.standard.integer(forKey: "logonCount-\(myKey ?? "")") }
+
     func finishLogon() {
         UserDefaults.standard.set(Date(), forKey: lastLogonKey)
+        UserDefaults.standard.set(logonCount + 1, forKey: "logonCount-\(myKey ?? "")")
         loggedOnThisLaunch = true
         logonDue = false
+        touchPresence(logon: true)
+    }
+
+    /// A survey the Sysop picked for the logon sequence, if it's open and this user hasn't taken it.
+    func pickedSurvey(_ id: UUID) async throws -> (id: UUID, survey: Survey)? {
+        guard let key = myKey, let system else { return nil }
+        let library = try await Board.surveyLibrary(sysop: system.sysop, myKey: key)
+        guard let saved = library.surveys.first(where: { $0.id == id }), !saved.survey.isEmpty,
+              (saved.opens ?? .distantPast) <= Date(), (saved.expires ?? .distantFuture) > Date(),
+              !(me?.surveysTaken.contains(id.uuidString) ?? false) else { return nil }
+        return (id, saved.survey)
     }
 
     /// The survey set to All users, if this user hasn't taken it.
@@ -350,6 +416,7 @@ final class Session: ObservableObject {
         }
         isSysop = system.sysop == key
         isCoSysop = system.coSysops.contains(key)
+        await Board.loadTakedowns(info: system, myKey: key)
         if isSysop {
             isValidated = true
         } else {
@@ -367,6 +434,7 @@ final class Session: ObservableObject {
 
     /// Logoff. Your caller record stays on the board; this phone forgets the sign-in.
     func logoff() {
+        leavePresence()
         appleUserID = nil
         me = nil
         isSysop = false

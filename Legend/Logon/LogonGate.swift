@@ -10,6 +10,7 @@ struct LogonGate: View {
     @StateObject private var session = Session()
     @ObservedObject private var systemName = SystemName.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(UserAgreement.storageKey) private var agreedVersion = 0
 
     var body: some View {
         Group {
@@ -21,7 +22,8 @@ struct LogonGate: View {
                     Text("Connecting to \(systemName.name)…").font(AppFont.body)
                 }
             case .shuttle:
-                ShuttleLogon()
+                // REM: his word, 2026-11-02: "bring EULA over". Read and agreed before the Shuttle, once per version.
+                if agreedVersion < UserAgreement.version { UserAgreementView() } else { ShuttleLogon() }
             case .application:
                 NewUserApplication()
             case .onBoard:
@@ -43,6 +45,16 @@ struct LogonGate: View {
         .task { await session.start() }
         // REM: coming back from the background is the same call (his "not if the app goes to the background"); this only
         // catches a fresh launch whose board finished loading after the app became active.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { session.checkLogon() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { session.checkLogon(); session.touchPresence() }
+            if phase == .background { session.leavePresence() }
+        }
+        // REM: Online Now's heartbeat: while Legend is open on the board, say so every 2 minutes.
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(120))
+                if scenePhase == .active { session.touchPresence() }
+            }
+        }
     }
 }

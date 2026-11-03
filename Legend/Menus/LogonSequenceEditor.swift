@@ -17,6 +17,7 @@ struct LogonSequenceEditor: View {
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
+    @State private var surveys: [SavedSurvey] = []
 
     var body: some View {
         MenuFrame(page: "Logon Sequence") {
@@ -99,6 +100,11 @@ struct LogonSequenceEditor: View {
         .environment(\.editMode, .constant(.active))
         #endif
         .onAppear { settings = session.system?.logon ?? LogonSettings(); settings.steps = settings.ordered }
+        .task {
+            guard let key = session.myKey, let sysop = session.system?.sysop,
+                  let library = try? await Board.surveyLibrary(sysop: sysop, myKey: key) else { return }
+            surveys = library.surveys
+        }
     }
 
     @ViewBuilder
@@ -107,6 +113,25 @@ struct LogonSequenceEditor: View {
         if step.isBuilt {
             VStack(alignment: .leading, spacing: 6) {
                 Toggle(isOn: setting.on) { label(step) }
+                if setting.wrappedValue.on, step == .survey || step == .announcements {
+                    Picker(selection: Binding(get: { setting.wrappedValue.pick ?? "" },
+                                              set: { setting.wrappedValue.pick = $0.isEmpty ? nil : $0 })) {
+                        if step == .survey {
+                            Text("The survey set to All users").tag("")
+                            ForEach(surveys) { s in Text(s.title).tag(s.id.uuidString) }
+                        } else {
+                            Text("Every new announcement").tag("")
+                            ForEach(settings.announcements) { a in Text(String(a.text.prefix(40))).tag(a.id.uuidString) }
+                        }
+                    } label: {
+                        Text(step == .survey ? "Survey" : "Announcement").font(AppFont.body)
+                    }
+                    .font(AppFont.body)
+                    if step == .announcements, setting.wrappedValue.pick != nil {
+                        Text("A picked announcement shows at every logon until you change it.")
+                            .font(AppFont.finePrint).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if setting.wrappedValue.on {
                     RuleField(title: "Who sees this step (empty = everyone)", rule: Binding(
                         get: { setting.wrappedValue.rule ?? "" },
@@ -123,7 +148,7 @@ struct LogonSequenceEditor: View {
             Image(systemName: step.icon).font(AppFont.heading).frame(width: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(step.title).font(AppFont.bodyBold).foregroundStyle(.primary)
-                Text(step.detail).font(AppFont.body).foregroundStyle(.secondary)
+                Text(step.detail).font(AppFont.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 4)

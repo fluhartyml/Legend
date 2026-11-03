@@ -1,0 +1,117 @@
+//
+//  UserAgreement.swift
+//  Legend
+//
+//  The user agreement (EULA), brought over from Rep Crew's UserAgreement.swift (version 4) and reworded for a board.
+//  REM: his words, 2026-11-02: "bring EULA over" · "in the fine print or ULA it should be mentioned that moderators and
+//  sysops may or may not see past anonymous posts to maintin safety and security of the system".
+//  REM: Rep Crew, his word 2026-10-25: a user agreement "they have to acknowledge after reading in order to use the app
+//  and it should be for past and all future users to have to agree on". So LogonGate shows it before the Shuttle until
+//  this device has agreed to the current `version`. Change the text → raise `version`, and everyone agrees again.
+//  REM: "after reading": I Agree stays off until you've scrolled to the end (as in Rep Crew).
+//  REM: his words, 2026-11-02: "we ar not lawers or police and we cant realistically enforce strict rules, we can only take
+//  our honest best effort" → the "Our honest best effort" section. · "zero tollerance is fine we can eject anyone we want
+//  to without notice they can appeal in the shutt;e menu by contacting the sysop" → Reports, removal and bans. Still version 1: no build with the agreement has shipped.
+//  REM: Apple guideline 1.2 (user-generated content). Wording drafted by Claude for him to review; it is not a lawyer's text.
+
+import SwiftUI
+
+enum UserAgreement {
+    static let version = 1
+    static let storageKey = "agreementVersion"
+
+    /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
+    static let formalName = "Legend APP"
+    static let eulaLine = "End User License Agreement (EULA)"
+
+    static func styled(_ text: String) -> AttributedString {
+        let whole = formalName.replacingOccurrences(of: " ", with: "\u{00A0}")
+        var result = AttributedString(text.replacingOccurrences(of: formalName, with: whole))
+        var searchFrom = result.startIndex
+        while let range = result[searchFrom...].range(of: whole) {
+            result[range].underlineStyle = .single
+            searchFrom = range.upperBound
+        }
+        return result
+    }
+
+    static let sections: [(heading: String, body: String)] = [
+        ("Using Legend APP",
+         "Legend APP is a bulletin board system: each board is run by its Sysop, with Co-Sysops and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Legend APP."),
+        ("Respect other callers",
+         "No nudity or sexual content, no harassment, bullying, threats, hate or violence, and no spam. There is zero tolerance for objectionable content or abusive behavior."),
+        ("What you post",
+         "Other callers see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
+        ("Anonymous posts and community notes",
+         "Some things you write, like community notes, are anonymous to other callers. They are not anonymous to the board's Sysop, Co-Sysops and moderators: to keep the board safe and secure, they may see who wrote anything posted anonymously."),
+        ("Reports, removal and bans",
+         "You can report anything and block anyone. The Sysop, Co-Sysops and moderators can remove posts and notes, and anyone can be removed or banned from the board at any time, without notice. To appeal, use Contact the Sysop on the Shuttle."),
+        ("Our honest best effort",
+         "The Sysop, Co-Sysops and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the board safe. If something worries you, report it, block the person, or contact the Sysop."),
+        ("Your privacy",
+         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact location."),
+        ("Apple's terms",
+         "Apple's standard license agreement for apps from the App Store also applies."),
+        ("Changes",
+         "When this agreement changes, you'll be asked to read and agree to it again."),
+    ]
+}
+
+/// The text, for the agreement screen and About.
+struct AgreementText: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text(UserAgreement.eulaLine).font(AppFont.bodyBold)
+            ForEach(UserAgreement.sections, id: \.heading) { section in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(UserAgreement.styled(section.heading)).font(AppFont.heading).fixedSize(horizontal: false, vertical: true)
+                    Text(UserAgreement.styled(section.body)).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text("Version \(UserAgreement.version)").font(AppFont.body).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Full screen, before the Shuttle.
+struct UserAgreementView: View {
+    @AppStorage(UserAgreement.storageKey) private var agreed = 0
+    @State private var readToEnd = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                // Lazy, so the marker at the end appears only when it's scrolled onto the screen.
+                LazyVStack(alignment: .leading, spacing: 20) {
+                    Text(UserAgreement.styled("Please read this before using \(UserAgreement.formalName).")).font(AppFont.body)
+                    AgreementText()
+                    Color.clear.frame(height: 1).onAppear { readToEnd = true }
+                }
+                .padding()
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    Button { agreed = UserAgreement.version } label: {
+                        Text("I Agree").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!readToEnd)
+                    if !readToEnd {
+                        Text("Scroll to the end to agree.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                }
+                .padding()
+                .background(.regularMaterial)
+            }
+            .navigationTitle("User Agreement")
+        }
+    }
+}
+
+/// About → User Agreement, to read it again.
+struct AgreementReadView: View {
+    var body: some View {
+        ScrollView { AgreementText().padding() }
+            .navigationTitle("User Agreement")
+    }
+}

@@ -40,6 +40,17 @@ struct Caller: Identifiable, Hashable {
     /// REM: his words, 2026-11-02: "your feed is public or private public to anyone with the app private to only your
     /// friends" · "private means friends only because private my eyes only you might as well not have a feed".
     var feedPrivate = false
+    /// Their email, only when they chose Settings → Show my email. Nil = kept private (the Account record holds it).
+    var publicEmail: String? = nil
+    /// Incognito: left off "Online Now" (still on Last Callers). Seen by whoever passes See Incognito (Security Levels).
+    /// REM: his word, 2026-11-02: "add incognito mode but it has to have a flag permission from the sysop OR a high
+    /// enough ACS level above acs 60" · "that acs lefel can be changed in the security levels" · "incognito can show up in
+    /// the last callers list but does not show up in the \"online now\" list".
+    var incognito = false
+    /// The phone number or email they take FaceTime and iMessage on, only if they chose to list it (Settings).
+    /// REM: his feedback, build 56 (2026-11-02): "I want FaceTime user directories of something here" → "build both and
+    /// include imessage".
+    var contactAddress: String? = nil
 }
 
 enum Board {
@@ -129,7 +140,10 @@ enum Board {
                       surveyLeftAt: (record["surveyLeftAt"] as? String).flatMap(UUID.init(uuidString:)),
                       surveysTaken: record["surveysTaken"] as? [String] ?? [],
                       zip: record["zip"] as? String,
-                      feedPrivate: (record["feedPrivate"] as? Int ?? 0) == 1)
+                      feedPrivate: (record["feedPrivate"] as? Int ?? 0) == 1,
+                      publicEmail: record["publicEmail"] as? String,
+                      incognito: (record["incognito"] as? Int ?? 0) == 1,
+                      contactAddress: record["contactAddress"] as? String)
     }
 
     /// I make my feed public or private. Its own save, so other saves work before this field is deployed.
@@ -137,6 +151,298 @@ enum Board {
         let record = try await board.record(for: callerID(myKey))
         record["feedPrivate"] = on ? 1 : 0
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Settings → Show my email: puts the email on my public Caller record, or takes it off. Its own save (new field).
+    static func savePublicEmail(_ email: String?, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["publicEmail"] = email
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Settings → FaceTime and iMessage: list my address in the Comms directory, or take it off (nil). New field.
+    static func saveContactAddress(_ address: String?, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["contactAddress"] = address
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    // MARK: Community Notes
+    // REM: his words, 2026-11-02: "community notes? is that a possibility?" → "yes build it moderators too". Like X's,
+    // but a small board can't use X's "people who usually disagree" math, so a note shows once it has `noteThreshold`
+    // Helpful ratings and more Helpful than Not helpful. A moderator (Security Levels → Moderate Community Notes) can
+    // approve it straight away or remove it. Records: Note (post, author, text, posted), NoteRating (note, rater,
+    // helpful), NoteDecision (note, moderator, decision). Each counts only if its creator really is who it names.
+
+    static let noteThreshold = 3
+
+    enum NoteDecision: String { case approve, remove }
+
+    struct CommunityNote: Identifiable, Equatable {
+        let id: String
+        let post: String
+        let author: String
+        let text: String
+        let posted: Date
+        var helpful: Set<String> = []
+        var notHelpful: Set<String> = []
+        var decision: NoteDecision?
+
+        var isShown: Bool {
+            switch decision {
+            case .approve: return true
+            case .remove: return false
+            case nil: return helpful.count >= Board.noteThreshold && helpful.count > notHelpful.count
+            }
+        }
+    }
+
+    /// Notes on these posts, by post id, with their ratings and the latest decision from a real moderator.
+    static func notes(forPosts posts: [String], info: SystemInfo, myKey: String) async throws -> [String: [CommunityNote]] {
+        guard !posts.isEmpty else { return [:] }
+        let (noteResults, _) = try await board.records(matching: CKQuery(recordType: "Note", predicate: NSPredicate(format: "post IN %@", posts)),
+                                                       resultsLimit: CKQueryOperation.maximumResults)
+        var notes: [String: CommunityNote] = [:]
+        for (id, result) in noteResults {
+            guard let record = try? result.get(), let author = record["author"] as? String, let post = record["post"] as? String,
+                  creator(of: record, myKey: myKey) == author else { continue }
+            notes[id.recordName] = CommunityNote(id: id.recordName, post: post, author: author, text: record["text"] as? String ?? "",
+                                                 posted: record["posted"] as? Date ?? .distantPast)
+        }
+        guard !notes.isEmpty else { return [:] }
+        let ids = Array(notes.keys)
+        let (ratingResults, _) = try await board.records(matching: CKQuery(recordType: "NoteRating", predicate: NSPredicate(format: "note IN %@", ids)),
+                                                         resultsLimit: CKQueryOperation.maximumResults)
+        for (_, result) in ratingResults {
+            guard let record = try? result.get(), let note = record["note"] as? String, let rater = record["rater"] as? String,
+                  creator(of: record, myKey: myKey) == rater, notes[note] != nil, notes[note]?.author != rater else { continue }
+            if (record["helpful"] as? Int ?? 0) == 1 { notes[note]?.helpful.insert(rater) } else { notes[note]?.notHelpful.insert(rater) }
+        }
+        let (decisionResults, _) = try await board.records(matching: CKQuery(recordType: "NoteDecision", predicate: NSPredicate(format: "note IN %@", ids)),
+                                                           resultsLimit: CKQueryOperation.maximumResults)
+        var decisions: [(note: String, by: String, decision: NoteDecision, made: Date)] = []
+        for (_, result) in decisionResults {
+            guard let record = try? result.get(), let note = record["note"] as? String, let by = record["moderator"] as? String,
+                  creator(of: record, myKey: myKey) == by, let decision = NoteDecision(rawValue: record["decision"] as? String ?? "")
+            else { continue }
+            decisions.append((note, by, decision, record.modificationDate ?? .distantPast))
+        }
+        if !decisions.isEmpty {
+            let mods = Array(Set(decisions.map(\.by)))
+            let access = try await Board.access(mods, sysop: info.sysop, myKey: myKey)
+            let rule = info.table.access(.moderateNotes)
+            func trusted(_ key: String) -> Bool {
+                if info.isOfficer(key) { return true }
+                guard let set = access[key] else { return false }
+                return rule.allows(level: set.level, flags: Set(set.flags))
+            }
+            for d in decisions.sorted(by: { $0.made < $1.made }) where trusted(d.by) { notes[d.note]?.decision = d.decision }
+        }
+        return Dictionary(grouping: notes.values, by: \.post).mapValues { $0.sorted { $0.posted < $1.posted } }
+    }
+
+    /// Requests for a note on a post someone else wrote: post id → who asked.
+    /// REM: his question, 2026-11-02: "should a user be able to flag a post requesting community notes on a post they have
+    /// seen but didnt post?" → "build both".
+    static func noteRequests(myKey: String) async throws -> [String: Set<String>] {
+        let query = CKQuery(recordType: "NoteRequest", predicate: NSPredicate(format: "kind == %@", "request"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        var out: [String: Set<String>] = [:]
+        for (_, result) in results {
+            guard let record = try? result.get(), let post = record["post"] as? String, let by = record["requester"] as? String,
+                  creator(of: record, myKey: myKey) == by else { continue }
+            out[post, default: []].insert(by)
+        }
+        return out
+    }
+
+    /// I ask for a note on a post (true), or take my request back (false).
+    static func requestNote(on post: String, _ on: Bool, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: "noterequest-\(post)-\(myKey)")
+        guard on else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let record = CKRecord(recordType: "NoteRequest", recordID: id)
+        record["kind"] = "request"
+        record["post"] = post
+        record["requester"] = myKey
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Posts by id (for the Notes Requested list). A post counts only if its author made it.
+    static func posts(ids: [String], myKey: String) async throws -> [Post] {
+        guard !ids.isEmpty else { return [] }
+        let results = try await board.records(for: ids.map { CKRecord.ID(recordName: $0) })
+        return results.compactMap { id, result -> Post? in
+            guard let record = try? result.get(), let author = record["author"] as? String,
+                  creator(of: record, myKey: myKey) == author else { return nil }
+            return Post(id: id.recordName, author: author, handle: record["handle"] as? String ?? "",
+                        text: record["text"] as? String ?? "", posted: record.creationDate)
+        }
+        .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+    }
+
+    static func writeNote(_ text: String, on post: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "Note", recordID: CKRecord.ID(recordName: "note-\(UUID().uuidString)"))
+        record["post"] = post
+        record["author"] = myKey
+        record["text"] = text
+        record["posted"] = Date()
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    static func deleteNote(_ id: String) async throws {
+        _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
+    }
+
+    /// My rating of a note: true Helpful, false Not helpful, nil takes it back.
+    static func rateNote(_ note: String, helpful: Bool?, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: "rating-\(note)-\(myKey)")
+        guard let helpful else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "NoteRating", recordID: id)
+        record["note"] = note
+        record["rater"] = myKey
+        record["helpful"] = helpful ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// A moderator approves or removes a note; nil clears this moderator's decision.
+    static func decideNote(_ note: String, _ decision: NoteDecision?, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: "notedecision-\(note)-\(myKey)")
+        guard let decision else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "NoteDecision", recordID: id)
+        record["note"] = note
+        record["moderator"] = myKey
+        record["decision"] = decision.rawValue
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    // MARK: Teleconference (Comms → the board's live chat room)
+    // REM: his feedback, build 56 (2026-11-02): "Can legend app have an IRC or realtime chat feature?" → "build both".
+    // One ChatLine record per line. Lines from the last 24 hours show; a line counts only if its author made it.
+
+    struct ChatLine: Identifiable, Equatable {
+        let id: String
+        let author: String
+        let handle: String
+        let text: String
+        let posted: Date
+    }
+
+    static func chatLines(since: Date, myKey: String) async throws -> [ChatLine] {
+        let query = CKQuery(recordType: "ChatLine", predicate: NSPredicate(format: "room == %@ AND posted > %@", "main", since as NSDate))
+        let (results, _) = try await board.records(matching: query, resultsLimit: 200)
+        return results.compactMap { id, result -> ChatLine? in
+            guard let record = try? result.get(), let author = record["author"] as? String,
+                  creator(of: record, myKey: myKey) == author else { return nil }
+            return ChatLine(id: id.recordName, author: author, handle: record["handle"] as? String ?? "",
+                            text: record["text"] as? String ?? "", posted: record["posted"] as? Date ?? .distantPast)
+        }
+        .sorted { $0.posted < $1.posted }
+    }
+
+    static func sayInChat(_ text: String, handle: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "ChatLine", recordID: CKRecord.ID(recordName: "chat-\(UUID().uuidString)"))
+        record["room"] = "main"
+        record["author"] = myKey
+        record["handle"] = handle
+        record["text"] = text
+        record["posted"] = Date()
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Settings → Incognito. Its own save (new field).
+    static func saveIncognito(_ on: Bool, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["incognito"] = on ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Settings → Notifications: iCloud tells this device when someone new follows me (a Follow record naming me).
+    static func setFollowerAlerts(_ on: Bool, myKey: String) async throws {
+        let id = "followers-\(myKey)"
+        if on {
+            let subscription = CKQuerySubscription(recordType: "Follow", predicate: NSPredicate(format: "followee == %@", myKey),
+                                                   subscriptionID: id, options: [.firesOnRecordCreation])
+            let info = CKSubscription.NotificationInfo()
+            #if !os(tvOS)
+            info.title = "Legend"
+            info.alertBody = "Someone new is following you."
+            info.soundName = "default"
+            #endif
+            subscription.notificationInfo = info
+            _ = try await board.modifySubscriptions(saving: [subscription], deleting: [])
+        } else {
+            do {
+                _ = try await board.modifySubscriptions(saving: [], deleting: [id])
+            } catch let error as CKError where error.code == .unknownItem {
+                return
+            }
+        }
+    }
+
+    // MARK: Last Callers and Online Now
+    // REM: his words, 2026-11-02: "incognito can show up in the last callers list but does not show up in the \"online
+    // now\" list" · "build last callers and online now". One Presence record per caller ("presence-<key>"), written only by
+    // that caller: when they last logged on, when their app was last open on the board, and whether they're on now.
+
+    struct Presence: Equatable {
+        var lastLogon: Date?
+        var lastSeen: Date?
+        var online = false
+        /// The caller's own words for Online Now ("grumpy today", "up for a FaceTime"). Empty = none.
+        /// REM: his words, 2026-11-02: "the online now should have a user defined user status so if they feel grumpy they
+        /// can say so or if they want to facetime they can list it or if they dont want to be disturbed they can type it
+        /// but we wont encourage \"do not disturbe\"". So the examples never suggest it.
+        var status = ""
+        /// On now: says so, and was seen in the last 5 minutes (an app swiped closed can't say goodbye).
+        var isOnline: Bool { online && (lastSeen.map { Date().timeIntervalSince($0) < 300 } ?? false) }
+        /// Not on now, but seen in the last hour. REM: his words, 2026-11-02: "theu wont be using legend to chat only to
+        /// see if they were \"online recently\"" (no Away state: on a phone everyone would always be away) · "yes build it".
+        var isRecent: Bool { !isOnline && (lastSeen.map { Date().timeIntervalSince($0) < 3600 } ?? false) }
+    }
+
+    private static func presenceID(_ key: String) -> CKRecord.ID { CKRecord.ID(recordName: "presence-\(key)") }
+
+    /// I'm here (or gone). `logon` also stamps a new call for Last Callers.
+    static func savePresence(online: Bool, logon: Bool = false, myKey: String) async throws {
+        let id = presenceID(myKey)
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "Presence", recordID: id)
+        record["caller"] = myKey
+        record["lastSeen"] = Date()
+        record["online"] = online ? 1 : 0
+        if logon { record["lastLogon"] = Date() }
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// My Online Now status (empty clears it).
+    static func saveStatus(_ status: String, myKey: String) async throws {
+        let id = presenceID(myKey)
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "Presence", recordID: id)
+        record["caller"] = myKey
+        record["status"] = status
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Presence for these callers, by key. Read by record name, so no index is needed.
+    static func presences(_ keys: [String]) async throws -> [String: Presence] {
+        guard !keys.isEmpty else { return [:] }
+        let results = try await board.records(for: keys.map(presenceID))
+        var out: [String: Presence] = [:]
+        for (id, result) in results {
+            guard let record = try? result.get() else { continue }
+            out[String(id.recordName.dropFirst("presence-".count))] =
+                Presence(lastLogon: record["lastLogon"] as? Date, lastSeen: record["lastSeen"] as? Date,
+                         online: (record["online"] as? Int ?? 0) == 1, status: record["status"] as? String ?? "")
+        }
+        return out
     }
 
     /// I change my handle and real name (edit in place on my own profile).
@@ -458,8 +764,9 @@ enum Board {
         let (results, _) = try await board.records(matching: query, desiredKeys: ["library", "title", "rule"],
                                                    resultsLimit: CKQueryOperation.maximumResults)
         let owner = library == .user ? myKey : sysop
+        let down = await takenDown
         return results.compactMap { id, result -> MediaItem? in
-            guard let record = try? result.get(), creator(of: record, myKey: myKey) == owner else { return nil }
+            guard let record = try? result.get(), creator(of: record, myKey: myKey) == owner, !down.contains(id.recordName) else { return nil }
             return MediaItem(id: id.recordName, library: library,
                              title: record["title"] as? String ?? "",
                              rule: record["rule"] as? String ?? "",
@@ -775,5 +1082,106 @@ enum Board {
         default:
             return error.localizedDescription
         }
+    }
+}
+
+// MARK: - Callers' own pictures: a profile picture and a banner
+//  REM: his feedback, build 56 (2026-11-02): "Why isn't there a banner image or an avatar profile picture here?"
+//  (His 2026-10-30 word: "the picture and banner come later in the profile popup, never here" — the application.)
+//  Stored as BoardImage records named "avatar-<key>" / "banner-<key>", so no new record type to deploy. Anyone could
+//  create a record with that name, so a picture counts only when the caller it names made it.
+
+enum CallerPictureKind: String, Identifiable, CaseIterable {
+    var id: String { rawValue }
+    case avatar, banner
+    func recordName(_ key: String) -> String { "\(rawValue)-\(key)" }
+}
+
+extension Board {
+    // MARK: Takedowns (Sysop Menu → Callers' Media)
+    // REM: his feedback, build 56 (2026-11-02): "Is this where the sysop can see user's personal media like avatars and
+    // banners or anything uploaded so the sysop can remove objectionable media?" CloudKit lets only a record's creator
+    // delete it, so a moderator writes a Takedown record naming it, and every app hides what's taken down. A takedown
+    // counts only if an officer or someone passing Moderate Callers' Media made it.
+
+    /// Record names taken down, loaded at logon (Session.refreshAccess).
+    @MainActor static var takenDown: Set<String> = []
+
+    @MainActor static func loadTakedowns(info: SystemInfo, myKey: String) async {
+        let query = CKQuery(recordType: "Takedown", predicate: NSPredicate(format: "kind == %@", "takedown"))
+        guard let (results, _) = try? await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults) else { return }
+        var found: [(target: String, by: String)] = []
+        for (_, result) in results {
+            guard let record = try? result.get(), let target = record["target"] as? String, let by = record["by"] as? String,
+                  creator(of: record, myKey: myKey) == by else { continue }
+            found.append((target, by))
+        }
+        let others = Array(Set(found.map(\.by)).filter { !info.isOfficer($0) })
+        let access = (try? await Board.access(others, sysop: info.sysop, myKey: myKey)) ?? [:]
+        let rule = info.table.access(.moderateMedia)
+        takenDown = Set(found.filter { f in
+            info.isOfficer(f.by) || access[f.by].map { rule.allows(level: $0.level, flags: Set($0.flags)) } == true
+        }.map(\.target))
+    }
+
+    /// Take down (or restore) a caller's picture or upload, by its record name.
+    @MainActor static func takeDown(_ target: String, _ on: Bool, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: "takedown-\(target)-\(myKey)")
+        if on {
+            let record = CKRecord(recordType: "Takedown", recordID: id)
+            record["kind"] = "takedown"
+            record["target"] = target
+            record["by"] = myKey
+            _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+            takenDown.insert(target)
+        } else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
+            takenDown.remove(target)
+        }
+    }
+
+    /// Every caller's own upload (My Media), with who uploaded it, for moderators.
+    static func allCallerMedia(myKey: String) async throws -> [(item: MediaItem, owner: String)] {
+        let query = CKQuery(recordType: "Media", predicate: NSPredicate(format: "library == %@", MediaLibrary.user.rawValue))
+        let (results, _) = try await board.records(matching: query, desiredKeys: ["library", "title", "rule"],
+                                                   resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> (item: MediaItem, owner: String)? in
+            guard let record = try? result.get(), let owner = creator(of: record, myKey: myKey) else { return nil }
+            return (MediaItem(id: id.recordName, library: .user, title: record["title"] as? String ?? "",
+                              rule: record["rule"] as? String ?? "", added: record.creationDate), owner)
+        }
+        .sorted { ($0.item.added ?? .distantPast) > ($1.item.added ?? .distantPast) }
+    }
+
+    /// A caller's picture as stored, even if taken down (for the moderators' screen).
+    static func callerPictureForReview(_ kind: CallerPictureKind, of key: String, myKey: String) async -> Data? {
+        guard let record = try? await board.record(for: CKRecord.ID(recordName: kind.recordName(key))),
+              creator(of: record, myKey: myKey) == key,
+              let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    static func callerPicture(_ kind: CallerPictureKind, of key: String, myKey: String) async -> Data? {
+        if await takenDown.contains(kind.recordName(key)) { return nil }
+        guard let record = try? await board.record(for: CKRecord.ID(recordName: kind.recordName(key))),
+              creator(of: record, myKey: myKey) == key,
+              let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    /// Your own picture. Pass it through BoardImages.prepared first; nil removes it.
+    static func saveCallerPicture(_ kind: CallerPictureKind, _ data: Data?, myKey: String) async throws {
+        let id = CKRecord.ID(recordName: kind.recordName(myKey))
+        guard let data else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) }
+            catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(kind.rawValue)-\(UUID().uuidString).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "BoardImage", recordID: id)
+        record["image"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 }

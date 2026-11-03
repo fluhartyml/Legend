@@ -33,6 +33,11 @@ struct ProfileFrame: View {
 
     var body: some View {
         Section {
+            // REM: his feedback, build 56 (2026-11-02): "Why isn't there a banner image or an avatar profile picture here?"
+            CallerHeader(key: caller.id)
+                .listRowInsets(EdgeInsets())
+                .padding(.bottom, 8)
+            if isMe { CallerPictureButtons() }
             VStack(alignment: .leading, spacing: 4) {
                 if isMe {
                     // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in
@@ -56,6 +61,9 @@ struct ProfileFrame: View {
                     } else if session.followers.contains(caller.id) {
                         Text("Follows you").font(AppFont.body).foregroundStyle(.secondary)
                     }
+                }
+                if !isMe, let email = shown.publicEmail {
+                    Text(email).font(AppFont.body).foregroundStyle(.secondary)
                 }
                 if let since = shown.applied {
                     Text("On the system since \(since.formatted(date: .long, time: .omitted))")
@@ -173,8 +181,16 @@ enum FeedKind: Equatable {
     case page(Caller)
     /// Your personal feed: you, plus the people you follow whose switch is on and whose feed you may read.
     case personal
-    /// The Feed tab: every public post on the system.
+    /// Your page's Others tab: people you follow whose switch is on (not you).
+    /// REM: his words, 2026-11-02: "the personal feed on the users page should have two tabs too personal posts and other
+    /// posts".
+    case personalOthers
+    /// The Feed tab's Everything: every post on the system you may read.
     case everyone
+    /// The Feed tab's Following: only the people you follow.
+    /// REM: his feedback, build 56 (2026-11-02): "The feed tab should have two feed tabs nested. Everything feeds and a
+    /// people you follow feed".
+    case following
 }
 
 /// The lower frame: a feed. Your own page and your personal feed hold the box you post from.
@@ -187,12 +203,17 @@ struct FeedFrame: View {
     @State private var draft = ""
     @State private var working = false
     @State private var problem: String?
+    /// Community Notes on these posts, by post id.
+    @State private var notes: [String: [Board.CommunityNote]] = [:]
+    @State private var notesFor: Board.Post?
+    /// Note requests: post id → who asked.
+    @State private var requests: [String: Set<String>] = [:]
 
     private var showsPostBox: Bool {
         switch kind {
         case .page(let caller): caller.id == session.myKey
         case .personal: true
-        case .everyone: false
+        case .everyone, .following, .personalOthers: false
         }
     }
     /// Posts from more than one person show who wrote each one.
@@ -203,6 +224,8 @@ struct FeedFrame: View {
         case .page(let caller): id = caller.id
         case .personal: id = "personal"
         case .everyone: id = "everyone"
+        case .following: id = "following"
+        case .personalOthers: id = "personalOthers"
         }
         return "\(id)|\(session.following.sorted { $0.key < $1.key }.map { "\($0.key)\($0.value)" }.joined())|\(session.hidden.count)|\(session.followers.count)"
     }
@@ -210,7 +233,9 @@ struct FeedFrame: View {
         switch kind {
         case .page: "Feed"
         case .personal: "Your Feed"
-        case .everyone: "Everyone"
+        case .everyone: "Everything"
+        case .following: "Following"
+        case .personalOthers: "Others"
         }
     }
 
@@ -259,6 +284,26 @@ struct FeedFrame: View {
                         Text(post.text).font(AppFont.body)
                         Text(post.posted?.formatted(date: .abbreviated, time: .shortened) ?? "")
                             .font(AppFont.body).foregroundStyle(.secondary)
+                        ForEach((notes[post.id] ?? []).filter(\.isShown)) { note in CommunityNoteBox(note: note) }
+                        let count = (notes[post.id] ?? []).count
+                        let asked = requests[post.id] ?? []
+                        HStack(spacing: 16) {
+                            if count > 0 || session.can(.writeNotes) {
+                                Button { notesFor = post } label: {
+                                    Label(count == 0 ? (asked.isEmpty ? "Add a community note" : "Note requested (\(asked.count))")
+                                          : "Community notes (\(count))", systemImage: "person.2.badge.plus")
+                                        .font(AppFont.body)
+                                }
+                            }
+                            if post.author != session.myKey, let me = session.myKey {
+                                let mine = asked.contains(me)
+                                Button { Task { await request(post, !mine) } } label: {
+                                    Label(mine ? "Requested" : "Request a note", systemImage: mine ? "flag.fill" : "flag")
+                                        .font(AppFont.body)
+                                }
+                            }
+                        }
+                        .buttonStyle(.borderless)
                     }
                     .padding(.vertical, 4)
                     // REM: tvOS has no swipe actions; there the long-press menu below deletes.
@@ -281,13 +326,35 @@ struct FeedFrame: View {
             Text(heading).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         .task(id: reloadKey) { await load() }
+        .sheet(item: $notesFor, onDismiss: { Task { await loadNotes() } }) { post in
+            PostNotes(post: post, notes: notes[post.id] ?? [])
+                .environmentObject(session)
+        }
+    }
+
+    private func loadNotes() async {
+        guard let myKey = session.myKey, let info = session.system else { return }
+        if let fresh = try? await Board.notes(forPosts: posts.map(\.id), info: info, myKey: myKey) { notes = fresh }
+        if let asked = try? await Board.noteRequests(myKey: myKey) { requests = asked }
+    }
+
+    private func request(_ post: Board.Post, _ on: Bool) async {
+        guard let myKey = session.myKey else { return }
+        do {
+            try await Board.requestNote(on: post.id, on, myKey: myKey)
+            if on { requests[post.id, default: []].insert(myKey) } else { requests[post.id]?.remove(myKey) }
+        } catch {
+            problem = Board.explain(error)
+        }
     }
 
     private var emptyText: String {
         switch kind {
         case .page(let caller): caller.id == session.myKey ? "You haven't posted yet." : "\(caller.handle) hasn't posted yet."
         case .personal: "Nothing yet. Post something, or follow people from the User List."
-        case .everyone: "No public posts yet."
+        case .everyone: "No posts yet."
+        case .following: "Nobody you follow has posted yet. Follow people from the User List."
+        case .personalOthers: "Nothing from the people you follow yet. Follow people from the User List."
         }
     }
 
@@ -296,11 +363,18 @@ struct FeedFrame: View {
         switch kind {
         case .page(let caller):
             return session.canSeeFeed(of: caller) ? [caller.id] : []
-        case .personal, .everyone:
+        case .personal, .everyone, .following, .personalOthers:
             let callers = try await Board.allCallers()
             handles = Dictionary(callers.map { ($0.id, $0.handle) }, uniquingKeysWith: { a, _ in a })
             if kind == .everyone {
-                return callers.filter { !$0.feedPrivate && !session.hidden.contains($0.id) }.map(\.id)
+                // Public feeds, plus friends-only feeds you may read (yours and your friends').
+                return callers.filter { session.canSeeFeed(of: $0) }.map(\.id)
+            }
+            if kind == .personalOthers {
+                return callers.filter { session.following[$0.id] == true && session.canSeeFeed(of: $0) }.map(\.id)
+            }
+            if kind == .following {
+                return callers.filter { session.following[$0.id] != nil && session.canSeeFeed(of: $0) }.map(\.id)
             }
             let followed = callers.filter { session.following[$0.id] == true && session.canSeeFeed(of: $0) }.map(\.id)
             return [myKey] + followed
@@ -312,6 +386,7 @@ struct FeedFrame: View {
         do {
             posts = try await Board.posts(byAny: authors(myKey: myKey), myKey: myKey)
             problem = nil
+            await loadNotes()
         } catch {
             problem = Board.explain(error)
         }

@@ -18,6 +18,7 @@ import CoreLocationUI
 
 struct ZipCodeScreen: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var finder = ZipFinder()
     @State private var five = ""
     @State private var four = ""
@@ -36,6 +37,8 @@ struct ZipCodeScreen: View {
                     TextField("ZIP", text: $five)
                         .font(AppFont.heading).monospacedDigit()
                         .phoneKeyboard(.numberPad)
+                        // REM: his "yes add it" (2026-11-02): the keyboard offers your own ZIP from your contact card.
+                        .textContentType(.postalCode)
                         .frame(maxWidth: 110)
                         .onChange(of: five) { _, new in five = String(new.filter(\.isNumber).prefix(5)) }
                     Text("-").font(AppFont.heading)
@@ -92,7 +95,17 @@ struct ZipCodeScreen: View {
         .onChange(of: finder.found) { _, found in
             guard let found else { return }
             five = String(found.prefix(5))
-            note = "Filled in from your location. Save to keep it."
+            four = ""
+            // REM: his feedback, build 56 (2026-11-02): "After the zip code was filled why did I have to press save
+            // zipcode? Why didn't it save automatically by saying zipcode saved and automatically < ?" A ZIP read
+            // from location saves itself, says so, and goes back. A typed ZIP still uses Save ZIP Code.
+            Task {
+                await save(five)
+                guard note == "Saved." else { return }
+                note = "ZIP code saved."
+                try? await Task.sleep(for: .seconds(1.2))
+                dismiss()
+            }
         }
     }
 
@@ -128,7 +141,32 @@ final class ZipFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
     func find() {
         finding = true
         problem = nil
-        manager.requestLocation()
+        // REM: his feedback, build 56 (2026-11-02): "When i tapped location it asked location permission i approved
+        // and it cleared my screen but the zip code did not populate until i presented location again it should have
+        // done that with one tap of location". The first tap's reading was asked for before the permission answer
+        // came back and got lost; now it waits for the answer, then reads.
+        switch manager.authorizationStatus {
+        case .notDetermined: waitingForPermission = true
+        default: manager.requestLocation()
+        }
+    }
+
+    private var waitingForPermission = false
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Task { @MainActor in
+            guard self.waitingForPermission else { return }
+            switch self.manager.authorizationStatus {
+            case .notDetermined: return
+            case .authorizedWhenInUse, .authorizedAlways:
+                self.waitingForPermission = false
+                self.manager.requestLocation()
+            default:
+                self.waitingForPermission = false
+                self.finding = false
+                self.problem = "Location wasn't allowed. You can type your ZIP instead."
+            }
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -138,6 +176,8 @@ final class ZipFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
+            // While the permission question is still up, a failure is only "not yet": wait for the answer.
+            if self.waitingForPermission { return }
             self.finding = false
             self.problem = "Couldn't read your location. You can type your ZIP instead."
         }
