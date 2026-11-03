@@ -71,7 +71,7 @@ struct PostNotes: View {
                         }
                         .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } header: { header("Write a note") } footer: {
-                        Text("Notes are anonymous to other callers. Moderators and the Sysop may see who wrote a note, to keep the board safe. Stick to facts and sources.")
+                        Text("Notes are anonymous to other users. Moderators and the Sysop may see who wrote a note, to keep the board safe. Stick to facts and sources.")
                             .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -202,7 +202,7 @@ struct NotesRequested: View {
                     ProgressView()
                 }
             } footer: {
-                Text("Posts callers flagged for a community note. Tap one to read or write notes.").font(AppFont.body)
+                Text("Posts users flagged for a community note. Tap one to read or write notes.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }

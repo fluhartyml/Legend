@@ -47,7 +47,7 @@ final class Session: ObservableObject {
         if on { next.insert(key) } else { next.remove(key) }
         try await Board.saveBlocks(next.sorted())
         blocked = next
-        log(on ? "%UN blocked a caller" : "%UN unblocked a caller")
+        log(on ? "%UN blocked a user" : "%UN unblocked a user")
         guard let myKey else { return }
         if on {
             try await Board.unfollow(key, myKey: myKey)

@@ -74,7 +74,7 @@ struct CallerSettings: View {
                         .font(AppFont.bodyBold).disabled(working)
                     }
                 } header: { header("FaceTime and iMessage") } footer: {
-                    Text("Filled in, you're listed in Comms → FaceTime Directory so callers can FaceTime or iMessage you. Empty, you're not listed.")
+                    Text("Filled in, you're listed in Comms → FaceTime Directory so users can FaceTime or iMessage you. Empty, you're not listed.")
                         .font(AppFont.body)
                 }
 
@@ -85,13 +85,13 @@ struct CallerSettings: View {
                     }
                     ForEach(blocked, id: \.self) { key in
                         HStack {
-                            Text(callers[key]?.handle ?? "A caller").font(AppFont.body)
+                            Text(callers[key]?.handle ?? "A user").font(AppFont.body)
                             Spacer()
                             Button("Unblock") { run { try await session.setBlocked(key, false) } }
                                 .font(AppFont.bodyBold).disabled(working)
                         }
                     }
-                } header: { header("Hidden callers") } footer: {
+                } header: { header("Hidden users") } footer: {
                     Text("People you blocked. Only you see this list.").font(AppFont.body)
                 }
 
@@ -119,7 +119,7 @@ struct CallerSettings: View {
                         Text("Incognito needs the Sysop's permission.").font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Incognito") } footer: {
-                    Text("You still show on Last Callers, but not on Online Now. The Sysop, Co-Sysops and anyone the Sysop allows still see you.")
+                    Text("You still show on Last Users, but not on Online Now. The Sysop, Co-Sysops and anyone the Sysop allows still see you.")
                         .font(AppFont.body)
                 }
 

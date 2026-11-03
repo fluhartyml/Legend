@@ -13,7 +13,7 @@ import SwiftUI
 /// Callers' Media on its own page (Users Menu → Moderation, for moderators who can't open the Sysop Menu).
 struct CallersMedia: View {
     var body: some View {
-        MenuFrame(page: "Callers' Media") { CallersMediaSections() }
+        MenuFrame(page: "Users' Media") { CallersMediaSections() }
     }
 }
 

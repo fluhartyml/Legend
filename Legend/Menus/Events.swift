@@ -329,7 +329,7 @@ struct PostEventView: View {
                     }
                     TextField("Place (optional)", text: $details.location).font(AppFont.body)
                 } footer: {
-                    Text("A Get-Together shows the place on a map and lets callers say Going or Not Going.").font(AppFont.body)
+                    Text("A Get-Together shows the place on a map and lets users say Going or Not Going.").font(AppFont.body)
                 }
                 Section {
                     TextField("Details (optional)", text: $details.notes, axis: .vertical).font(AppFont.body).lineLimit(3...10)

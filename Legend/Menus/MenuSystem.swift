@@ -130,25 +130,25 @@ enum MenuID: String, CaseIterable, Identifiable {
         case .users:
             return [
                 MenuItemSpec(key: "userList", title: "User List", icon: "person.text.rectangle.fill", renegade: "OU", group: "People") { AnyView(UserList()) },
-                MenuItemSpec(key: "lastUsers", title: "Last Callers", icon: "clock.fill", renegade: "OL", group: "Who's On") { AnyView(LastCallers()) },
+                MenuItemSpec(key: "lastUsers", title: "Last Users", icon: "clock.fill", renegade: "OL", group: "Who's On") { AnyView(LastCallers()) },
                 MenuItemSpec(key: "onlineNow", title: "Online Now", icon: "dot.radiowaves.left.and.right", group: "Who's On") { AnyView(OnlineNow()) },
                 MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences, group: "People") { AnyView(ConferencesScreen()) },
                 MenuItemSpec(key: "events", title: "Events", icon: "pin.fill") { AnyView(EventsBoard()) },
                 // REM: moderators (55) can't open the Sysop Menu (250), so Callers' Media is here too, for whoever passes
                 // Moderate Callers' Media.
                 MenuItemSpec(key: "complaints", title: "Complaints", icon: "flag.fill", command: .moderateMedia, group: "Moderation") { AnyView(ComplaintsScreen()) },
-                MenuItemSpec(key: "callersMediaUsers", title: "Callers' Media", icon: "photo.badge.exclamationmark", command: .moderateMedia, group: "Moderation") { AnyView(CallersMedia()) },
+                MenuItemSpec(key: "callersMediaUsers", title: "Users' Media", icon: "photo.badge.exclamationmark", command: .moderateMedia, group: "Moderation") { AnyView(CallersMedia()) },
             ]
         case .sysop:
             return [
-                MenuItemSpec(key: "userEditor", title: "User Editor", icon: "person.3.fill", renegade: "*U", command: .userEditor, group: "Callers") { AnyView(UserEditor()) },
-                MenuItemSpec(key: "validation", title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S", command: .validation, group: "Callers") { AnyView(ValidationScreen()) },
+                MenuItemSpec(key: "userEditor", title: "User Editor", icon: "person.3.fill", renegade: "*U", command: .userEditor, group: "Users") { AnyView(UserEditor()) },
+                MenuItemSpec(key: "validation", title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S", command: .validation, group: "Users") { AnyView(ValidationScreen()) },
                 MenuItemSpec(key: "sysopMail", title: "Sysop Mail", icon: "envelope.open.fill", command: .sysopMail) { AnyView(SysopMailScreen()) },
                 MenuItemSpec(key: "systemInfo", title: "System Info", icon: "character.cursor.ibeam", renegade: "*P", command: .systemInfo, group: "Board Setup") { AnyView(SystemInfoScreen()) },
-                MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports, group: "Callers") { AnyView(ReportsScreen()) },
+                MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports, group: "Users") { AnyView(ReportsScreen()) },
                 MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence, group: "Board Setup") { AnyView(LogonSequenceEditor()) },
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels, group: "Board Setup") { AnyView(SecurityLevels()) },
-                MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops, group: "Callers") { AnyView(UserEditor(coSysopsOnly: true)) },
+                MenuItemSpec(key: "coSysops", title: "Co-Sysops", icon: "person.2.badge.gearshape.fill", command: .coSysops, group: "Users") { AnyView(UserEditor(coSysopsOnly: true)) },
                 MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true, opens: .menuEditor, group: "Menus & Media") { AnyView(MenuEditor()) },
                 // REM: his media engine (2026-11-01): System Media (the board's own) and Clip Art (shared with users).
                 MenuItemSpec(key: "mediaLibrary", title: "Media Library", icon: "photo.stack.fill", command: .mediaLibrary, group: "Menus & Media") {

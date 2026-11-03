@@ -140,7 +140,7 @@ struct FaceTimeDirectory: View {
                     ProgressView()
                 }
             } footer: {
-                Text("Callers who listed a FaceTime and iMessage address in Settings.").font(AppFont.body)
+                Text("Users who listed a FaceTime and iMessage address in Settings.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }

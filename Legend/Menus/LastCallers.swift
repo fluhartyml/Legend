@@ -28,12 +28,12 @@ struct LastCallers: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "Last Callers") {
+        MenuFrame(page: "Last Users") {
             Section {
                 if let rows {
                     let calls = rows.filter { $0.presence.lastLogon != nil }
                         .sorted { $0.presence.lastLogon! > $1.presence.lastLogon! }.prefix(25)
-                    if calls.isEmpty { Text("No calls yet.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if calls.isEmpty { Text("No logons yet.").font(AppFont.body).foregroundStyle(.secondary) }
                     ForEach(Array(calls)) { row in
                         NavigationLink { UserCard(caller: row.caller) } label: {
                             HStack(spacing: 12) {
@@ -51,7 +51,7 @@ struct LastCallers: View {
                     ProgressView()
                 }
             } footer: {
-                Text("Each caller's latest call, newest first.").font(AppFont.body)
+                Text("Each user's latest logon, newest first.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }

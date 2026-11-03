@@ -36,7 +36,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         // intuitive" → "welcome message the screen makes it ambiguous". The case name stays (saved settings use it).
         case .sysopScreen: return "Welcome Message"
         case .oneLiners: return "One-Liners"
-        case .lastCallers: return "Last Callers"
+        case .lastCallers: return "Last Users"
         }
     }
 
@@ -63,10 +63,10 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .newDoors: return "Waits on the Doors Menu."
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."
-        case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every caller reads it on the way in."
-        case .oneLiners: return "The newest one-liners from callers on every Legend board, and a line to add their own."
+        case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every user reads it on the way in."
+        case .oneLiners: return "The newest one-liners from users on every Legend board, and a line to add their own."
         // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
-        case .lastCallers: return "The last 10 callers before them, newest first (incognito callers included, as on the Users Menu)."
+        case .lastCallers: return "The last 10 users before them, newest first (incognito users included, as on the Users Menu)."
         }
     }
 
@@ -205,7 +205,7 @@ struct LogonSequenceView: View {
         case .oneLiners(let lines):
             OneLinersPage(lines: lines) { continueButton }
         case .lastCallers(let list):
-            MenuFrame(page: "Last Callers") {
+            MenuFrame(page: "Last Users") {
                 Section {
                     ForEach(list, id: \.0.id) { caller, when in
                         HStack(spacing: 12) {
@@ -341,7 +341,7 @@ private struct OneLinersPage<Continue: View>: View {
                     }
                 }
             } header: {
-                Text("From callers on every Legend board").font(AppFont.body)
+                Text("From users on every Legend board").font(AppFont.body)
             }
             #if !os(tvOS)
             if !sent {
@@ -354,7 +354,7 @@ private struct OneLinersPage<Continue: View>: View {
                     }
                     .disabled(working || draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 } footer: {
-                    Text("Up to 80 characters. Callers on every Legend board will see it, with your handle and this board's name.")
+                    Text("Up to 80 characters. Users on every Legend board will see it, with your handle and this board's name.")
                         .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                 }
             }
