@@ -220,6 +220,16 @@ final class Session: ObservableObject {
     func start() async {
         // REM: Apple can revoke the sign-in (Settings → Apple Account → Sign in with Apple). Then the saved ID is cleared.
         if let id = appleUserID, await credentialState(id) != .authorized { appleUserID = nil }
+        #if DEBUG
+        // REM: TEST-ONLY DOOR (his OK, 2026-11-02 ~21:00: "can you do this tonight"). UI tests launch with
+        // -LegendUITest so Sign in with Apple's sheet can't stall an unattended run; the board is still entered with the
+        // Mac's real iCloud account (Board.myKey), exactly as after signing in. DEBUG builds only: TestFlight and the App
+        // Store are Release builds, where this code doesn't exist.
+        if ProcessInfo.processInfo.arguments.contains("-LegendUITest") {
+            await enterBoard()
+            return
+        }
+        #endif
         stage = .shuttle
     }
 
