@@ -33,11 +33,21 @@ final class SystemName: ObservableObject {
     @Published private(set) var shuttleText: String
     /// The board's tagline or motto (System Info). Empty = none.
     @Published private(set) var tagline: String
+    /// The Shuttle picture fills the Shuttle's background (System Info). Kept on the device, because the Shuttle shows
+    /// before anyone signs in and can read the board.
+    @Published private(set) var shuttleBackground: Bool
 
     private init() {
         name = UserDefaults.standard.string(forKey: "systemName") ?? System.starterName
         shuttleText = UserDefaults.standard.string(forKey: "shuttleText") ?? System.starterShuttleText
         tagline = UserDefaults.standard.string(forKey: "tagline") ?? ""
+        shuttleBackground = UserDefaults.standard.object(forKey: "shuttleBackground") as? Bool ?? true
+    }
+
+    func setShuttleBackground(_ on: Bool) {
+        guard on != shuttleBackground else { return }
+        shuttleBackground = on
+        UserDefaults.standard.set(on, forKey: "shuttleBackground")
     }
 
     func setTagline(_ new: String) {

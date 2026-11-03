@@ -242,6 +242,16 @@ struct MenuEntry: Identifiable {
 /// Every menu's settings, kept on the System record.
 struct MenusConfig: Codable, Equatable {
     var menus: [String: MenuConfig] = [:]
+    /// Which screens show their picture as the whole background, by key ("shuttle", later each MenuID).
+    /// REM: his words, 2026-11-03: "what if we had a toggle or option for the hero image of a menu to be the menu
+    /// background image?" · "i would like background images on all menus eventually the shuttle is the first one" ·
+    /// "other sysops could use their bbs image as the background image". Optional so older saved menus still read.
+    /// Kept here, in the menus JSON, so it needs no new field in the CloudKit schema.
+    var backgrounds: [String: Bool]? = nil
+
+    /// The Shuttle starts with its picture as the background; every other screen starts without.
+    func background(_ key: String) -> Bool { backgrounds?[key] ?? (key == MenusConfig.shuttle) }
+    static let shuttle = "shuttle"
 
     func config(_ menu: MenuID) -> MenuConfig { menus[menu.rawValue] ?? MenuConfig() }
     func title(_ menu: MenuID) -> String { config(menu).title.flatMap { $0.isEmpty ? nil : $0 } ?? menu.title }

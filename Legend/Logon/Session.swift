@@ -202,6 +202,7 @@ final class Session: ObservableObject {
         SystemName.shared.set(info.name)
         SystemName.shared.setShuttleText(info.shuttleText)
         SystemName.shared.setTagline(info.tagline)
+        SystemName.shared.setShuttleBackground(info.menus.background(MenusConfig.shuttle))
         isCoSysop = info.coSysops.contains(myKey ?? "")
     }
 
@@ -422,6 +423,7 @@ final class Session: ObservableObject {
             SystemName.shared.set(system.name)
             SystemName.shared.setShuttleText(system.shuttleText)
             SystemName.shared.setTagline(system.tagline)
+            SystemName.shared.setShuttleBackground(system.menus.background(MenusConfig.shuttle))
             // REM: if the hero can't be read, the last one this device saw stays up.
             for slot in BoardImageSlot.allCases {
                 do {

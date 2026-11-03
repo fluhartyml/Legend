@@ -17,8 +17,16 @@ struct ShuttleLogon: View {
     @State private var contacting = false
     @State private var otherBoards = false
     @ObservedObject private var systemName = SystemName.shared
+    @ObservedObject private var images = BoardImages.shared
 
     var body: some View {
+        // REM: his words, 2026-11-03: "what if we had a toggle or option for the hero image of a menu to be the menu
+        // background image? text may get hidden in the image, how could we handle it?" → the picture fills the screen,
+        // and every word and button sits on frosted glass, which blurs whatever is behind it, so the text keeps its
+        // contrast on any picture. "im suust worried about the text on the shuttle menu that says sign in ...
+        // application next" → that line shares a glass card with Sign in with Apple. System Info → Shuttle Picture as
+        // Background turns it off.
+        let background = systemName.shuttleBackground
         VStack(alignment: .leading, spacing: 24) {
             // REM: his word, 2026-10-31: the Legend logo sits to the left of the board name, build line and page name.
             HStack(alignment: .center, spacing: 16) {
@@ -30,50 +38,95 @@ struct ShuttleLogon: View {
                     BuildLine()
                     Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
                 }
+                if background { Spacer(minLength: 0) }
             }
-            // REM: the board's hero (System Info → Hero Image); the shuttle cockpit until the Sysop picks one.
-            HeroView()
-            // REM: "connect" and "users", never "call" or "callers" — nothing dials. His word 2026-10-31: "callers" was "a tad bit deceitful."
-            // REM: the Sysop writes this line in System Info → Shuttle Message.
-            Text(systemName.shuttleText)
-                .font(AppFont.body)
-                // REM: his feedback, build 44 on the iPhone 11 Pro: "Login text is truncated." The hero's layoutPriority
-                // squeezed this line to one row. The message keeps its full height; the hero (min 220) gives way.
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            if let problem {
-                Text(problem).font(AppFont.body).foregroundStyle(.red)
+            .shuttleGlass(background)
+            if background {
+                Spacer(minLength: 0)
+            } else {
+                // REM: the board's hero (System Info → Hero Image); the shuttle cockpit until the Sysop picks one.
+                HeroView()
             }
-            SignInWithAppleButton(.signIn) { request in
-                request.requestedScopes = [.email]
-            } onCompletion: { result in
-                switch result {
-                case .success(let authorization):
-                    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
-                    problem = nil
-                    Task { await session.signedIn(credential) }
-                case .failure(let error):
-                    // REM: tapping Cancel on Apple's sheet isn't a problem worth a red line.
-                    if (error as? ASAuthorizationError)?.code != .canceled {
-                        problem = error.localizedDescription
+            VStack(alignment: .leading, spacing: 16) {
+                // REM: "connect" and "users", never "call" or "callers" — nothing dials. His word 2026-10-31: "callers" was "a tad bit deceitful."
+                // REM: the Sysop writes this line in System Info → Shuttle Message.
+                Text(systemName.shuttleText)
+                    .font(AppFont.body)
+                    // REM: his feedback, build 44 on the iPhone 11 Pro: "Login text is truncated." The hero's layoutPriority
+                    // squeezed this line to one row. The message keeps its full height; the hero (min 220) gives way.
+                    .fixedSize(horizontal: false, vertical: true)
+                if !background { Spacer(minLength: 0) }
+                if let problem {
+                    Text(problem).font(AppFont.body).foregroundStyle(.red)
+                }
+                SignInWithAppleButton(.signIn) { request in
+                    request.requestedScopes = [.email]
+                } onCompletion: { result in
+                    switch result {
+                    case .success(let authorization):
+                        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
+                        problem = nil
+                        Task { await session.signedIn(credential) }
+                    case .failure(let error):
+                        // REM: tapping Cancel on Apple's sheet isn't a problem worth a red line.
+                        if (error as? ASAuthorizationError)?.code != .canceled {
+                            problem = error.localizedDescription
+                        }
                     }
                 }
+                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                .frame(height: 56)
             }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-            .frame(height: 56)
-            // REM: his word, 2026-10-30: the Shuttle needs a way to reach the Sysop, for someone banned or locked out.
-            Button { contacting = true } label: {
-                Label("Contact the Sysop", systemImage: "envelope.fill").font(AppFont.bodyBold)
+            .frame(maxWidth: background ? .infinity : nil, alignment: .leading)
+            .shuttleGlass(background)
+            VStack(spacing: 16) {
+                // REM: his word, 2026-10-30: the Shuttle needs a way to reach the Sysop, for someone banned or locked out.
+                Button { contacting = true } label: {
+                    Label("Contact the Sysop", systemImage: "envelope.fill").font(AppFont.bodyBold)
+                }
+                .frame(maxWidth: .infinity)
+                // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").
+                Button { otherBoards = true } label: {
+                    Label("Other Systems", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
-            // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").
-            Button { otherBoards = true } label: {
-                Label("Other Systems", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
-            }
-            .frame(maxWidth: .infinity)
+            .shuttleGlass(background)
         }
         .padding(24)
+        .background {
+            if background {
+                // REM: fills the screen and is cropped to it; the picture is decoration, so VoiceOver skips it.
+                GeometryReader { space in
+                    images.image(.hero)?
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: space.size.width, height: space.size.height)
+                        .clipped()
+                }
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+            }
+        }
         .sheet(isPresented: $contacting) { ContactSysop() }
         .sheet(isPresented: $otherBoards) { OtherBoardsScreen() }
+    }
+}
+
+private extension View {
+    /// A frosted-glass card behind a group of Shuttle words and buttons, when the picture is the background.
+    /// Liquid Glass on OS 26 and later; the system's thick material before that. Both blur what's behind them.
+    @ViewBuilder
+    func shuttleGlass(_ on: Bool) -> some View {
+        if on {
+            let card = padding(16)
+            if #available(iOS 26, macOS 26, tvOS 26, *) {
+                card.glassEffect(.regular, in: .rect(cornerRadius: 20))
+            } else {
+                card.background(.thickMaterial, in: RoundedRectangle(cornerRadius: 20))
+            }
+        } else {
+            self
+        }
     }
 }

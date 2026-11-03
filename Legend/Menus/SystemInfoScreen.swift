@@ -24,6 +24,8 @@ struct SystemInfoScreen: View {
     @State private var webAddress = ""
     @State private var shuttleText = ""
     @State private var tagline = ""
+    @State private var shuttleBackground = true
+    @State private var backgroundNote: String?
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
@@ -96,6 +98,15 @@ struct SystemInfoScreen: View {
                 ForEach(BoardImageSlot.allCases.filter { !$0.isMenu }) { slot in
                     BoardImagePicker(slot: slot)
                 }
+                Section {
+                    Toggle(isOn: $shuttleBackground) {
+                        Text("Shuttle Picture as Background").font(AppFont.bodyBold)
+                    }
+                    .onChange(of: shuttleBackground) { _, on in Task { await saveBackground(on) } }
+                } footer: {
+                    Text(backgroundNote ?? "On, the Shuttle picture fills the whole Shuttle Logon, and its words and buttons sit on frosted glass so they stay readable. Off, the picture shows above the words.")
+                        .font(AppFont.body)
+                }
                 // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
                 Section {
                     BuildStampText()
@@ -111,6 +122,20 @@ struct SystemInfoScreen: View {
             webAddress = info.webAddress
             shuttleText = info.shuttleText
             tagline = info.tagline
+            shuttleBackground = info.menus.background(MenusConfig.shuttle)
+        }
+    }
+
+    private func saveBackground(_ on: Bool) async {
+        guard var info = session.system, info.menus.background(MenusConfig.shuttle) != on else { return }
+        info.menus.backgrounds = (info.menus.backgrounds ?? [:]).merging([MenusConfig.shuttle: on]) { _, new in new }
+        do {
+            try await Board.saveMenus(info.menus)
+            session.systemChanged(info)
+            backgroundNote = "Saved."
+        } catch {
+            backgroundNote = Board.explain(error)
+            shuttleBackground = !on
         }
     }
 
