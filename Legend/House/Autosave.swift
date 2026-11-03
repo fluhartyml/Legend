@@ -24,7 +24,12 @@ private struct Autosave<V: Equatable>: ViewModifier {
             .onAppear { if lastSaved == nil { lastSaved = value } }
             .task(id: value) {
                 try? await Task.sleep(for: .milliseconds(800))
-                guard !Task.isCancelled, dirty, ready else { return }
+                guard !Task.isCancelled else { return }
+                // REM: code check 2026-11-02 (#36 FAIL): the first value seen can be the blank draft before the editor
+                // loads its data, and undoing to it would wipe rules or levels. Whenever nothing is unsaved, the current
+                // value IS what's stored, so it becomes the undo baseline.
+                guard dirty else { lastSaved = value; return }
+                guard ready else { return }
                 let before = lastSaved
                 await save()
                 lastSaved = value

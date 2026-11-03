@@ -4,7 +4,9 @@
 > will push a fixed build and then go by your checklist."
 > Fixed in code → `[x] fixed`. After the fixed build is on his phone, we test each and mark `✅ tested` or `❌ again`.
 
-**Fixed builds:** **58** (`0727581`, #1–31) uploaded 19:33–19:37 · **60** (`01a4a55`, adds #32) uploaded 19:47–19:51, iPhone + Mac + Apple TV, 2026-11-02. Schema: linchpin deployed; playground deployed for 58; `Complaint` (60) needs one more import + deploy. · **next build** carries #34–48 (Nov 2 evening).
+**Fixed builds:** **58** (`0727581`, #1–31) uploaded 19:33–19:37 · **60** (`01a4a55`, adds #32) uploaded 19:47–19:51, iPhone + Mac + Apple TV, 2026-11-02. Schema: linchpin deployed; playground deployed for 58; `Complaint` (60) needs one more import + deploy. · **63** (`888c1f7`, #34–48) uploaded 20:40–20:44 · **64**: code-check fixes for #6 (log off and on again counts a new call) and #36 (undo can no longer restore a blank draft).
+
+> Code check (read-only, 2026-11-02 night): 21 PASS · 22 PASS-WITH-NOTE · 2 FAIL (#6, #36 — fixed in 64) · 3 N/A. Details: `CHECKLIST-CODE-VERIFICATION-2026-11-02.md`. Security audit: `SECURITY-AUDIT-2026-11-02.md`.
 
 | # | Feedback (his words) | From | Fix | Test it like this | Status |
 |---|---|---|---|---|---|

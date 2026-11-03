@@ -448,6 +448,9 @@ final class Session: ObservableObject {
 
     func logoff() {
         log("%UN logged off")
+        // REM: code check 2026-11-02 (#6 FAIL): logging back on in the same launch is a new call, so the logon sequence,
+        // the Logons count and Last Callers run again.
+        loggedOnThisLaunch = false
         Movements.opened = nil
         leavePresence()
         appleUserID = nil
