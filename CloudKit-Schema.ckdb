@@ -462,6 +462,8 @@ DEFINE SCHEMA
         "___recordID"   REFERENCE,
         author          STRING QUERYABLE,
         handle          STRING,
+        image           ASSET,
+        pictureOf       STRING,
         text            STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",

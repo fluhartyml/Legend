@@ -280,11 +280,9 @@ enum Board {
     static func posts(ids: [String], myKey: String) async throws -> [Post] {
         guard !ids.isEmpty else { return [] }
         let results = try await board.records(for: ids.map { CKRecord.ID(recordName: $0) })
-        return results.compactMap { id, result -> Post? in
-            guard let record = try? result.get(), let author = record["author"] as? String,
-                  creator(of: record, myKey: myKey) == author else { return nil }
-            return Post(id: id.recordName, author: author, handle: record["handle"] as? String ?? "",
-                        text: record["text"] as? String ?? "", posted: record.creationDate)
+        return results.compactMap { _, result -> Post? in
+            guard let record = try? result.get() else { return nil }
+            return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
     }
@@ -834,28 +832,55 @@ enum Board {
         let handle: String
         let text: String
         let posted: Date?
+        /// REM: his words, 2026-11-03: "i want posts to be multimedia if the imbed a youtube link or a picture from their
+        /// camera". Step 1 of 3 (pictures; link previews and YouTube follow). The picture is a COPY kept in the post, so a
+        /// profile-picture post still shows that picture after it changes again.
+        var image: Data? = nil
+        /// For an automatic profile-picture or banner post: that picture's record name ("avatar-<key>"), so taking the
+        /// picture down hides it in the post too. Nil for an ordinary post.
+        var pictureOf: String? = nil
+    }
+
+    /// One Post record → a Post, or nil if its author didn't really make it (anyone can create a record).
+    private static func post(from record: CKRecord, myKey: String) -> Post? {
+        guard let author = record["author"] as? String, creator(of: record, myKey: myKey) == author else { return nil }
+        let image = (record["image"] as? CKAsset)?.fileURL.flatMap { try? Data(contentsOf: $0) }
+        return Post(id: record.recordID.recordName, author: author,
+                    handle: record["handle"] as? String ?? "",
+                    text: record["text"] as? String ?? "",
+                    posted: record.creationDate,
+                    image: image,
+                    pictureOf: record["pictureOf"] as? String)
     }
 
     /// A user's posts, newest first. A post counts only if its author really made it (anyone can create a record).
     static func posts(by author: String, myKey: String) async throws -> [Post] {
         let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author == %@", author))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
-        return results.compactMap { id, result -> Post? in
-            guard let record = try? result.get(), creator(of: record, myKey: myKey) == author else { return nil }
-            return Post(id: id.recordName, author: author,
-                        handle: record["handle"] as? String ?? "",
-                        text: record["text"] as? String ?? "",
-                        posted: record.creationDate)
+        return results.compactMap { _, result -> Post? in
+            guard let record = try? result.get() else { return nil }
+            return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
     }
 
-    /// I post to my own feed.
-    static func post(_ text: String, handle: String, myKey: String) async throws {
+    /// I post to my own feed, with a picture if I chose one (pass it through BoardImages.prepared first).
+    static func post(_ text: String, image: Data? = nil, pictureOf: String? = nil, handle: String, myKey: String) async throws {
         let record = CKRecord(recordType: "Post", recordID: CKRecord.ID(recordName: "post-\(UUID().uuidString)"))
         record["author"] = myKey
         record["handle"] = handle
         record["text"] = text
+        // REM: image and pictureOf are written only when there is one, so a text post still works on a board whose
+        // Production schema doesn't have the new fields yet.
+        var file: URL?
+        if let image {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("post-\(UUID().uuidString).png")
+            try image.write(to: url)
+            file = url
+            record["image"] = CKAsset(fileURL: url)
+        }
+        defer { if let file { try? FileManager.default.removeItem(at: file) } }
+        if let pictureOf { record["pictureOf"] = pictureOf }
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
@@ -869,13 +894,9 @@ enum Board {
         guard !authors.isEmpty else { return [] }
         let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author IN %@", authors))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
-        return results.compactMap { id, result -> Post? in
-            guard let record = try? result.get(), let author = record["author"] as? String,
-                  creator(of: record, myKey: myKey) == author else { return nil }
-            return Post(id: id.recordName, author: author,
-                        handle: record["handle"] as? String ?? "",
-                        text: record["text"] as? String ?? "",
-                        posted: record.creationDate)
+        return results.compactMap { _, result -> Post? in
+            guard let record = try? result.get() else { return nil }
+            return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
     }

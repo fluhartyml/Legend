@@ -204,6 +204,8 @@ struct FeedFrame: View {
     @State private var notesFor: Board.Post?
     /// Note requests: post id → who asked.
     @State private var requests: [String: Set<String>] = [:]
+    /// Pictures taken down (Board.takenDown), copied so this list redraws when a moderator acts.
+    @State private var down: Set<String> = []
 
     private var showsPostBox: Bool {
         switch kind {
@@ -277,7 +279,8 @@ struct FeedFrame: View {
                             Text(post.author == session.myKey ? "You" : handles[post.author] ?? post.handle)
                                 .font(AppFont.bodyBold)
                         }
-                        Text(post.text).font(AppFont.body)
+                        if !post.text.isEmpty { Text(post.text).font(AppFont.body) }
+                        if let image = post.image, !pictureDown(post) { PostPicture(data: image) }
                         Text(post.posted?.formatted(date: .abbreviated, time: .shortened) ?? "")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         ForEach((notes[post.id] ?? []).filter(\.isShown)) { note in CommunityNoteBox(note: note) }
@@ -313,6 +316,14 @@ struct FeedFrame: View {
                     .contextMenu {
                         if post.author == session.myKey {
                             Button(role: .destructive) { Task { await delete(post) } } label: { Text("Delete") }
+                        }
+                        // REM: a moderator can't delete someone else's record (CloudKit), so a Takedown hides the
+                        // picture everywhere, as in Users' Media. The post's words stay.
+                        if post.image != nil, session.can(.moderateMedia) {
+                            let down = down.contains(post.id)
+                            Button(role: down ? nil : .destructive) { Task { await takeDown(post, !down) } } label: {
+                                Text(down ? "Restore Picture" : "Take Down Picture")
+                            }
                         }
                     }
                 }
@@ -381,6 +392,7 @@ struct FeedFrame: View {
         guard let myKey = session.myKey else { loading = false; return }
         do {
             posts = try await Board.posts(byAny: authors(myKey: myKey), myKey: myKey)
+            down = Board.takenDown
             problem = nil
             await loadNotes()
         } catch {
@@ -405,6 +417,22 @@ struct FeedFrame: View {
         working = false
     }
 
+    /// A post's picture is hidden if the post was taken down, or (for a profile-picture post) that picture was.
+    private func pictureDown(_ post: Board.Post) -> Bool {
+        down.contains(post.id) || post.pictureOf.map(down.contains) == true
+    }
+
+    private func takeDown(_ post: Board.Post, _ on: Bool) async {
+        guard let myKey = session.myKey else { return }
+        do {
+            try await Board.takeDown(post.id, on, myKey: myKey)
+            session.log(on ? "%UN took down a picture in a post by \(post.handle)" : "%UN restored a picture in a post by \(post.handle)")
+            down = Board.takenDown
+        } catch {
+            problem = Board.explain(error)
+        }
+    }
+
     private func delete(_ post: Board.Post) async {
         do {
             try await Board.deletePost(post.id)
@@ -412,5 +440,25 @@ struct FeedFrame: View {
         } catch {
             problem = Board.explain(error)
         }
+    }
+}
+
+/// A post's picture, decoded once, fitted to the row.
+struct PostPicture: View {
+    let data: Data
+    @State private var image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 420)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .accessibilityLabel("Picture")
+            } else {
+                Color.secondary.opacity(0.15).frame(height: 160).clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .task(id: data) { image = BoardImages.cgImage(from: data) }
     }
 }

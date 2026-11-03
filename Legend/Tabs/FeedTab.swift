@@ -7,6 +7,7 @@
 //  REM: his words, 2026-11-02: "i want the feed tab to be the public feed of everyone in the smitty bunch app or legend
 //  app or the metephoracal bullitin board members". (Build 50 had Feed as your own page; that moved to Profile.)
 
+import PhotosUI
 import SwiftUI
 
 struct FeedTab: View {
@@ -75,6 +76,15 @@ private struct ComposePost: View {
     @State private var text = ""
     @State private var working = false
     @State private var problem: String?
+    // REM: his words, 2026-11-03: "i want posts to be multimedia if the imbed a youtube link or a picture from their
+    // camera". Step 1: one picture per post, from the photo library or (iPhone/iPad) the camera.
+    @State private var picture: Data?
+    @State private var pick: PhotosPickerItem?
+    @State private var takingPhoto = false
+
+    private var canPost: Bool {
+        !working && (picture != nil || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
 
     var body: some View {
         NavigationStack {
@@ -87,17 +97,63 @@ private struct ComposePost: View {
                          : "Your posts show on your page and in the Feed tab for everyone.")
                         .font(AppFont.body)
                 }
+                Section {
+                    if let picture, let image = BoardImages.cgImage(from: picture) {
+                        Image(decorative: image, scale: 1).resizable().scaledToFit()
+                            .frame(maxHeight: 320).clipShape(RoundedRectangle(cornerRadius: 10))
+                            .accessibilityLabel("The picture for your post")
+                        Button(role: .destructive) { self.picture = nil } label: {
+                            Label("Remove Picture", systemImage: "trash").font(AppFont.body)
+                        }
+                    }
+                    PhotosPicker(selection: $pick, matching: .images) {
+                        Label(picture == nil ? "Add a Picture" : "Choose a Different Picture", systemImage: "photo")
+                            .font(AppFont.bodyBold)
+                    }
+                    #if os(iOS)
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button { takingPhoto = true } label: {
+                            Label("Take a Photo", systemImage: "camera").font(AppFont.bodyBold)
+                        }
+                    }
+                    #endif
+                }
                 if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
             }
             .navigationTitle("New Post")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Post") { Task { await post() } }
-                        .disabled(working || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Post") { Task { await post() } }.disabled(!canPost)
                 }
             }
+            .onChange(of: pick) { _, item in
+                guard let item else { return }
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    pick = nil
+                    use(data)
+                }
+            }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $takingPhoto) {
+                CameraPicker { data in
+                    takingPhoto = false
+                    if let data { use(data) }
+                }
+                .ignoresSafeArea()
+            }
+            #endif
         }
+    }
+
+    private func use(_ data: Data?) {
+        guard let data, let ready = BoardImages.prepared(data) else {
+            problem = "That picture couldn't be used. Try another."
+            return
+        }
+        problem = nil
+        picture = ready
     }
 
     private func post() async {
@@ -105,14 +161,45 @@ private struct ComposePost: View {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         working = true
         do {
-            try await Board.post(body, handle: me.handle, myKey: key)
-            session.log("%UN posted: \"\(String(body.prefix(120)))\"")
+            try await Board.post(body, image: picture, handle: me.handle, myKey: key)
+            session.log("%UN posted\(picture == nil ? "" : " a picture"): \"\(String(body.prefix(120)))\"")
             done()
             dismiss()
         } catch {
             problem = Board.explain(error)
         }
         working = false
+    }
+}
+#endif
+
+#if os(iOS)
+/// Apple's camera screen. Hands back the photo taken, or nil if cancelled. Nothing is saved to the photo library.
+struct CameraPicker: UIViewControllerRepresentable {
+    let finished: (Data?) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(finished: finished) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let finished: (Data?) -> Void
+        init(finished: @escaping (Data?) -> Void) { self.finished = finished }
+
+        func imagePickerController(_ picker: UIImagePickerController,
+                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            let image = info[.originalImage] as? UIImage
+            finished(image?.jpegData(compressionQuality: 0.9))
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { finished(nil) }
     }
 }
 #endif

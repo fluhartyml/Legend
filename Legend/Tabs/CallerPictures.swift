@@ -189,6 +189,18 @@ struct CallerPictureButtons: View {
             try await Board.saveCallerPicture(kind, data, myKey: key)
             pictures.set(kind, data, for: key)
             note = data == nil ? "Removed." : "Saved. Everyone on the system sees it."
+            // REM: his words, 2026-11-03: "when a user changes their profile picture or banner i want it to show up as a
+            // post from that user". A copy goes in the post. Removing a picture posts nothing. If the post fails, the
+            // picture is still saved, so the failure is logged rather than shown as a failed save.
+            if let data, let me = session.me {
+                let text = kind == .avatar ? "Changed their profile picture." : "Changed their banner."
+                do {
+                    try await Board.post(text, image: data, pictureOf: kind.recordName(key), handle: me.handle, myKey: key)
+                    session.log("%UN posted: \"\(text)\"")
+                } catch {
+                    session.log("%UN changed a picture; the post about it failed: \(Board.explain(error))")
+                }
+            }
         } catch {
             note = Board.explain(error)
         }
