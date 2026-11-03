@@ -4,7 +4,7 @@
 > will push a fixed build and then go by your checklist."
 > Fixed in code → `[x] fixed`. After the fixed build is on his phone, we test each and mark `✅ tested` or `❌ again`.
 
-**Fixed build:** **58** (`0727581`), uploaded to TestFlight for iPhone, Mac and Apple TV on 2026-11-02 at 19:33–19:37. Schema: linchpin deployed 19:3x; playground pending his import + deploy.
+**Fixed builds:** **58** (`0727581`, #1–31) uploaded 19:33–19:37 · **60** (`01a4a55`, adds #32) uploaded 19:47–19:51, iPhone + Mac + Apple TV, 2026-11-02. Schema: linchpin deployed; playground deployed for 58; `Complaint` (60) needs one more import + deploy.
 
 | # | Feedback (his words) | From | Fix | Test it like this | Status |
 |---|---|---|---|---|---|
