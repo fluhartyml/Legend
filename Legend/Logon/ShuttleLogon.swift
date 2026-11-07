@@ -18,6 +18,9 @@ struct ShuttleLogon: View {
     @State private var otherBoards = false
     @ObservedObject private var systemName = SystemName.shared
     @ObservedObject private var images = BoardImages.shared
+    #if os(tvOS)
+    @StateObject private var appleSignIn = AppleSignInRunner()
+    #endif
 
     var body: some View {
         // REM: his words, 2026-11-03: "what if we had a toggle or option for the hero image of a menu to be the menu
@@ -59,23 +62,29 @@ struct ShuttleLogon: View {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
                 }
+                #if os(tvOS)
+                // REM: his report 2026-11-06 21:4x on the Apple TV: "when i focus on the sign in with apple and press
+                // center button nothing happens, no sign in dialog or anything as if the button is a placeholder".
+                // SwiftUI's SignInWithAppleButton took focus but never started the request on tvOS, so the TV gets a
+                // plain Button that runs Apple's ASAuthorizationController itself. Same look, same email scope.
+                Button { appleSignIn.start(finished) } label: {
+                    Label("Sign in with Apple", systemImage: "apple.logo")
+                        .font(AppFont.bodyBold)
+                        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(colorScheme == .dark ? Color.white : Color.black, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("signInWithApple")
+                #else
                 SignInWithAppleButton(.signIn) { request in
                     request.requestedScopes = [.email]
                 } onCompletion: { result in
-                    switch result {
-                    case .success(let authorization):
-                        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
-                        problem = nil
-                        Task { await session.signedIn(credential) }
-                    case .failure(let error):
-                        // REM: tapping Cancel on Apple's sheet isn't a problem worth a red line.
-                        if (error as? ASAuthorizationError)?.code != .canceled {
-                            problem = error.localizedDescription
-                        }
-                    }
+                    finished(result)
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .frame(height: 56)
+                #endif
             }
             .frame(maxWidth: background ? .infinity : nil, alignment: .leading)
             .shuttleGlass(background)
@@ -111,7 +120,61 @@ struct ShuttleLogon: View {
         .sheet(isPresented: $contacting) { ContactSysop() }
         .sheet(isPresented: $otherBoards) { OtherBoardsScreen() }
     }
+
+    /// Sign in with Apple finished, from either button.
+    private func finished(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else { return }
+            problem = nil
+            Task { await session.signedIn(credential) }
+        case .failure(let error):
+            // REM: tapping Cancel on Apple's sheet isn't a problem worth a red line.
+            if (error as? ASAuthorizationError)?.code != .canceled {
+                problem = error.localizedDescription
+            }
+        }
+    }
 }
+
+#if os(tvOS)
+/// Runs Apple's sign-in sheet for the Apple TV's plain Sign in with Apple button.
+@MainActor
+final class AppleSignInRunner: NSObject, ObservableObject, ASAuthorizationControllerDelegate,
+                               ASAuthorizationControllerPresentationContextProviding {
+    private var controller: ASAuthorizationController?
+    private var done: ((Result<ASAuthorization, Error>) -> Void)?
+
+    func start(_ done: @escaping (Result<ASAuthorization, Error>) -> Void) {
+        self.done = done
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.email] // his word 10-30: always ask for an email address
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        self.controller = controller // kept alive until Apple answers
+        controller.performRequests()
+    }
+
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithAuthorization authorization: ASAuthorization) {
+        done?(.success(authorization)); finish()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        done?(.failure(error)); finish()
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow } ?? ASPresentationAnchor()
+    }
+
+    private func finish() { controller = nil; done = nil }
+}
+#endif
 
 private extension View {
     /// A frosted-glass card behind a group of Shuttle words and buttons, when the picture is the background.

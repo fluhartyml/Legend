@@ -8,10 +8,19 @@
 
 /* Begin PBXBuildFile section */
 		0BF2CEF2451378E67D38778C /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE2C41A2C413C650D4286E67 /* Cocoa.framework */; };
+		C5A52AD85290820A842B8F32 /* LegendTVUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE51D56CE2E4A23DDDB69603 /* LegendTVUITests.swift */; };
+		C6DF0636701C21AC5F400919 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 70BD7E269D0E2131B6E586EE /* Foundation.framework */; };
 		FA9B0ED38EB4C41E26255578 /* LegendUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 808E76FF9DFBE3FDCF2E5800 /* LegendUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		DE6C349B7C7E78AEF86F4841 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = LG0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = LG0000000000000000000010;
+			remoteInfo = Legend;
+		};
 		EC2D303394742744FC9431D8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = LG0000000000000000000001 /* Project object */;
@@ -23,8 +32,11 @@
 
 /* Begin PBXFileReference section */
 		4E5E89CDFEF9953EFFE7AE6D /* LegendUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LegendUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		70BD7E269D0E2131B6E586EE /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		808E76FF9DFBE3FDCF2E5800 /* LegendUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LegendUITests.swift; sourceTree = "<group>"; };
+		A944EE52C3E374897D125AF8 /* LegendTVUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LegendTVUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE2C41A2C413C650D4286E67 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.0.sdk/System/Library/Frameworks/Cocoa.framework; sourceTree = DEVELOPER_DIR; };
+		BE51D56CE2E4A23DDDB69603 /* LegendTVUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LegendTVUITests.swift; sourceTree = "<group>"; };
 		LG0000000000000000000011 /* Legend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Legend.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -47,6 +59,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5FEB85F2A07F7BFFDB36DA9F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C6DF0636701C21AC5F400919 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		LG0000000000000000000021 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -66,10 +86,19 @@
 			path = LegendUITests;
 			sourceTree = "<group>";
 		};
+		45BB880B33273BEDC3BD0666 /* tvOS */ = {
+			isa = PBXGroup;
+			children = (
+				70BD7E269D0E2131B6E586EE /* Foundation.framework */,
+			);
+			name = tvOS;
+			sourceTree = "<group>";
+		};
 		8BD8630B414C3218F2D6B944 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				E64C188A7467B45B783713A1 /* OS X */,
+				45BB880B33273BEDC3BD0666 /* tvOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -82,6 +111,15 @@
 			name = "OS X";
 			sourceTree = "<group>";
 		};
+		F6A3ED368063C573EB96C16B /* LegendTVUITests */ = {
+			isa = PBXGroup;
+			children = (
+				BE51D56CE2E4A23DDDB69603 /* LegendTVUITests.swift */,
+			);
+			name = LegendTVUITests;
+			path = LegendTVUITests;
+			sourceTree = "<group>";
+		};
 		LG0000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
@@ -89,6 +127,7 @@
 				LG0000000000000000000003 /* Products */,
 				8BD8630B414C3218F2D6B944 /* Frameworks */,
 				01D0FC00AC840A3E739DBD36 /* LegendUITests */,
+				F6A3ED368063C573EB96C16B /* LegendTVUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -97,6 +136,7 @@
 			children = (
 				LG0000000000000000000011 /* Legend.app */,
 				4E5E89CDFEF9953EFFE7AE6D /* LegendUITests.xctest */,
+				A944EE52C3E374897D125AF8 /* LegendTVUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -120,6 +160,24 @@
 			name = LegendUITests;
 			productName = LegendUITests;
 			productReference = 4E5E89CDFEF9953EFFE7AE6D /* LegendUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		E9468F23F8A56AC38A83B60A /* LegendTVUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1186BDB7401E8B69FF4C5EB4 /* Build configuration list for PBXNativeTarget "LegendTVUITests" */;
+			buildPhases = (
+				EDA5707366CFBDCBC83BF796 /* Sources */,
+				5FEB85F2A07F7BFFDB36DA9F /* Frameworks */,
+				DF66940DA7EDC96F2B0771DF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2FE1257AD078834437BB569F /* PBXTargetDependency */,
+			);
+			name = LegendTVUITests;
+			productName = LegendTVUITests;
+			productReference = A944EE52C3E374897D125AF8 /* LegendTVUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		LG0000000000000000000010 /* Legend */ = {
@@ -173,12 +231,20 @@
 			targets = (
 				LG0000000000000000000010 /* Legend */,
 				1A1DC04B5B3A23FA25ACD2BA /* LegendUITests */,
+				E9468F23F8A56AC38A83B60A /* LegendTVUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A1F24C361FC8ACBF4E2A8579 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF66940DA7EDC96F2B0771DF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -203,6 +269,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EDA5707366CFBDCBC83BF796 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C5A52AD85290820A842B8F32 /* LegendTVUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		LG0000000000000000000020 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -213,6 +287,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		2FE1257AD078834437BB569F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Legend;
+			target = LG0000000000000000000010 /* Legend */;
+			targetProxy = DE6C349B7C7E78AEF86F4841 /* PBXContainerItemProxy */;
+		};
 		E93BFA079FC34E1C59852D8F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = Legend;
@@ -222,6 +302,22 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		170231F769344447A1E3FB42 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3X3F6UJ44H;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sandbox.legendapp.tvuitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Legend;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		7C740BBC54100015BFF10390 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -251,6 +347,21 @@
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
 				TEST_TARGET_NAME = Legend;
+			};
+			name = Debug;
+		};
+		EC651329221F6EBF1ADD70BC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 3X3F6UJ44H;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sandbox.legendapp.tvuitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Legend;
+				TVOS_DEPLOYMENT_TARGET = 18.0;
 			};
 			name = Debug;
 		};
@@ -306,7 +417,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "$(LEGEND_MAC_ENTITLEMENTS:default=Legend.entitlements)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -345,7 +456,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 72;
+				CURRENT_PROJECT_VERSION = 73;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -375,6 +486,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		1186BDB7401E8B69FF4C5EB4 /* Build configuration list for PBXNativeTarget "LegendTVUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				170231F769344447A1E3FB42 /* Release */,
+				EC651329221F6EBF1ADD70BC /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		BAEC94ADD3F29DBF28DC934A /* Build configuration list for PBXNativeTarget "LegendUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
