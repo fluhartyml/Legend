@@ -130,3 +130,17 @@
 | 84 | Bonus points: 10 location, 10 email, 50 all, 100 mailing list (is 50 on top or total? open) | L602–622 | [ ] |
 | 85 | New iCloud account on the phone → start fresh (run Start Over) | L281, L360 | 🛡 covered by Legend: profile is read from iCloud by account key (`Session.enterBoard`), Sign in with Apple at every fresh launch. Verify after move. [ ] |
 | 86 | "Email given" must live in iCloud, not only on the phone | L491–499 | 🛡 covered by Legend: email kept in the private Account record in iCloud (`Board.saveAccount`). Verify after move. [ ] |
+
+## 10. Builds 221–231 (added 2026-11-08)
+| # | Feature | First commit | In Legend? | After move |
+|---|---|---|---|---|
+| 87 | Setup screen explains Notifications and Health before Apple asks, check mark once on (221) | 3df6ee9 | ➖ | [ ] |
+| 88 | Shakedown robot + text scales live with text size, San Francisco kept (222–224) | a1047d5, 9073ac6, 54bed18 | ⚠️ | [ ] |
+| 89 | Deeper green on text buttons so they pass contrast (225) | bc9f8f2 | ➖ | [ ] |
+| 90 | Home greets you by your application name (226) | 0f5ecd0 | ➖ | [ ] |
+| 91 | Settings: Access Notifications and Access Health on/off (227) | 1e63f97 | ⚠️ | [ ] |
+| 92 | "Body Metrics" instead of "Body Stats" (228) | d9b1a5d | ➖ | [ ] |
+| 93 | Inbox: a direct message opens in full (229) | 2041330 | ➖ | [ ] |
+| 94 | Find a Group: + New Group for level 11 and up (230) | f3010e4 | ⚠️ (Legend Conferences) | [ ] |
+| 95 | New Group: swipe down keeps work, Cancel asks; live card preview with samples (231) | b8c927d | ➖ | [ ] |
+

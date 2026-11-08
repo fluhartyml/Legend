@@ -17,13 +17,14 @@ struct ContactSysop: View {
     @State private var sending = false
     @State private var sent = false
     @State private var problem: String?
+    @ObservedObject private var system = SystemName.shared
 
     var body: some View {
         NavigationStack {
             MenuFrame(page: "Contact the Sysop") {
                 if sent {
                     Section {
-                        Text("Sent. The Sysop will read it.").font(AppFont.bodyBold)
+                        Text(system.sysopName.isEmpty ? "Sent. The Sysop will read it." : "Sent. \(system.sysopName) will read it.").font(AppFont.bodyBold)
                         Button("Done") { dismiss() }.font(AppFont.bodyBold)
                     }
                 } else {
@@ -53,7 +54,7 @@ struct ContactSysop: View {
                     } header: {
                         label("Message")
                     } footer: {
-                        Text("Only the Sysop reads this.").font(AppFont.body).foregroundStyle(.primary)
+                        Text(system.sysopName.isEmpty ? "Only the Sysop reads this." : "Only \(system.sysopName), the Sysop, reads this.").font(AppFont.body).foregroundStyle(.primary)
                     }
                     Section {
                         Button {

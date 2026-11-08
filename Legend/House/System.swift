@@ -36,12 +36,24 @@ final class SystemName: ObservableObject {
     /// The Shuttle picture fills the Shuttle's background (System Info). Kept on the device, because the Shuttle shows
     /// before anyone signs in and can read the board.
     @Published private(set) var shuttleBackground: Bool
+    // REM  THE SYSOP'S NAME, FOR WHERE A SCREEN MEANS THE PERSON — his word 2026-11-06 (amber 111.2): "Sysop" as a position
+    // REM  stays; the name fills in where the screen means the person (Renegade's %SN). Kept on the device, because
+    // REM  Contact the Sysop opens from the Shuttle before anyone signs in. Empty = none set in System Info.
+    @Published private(set) var sysopName: String
 
     private init() {
         name = UserDefaults.standard.string(forKey: "systemName") ?? System.starterName
         shuttleText = UserDefaults.standard.string(forKey: "shuttleText") ?? System.starterShuttleText
         tagline = UserDefaults.standard.string(forKey: "tagline") ?? ""
         shuttleBackground = UserDefaults.standard.object(forKey: "shuttleBackground") as? Bool ?? true
+        sysopName = UserDefaults.standard.string(forKey: "sysopName") ?? ""
+    }
+
+    func setSysopName(_ new: String) {
+        let value = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value != sysopName else { return }
+        sysopName = value
+        UserDefaults.standard.set(value, forKey: "sysopName")
     }
 
     func setShuttleBackground(_ on: Bool) {
