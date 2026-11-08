@@ -308,6 +308,8 @@ final class LegendUITests: XCTestCase {
                 check("#20", "Agreement: Our honest best effort", textContaining("Our honest best effort"))
                 check("#16", "Agreement: anonymous posts section", textContaining("Anonymous posts"))
                 check("#38", "Agreement: Sysop Log line", textContaining("Sysop Log"))
+                check("155", "Agreement: Legend system and its affiliates", textContaining("Legend system and its affiliates safe for all users"))
+                check("155", "Agreement: old \"board safe and secure\" gone", !textContaining("keep the board safe and secure"))
                 snapshot("06d-agreement"); audit("User Agreement"); back()
             }
             back()
