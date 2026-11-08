@@ -103,6 +103,8 @@ struct CallerSettings: View {
 
                 #if os(iOS)
                 Section {
+                    // REM: amber 001.2 / 002.2: you can always see it and take it back (PermissionSetup.swift).
+                    NotificationAccessRow()
                     Toggle(isOn: Binding(get: { followerAlerts }, set: { on in setAlerts(on) })) {
                         Text("Tell me when someone follows me").font(AppFont.body)
                     }

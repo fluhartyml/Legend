@@ -11,6 +11,9 @@ struct LogonGate: View {
     @ObservedObject private var systemName = SystemName.shared
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(UserAgreement.storageKey) private var agreedVersion = 0
+    #if os(iOS)
+    @AppStorage(PermissionSetup.doneKey) private var permissionSetupDone = false
+    #endif
 
     var body: some View {
         Group {
@@ -27,7 +30,13 @@ struct LogonGate: View {
             case .application:
                 NewUserApplication()
             case .onBoard:
+                #if os(iOS)
+                // REM: amber 207, his yes 2026-11-06: say why before Apple asks — once, before the logon sequence.
+                if !permissionSetupDone { PermissionSetupView() }
+                else if session.logonDue { LogonSequenceView() } else { RootTabs() }
+                #else
                 if session.logonDue { LogonSequenceView() } else { RootTabs() }
+                #endif
             case .banned(let bans):
                 NavigationStack { BannedScreen(bans: bans) }
             case .trouble(let message):
