@@ -49,7 +49,9 @@ enum UserAgreement {
         ("What you post",
          "Other users see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
         ("Anonymous posts and community notes",
-         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the board's Sysop, Co-Sysops and moderators: to keep the board safe and secure, they may see who wrote anything posted anonymously."),
+         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the board's Sysop, Co-Sysops and moderators: to keep the Legend system and its affiliates safe for all users, they may see who wrote anything posted anonymously."),
+        // REM: amber 155, his feedback on build 65 (2026-11-02): "To keep board safe should be legend system and affiliates
+        // REM: safe for all users." Was "to keep the board safe and secure".
         ("Reports, removal and bans",
          "You can report anything and block anyone. The Sysop, Co-Sysops and moderators can remove posts and notes, and anyone can be removed or banned from the board at any time, without notice. To appeal, use Contact the Sysop on the Shuttle Login Menu."),
         ("Our honest best effort",
