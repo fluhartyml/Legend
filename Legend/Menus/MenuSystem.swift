@@ -89,6 +89,9 @@ enum MenuID: String, CaseIterable, Identifiable {
             return [
                 MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage, group: "Boards") { AnyView(MessageMenu()) },
                 MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors, group: "Boards") { AnyView(DoorsMenu()) },
+                // REM: amber 192, his word 2026-11-08: "challenges are separate because challenges can be made by any user"
+                // — their own row, not a Door; empty rule = everyone. Amber 211: solo challenges (ChallengesScreen.swift).
+                MenuItemSpec(key: "challenges", title: "Challenges", icon: "figure.strengthtraining.traditional", group: "Boards") { AnyView(ChallengesScreen()) },
                 MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles, group: "Boards") { AnyView(FilesMenu()) },
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
                 MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu, group: "Boards") { AnyView(LinkTreeMenu()) },

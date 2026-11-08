@@ -1,0 +1,131 @@
+//
+//  ChallengeModels.swift
+//  Legend
+//
+//  A challenge: a title, a start day, how many days, and its exercises, each with a daily target. Reps are logged
+//  against an exercise; what's left today is the target minus today's reps.
+//
+//  REM: amber line 211 (checklist #1, Rep Crew 7d3ca92), settled 2026-11-08: Rep Crew's features merge into Legend,
+//  REM: "legend bbs is the tie breaker". Line 192, his word 2026-11-08: "challenges are separate because challenges can
+//  REM: be made by any user" — their own menu, not Doors. "challenges dont need a group": a challenge stands alone.
+//  REM: WHY these exact class and field names: Legend's container (iCloud.com.sandbox.playground) already carries Rep
+//  REM: Crew's SwiftData types in Production — CD_Challenge, CD_ExerciseGoal, CD_RepEntry (CloudKit-Schema.ckdb). Same
+//  REM: names and only fields that schema has, so nothing new needs deploying. Rep Crew's RepEntry.note is left out on
+//  REM: purpose: CD_note isn't in the schema. Add a field here only together with the schema and his deploy.
+//  REM: Kept in the person's own iCloud (the private database), like Rep Crew (his 2026-10-24: "the challenges should
+//  REM: be in the cloud … so when one phone is removed they still live on"). If iCloud can't open the store, the same
+//  REM: file opens on the device alone, so nothing is lost.
+//
+
+import Foundation
+import SwiftData
+
+@Model
+final class Challenge {
+    var title: String = ""
+    var startDate: Date = Date.now
+    var days: Int = 1
+    var createdAt: Date = Date.now
+    // Rep Crew's sharing fields, kept so the records match its schema; a solo challenge leaves them empty.
+    var crewID: String = ""
+    var leaderID: String = ""
+    var isPublic: Bool = false
+    var restoredFromCrew: Bool = false
+    var restoredDay: Int = 0
+    var restoredRepsToday: Int = 0
+    var weekdays: String = ""
+
+    @Relationship(deleteRule: .cascade, inverse: \ExerciseGoal.challenge)
+    var goals: [ExerciseGoal]? = []
+    var allGoals: [ExerciseGoal] { goals ?? [] }
+
+    init(title: String, startDate: Date, days: Int) {
+        self.title = title
+        self.startDate = Calendar.current.startOfDay(for: startDate)
+        self.days = max(days, 1)
+        self.createdAt = .now
+    }
+
+    var sortedGoals: [ExerciseGoal] { allGoals.sorted { $0.order < $1.order } }
+
+    var lastDay: Date { Calendar.current.date(byAdding: .day, value: days - 1, to: startDate) ?? startDate }
+
+    /// Day 1, 2, 3… of the challenge, or nil before it starts or after it ends.
+    func dayNumber(on date: Date = .now) -> Int? {
+        let day = Calendar.current.startOfDay(for: date)
+        guard let offset = Calendar.current.dateComponents([.day], from: startDate, to: day).day,
+              offset >= 0, offset < days else { return nil }
+        return offset + 1
+    }
+
+    var hasStarted: Bool { Calendar.current.startOfDay(for: .now) >= startDate }
+    var isFinished: Bool { Calendar.current.startOfDay(for: .now) > lastDay }
+    var isActive: Bool { dayNumber() != nil }
+
+    func isComplete(on date: Date) -> Bool { !allGoals.isEmpty && allGoals.allSatisfy { $0.isMet(on: date) } }
+
+    var dateRange: String {
+        let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        return "\(startDate.formatted(style)) – \(lastDay.formatted(style))"
+    }
+}
+
+@Model
+final class ExerciseGoal {
+    var name: String = ""
+    var dailyTarget: Int = 0
+    var order: Int = 0
+    var unitName: String = ""
+    var challenge: Challenge?
+
+    @Relationship(deleteRule: .cascade, inverse: \RepEntry.goal)
+    var entries: [RepEntry]? = []
+    var allEntries: [RepEntry] { entries ?? [] }
+
+    init(name: String, dailyTarget: Int, order: Int) {
+        self.name = name
+        self.dailyTarget = dailyTarget
+        self.order = order
+    }
+
+    func total(on date: Date) -> Int {
+        let cal = Calendar.current
+        return allEntries.filter { cal.isDate($0.loggedAt, inSameDayAs: date) }.reduce(0) { $0 + $1.count }
+    }
+
+    func remaining(on date: Date) -> Int { max(dailyTarget - total(on: date), 0) }
+    func isMet(on date: Date) -> Bool { total(on: date) >= dailyTarget }
+}
+
+@Model
+final class RepEntry {
+    var count: Int = 0
+    var loggedAt: Date = Date.now
+    var startedAt: Date? = nil
+    var goal: ExerciseGoal?
+
+    init(count: Int, loggedAt: Date = .now) {
+        self.count = count
+        self.loggedAt = loggedAt
+    }
+}
+
+enum ChallengeStore {
+    static let containerID = "iCloud.com.sandbox.playground"
+
+    /// Opens in the person's private iCloud; falls back to this device alone if iCloud can't open it.
+    static let container: ModelContainer = {
+        let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self])
+        let synced = ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .private(containerID))
+        if let container = try? ModelContainer(for: schema, configurations: synced) {
+            UserDefaults.standard.set(false, forKey: "challengesNotInICloud")
+            return container
+        }
+        UserDefaults.standard.set(true, forKey: "challengesNotInICloud")
+        do {
+            return try ModelContainer(for: schema, configurations: ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .none))
+        } catch {
+            fatalError("Legend couldn't open its challenges: \(error)")
+        }
+    }()
+}
