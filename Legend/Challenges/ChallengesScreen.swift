@@ -6,7 +6,7 @@
 //
 //  REM: amber line 211 (checklist #1): "Solo daily challenges: create, log reps, what's left." Settled 2026-11-08 by the
 //  REM: merge ruling. Line 192, his word 2026-11-08: challenges are their own menu, not Doors, and any user can make one.
-//  REM: The rep buttons (+5, +10, Other, + daily goal, undo) are line 212 — the next piece, not this one.
+//  REM: Line 212: the rep buttons (+5, +10, Other, + daily goal) and undo on the to-go line.
 //
 
 import SwiftData
@@ -131,51 +131,117 @@ private struct GoalSection: View {
     @Environment(\.modelContext) private var context
     let goal: ExerciseGoal
     let today: Bool
+    @State private var typing = false
     @State private var typed = ""
 
     var body: some View {
+        let done = goal.total(on: .now)
+        let left = goal.remaining(on: .now)
         Section {
-            HStack {
-                Text("Today").font(AppFont.body)
-                Spacer()
-                Text("\(goal.total(on: .now)) of \(goal.dailyTarget)").font(AppFont.bodyBold)
-            }
-            .accessibilityElement(children: .combine)
-            Text(goal.isMet(on: .now) ? "Done for today." : "\(goal.remaining(on: .now)) to go.")
-                .font(AppFont.bodyBold)
-                .foregroundStyle(goal.isMet(on: .now) ? Color.green : Color.primary)
-            if today {
-                HStack(spacing: 12) {
-                    TextField("Reps", text: $typed)
-                        .font(AppFont.body)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .accessibilityLabel("Reps for \(goal.name)")
-                    Button("Log") { log() }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Today").font(AppFont.body)
+                    Spacer()
+                    Text("\(done) / \(goal.dailyTarget)").font(AppFont.title).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                ProgressView(value: Double(min(done, goal.dailyTarget)), total: Double(max(goal.dailyTarget, 1)))
+                    .tint(left == 0 ? .green : .accentColor)
+                // REM: Undo sits on the "to go" line so the add buttons get the full width (Rep Crew b9e6411).
+                HStack {
+                    Text(left == 0 ? "Done for today." : "\(left) to go.")
                         .font(AppFont.bodyBold)
+                        .foregroundStyle(left == 0 ? Color.green : Color.primary)
+                    Spacer()
+                    if today {
+                        Button { undo() } label: {
+                            Image(systemName: "arrow.uturn.backward").font(AppFont.bodyBold)
+                        }
                         .buttonStyle(.bordered)
                         .tint(ButtonBlue.text)
-                        .disabled(count == nil)
+                        .disabled(lastToday == nil)
+                        .accessibilityLabel("Undo last entry")
+                    }
+                }
+                if today {
+                    // REM: amber 212 (checklist #2, Rep Crew b9e6411): +5, +10, Other, then the whole daily goal in one
+                    // REM: tap — his layout in Rep Crew. A goal of 5 or 10 isn't shown twice.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { addButtons }
+                        VStack(alignment: .leading, spacing: 10) { addButtons }
+                    }
+                    if typing {
+                        HStack(spacing: 12) {
+                            TextField("Reps", text: $typed)
+                                .font(AppFont.body)
+                                #if os(iOS)
+                                .keyboardType(.numberPad)
+                                #endif
+                                .accessibilityLabel("Reps for \(goal.name)")
+                                .onSubmit { logTyped() }
+                            Button("Log") { logTyped() }
+                                .font(AppFont.bodyBold)
+                                .buttonStyle(.bordered)
+                                .tint(ButtonBlue.text)
+                                .disabled(typedCount == nil)
+                        }
+                    }
                 }
             }
+            .padding(.vertical, 4)
         } header: {
             Text(goal.name).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
     }
 
-    private var count: Int? {
+    @ViewBuilder private var addButtons: some View {
+        addButton(5)
+        addButton(10)
+        Button("Other") { typing.toggle() }
+            .font(AppFont.bodyBold)
+            .buttonStyle(.bordered)
+            .tint(ButtonBlue.text)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("Other amount")
+        if goal.dailyTarget != 5 && goal.dailyTarget != 10 { addButton(goal.dailyTarget) }
+    }
+
+    private func addButton(_ amount: Int) -> some View {
+        Button("+\(amount)") { log(amount) }
+            .font(AppFont.bodyBold)
+            .buttonStyle(.bordered)
+            .tint(ButtonBlue.text)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("Add \(amount)")
+    }
+
+    private var lastToday: RepEntry? {
+        goal.allEntries.filter { Calendar.current.isDateInToday($0.loggedAt) }.max { $0.loggedAt < $1.loggedAt }
+    }
+
+    private var typedCount: Int? {
         guard let n = Int(typed.trimmingCharacters(in: .whitespaces)), n > 0, n <= 100_000 else { return nil }
         return n
     }
 
-    private func log() {
-        guard let count else { return }
+    private func logTyped() {
+        guard let n = typedCount else { return }
+        log(n)
+        typed = ""
+        typing = false
+    }
+
+    private func log(_ count: Int) {
         let entry = RepEntry(count: count)
         entry.goal = goal
         context.insert(entry)
         try? context.save()
-        typed = ""
+    }
+
+    private func undo() {
+        if let last = lastToday { context.delete(last); try? context.save() }
     }
 }
 
