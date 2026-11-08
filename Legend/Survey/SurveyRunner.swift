@@ -186,9 +186,11 @@ struct SurveyRunner<Header: View>: View {
 }
 
 /// The module's own type sizes, so it carries no dependency on a host app.
-/// REM: his house rule: 18 pt is the floor for every piece of text.
+/// REM: his house rule: 18 pt is the floor for every piece of text. Scales with the text-size setting (amber 202,
+/// his yes 2026-11-08); see AppFont for why the font name is ".AppleSystemUIFont".
 enum SurveyFont {
-    static let body = Font.system(size: 18)
-    static let bodyBold = Font.system(size: 18, weight: .semibold)
-    static let heading = Font.system(size: 22, weight: .semibold)
+    private static let sf = ".AppleSystemUIFont"
+    static let body = Font.custom(sf, size: 18, relativeTo: .body)
+    static let bodyBold = Font.custom(sf, size: 18, relativeTo: .body).weight(.semibold)
+    static let heading = Font.custom(sf, size: 22, relativeTo: .title3).weight(.semibold)
 }
