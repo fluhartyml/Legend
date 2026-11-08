@@ -135,6 +135,7 @@ struct UserAgreementView: View {
                         Text("I Agree").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
                     .disabled(!readToEnd)
                     if !readToEnd {
                         Text("Scroll to the end to agree.").font(AppFont.body).foregroundStyle(.secondary)

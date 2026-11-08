@@ -359,6 +359,7 @@ private struct OneLinersPage<Continue: View>: View {
                         HStack { Text("Add My One-Liner").font(AppFont.bodyBold); if working { ProgressView() } }
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
                     .disabled(working || draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: {
                     Text("Say something in one line").font(AppFont.body)

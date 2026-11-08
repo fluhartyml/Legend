@@ -29,12 +29,12 @@ struct NewFollowersSection: View {
                         HStack(spacing: 16) {
                             if session.following[caller.id] == nil {
                                 Button("Follow back") { Task { await act(caller) { try await session.setFollowing(caller.id, true) } } }
-                                    .font(AppFont.body).buttonStyle(.borderedProminent)
+                                    .font(AppFont.body).buttonStyle(.borderedProminent).tint(ButtonBlue.filled)
                             }
                             Button("Block", role: .destructive) { Task { await act(caller) { try await session.setBlocked(caller.id, true) } } }
                                 .font(AppFont.body).buttonStyle(.bordered)
                             Button("OK") { session.markFollowersSeen([caller.id]) }
-                                .font(AppFont.body).buttonStyle(.bordered)
+                                .font(AppFont.body).buttonStyle(.bordered).tint(ButtonBlue.text)
                             if working == caller.id { ProgressView() }
                         }
                         .disabled(working != nil)

@@ -61,6 +61,7 @@ struct NewPostButton: View {
                     .font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+            .tint(ButtonBlue.filled)
             .listRowBackground(Color.clear)
         }
         .sheet(isPresented: $composing) { ComposePost { posted += 1 } }
