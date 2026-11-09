@@ -439,6 +439,7 @@ final class Session: ObservableObject {
         }
         isSysop = system.sysop == key
         isCoSysop = system.coSysops.contains(key)
+        CallerPictures.shared.sysop = system.sysop   // amber 258: the Sysop's picture for someone wins
         await Board.loadTakedowns(info: system, myKey: key)
         if isSysop {
             isValidated = true

@@ -48,7 +48,7 @@ struct ProfileFrame: View {
             CallerHeader(key: caller.id, onPictureTap: canOpenPicture ? { viewingPicture = true } : nil)
                 .listRowInsets(EdgeInsets())
                 .padding(.bottom, 8)
-            if isMe { CallerPictureButtons() }
+            if isMe { CallerPictureButtons() } else if session.isSysop { SysopPictureButtons(key: caller.id) }   // amber 258
             VStack(alignment: .leading, spacing: 4) {
                 if isMe {
                     // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in

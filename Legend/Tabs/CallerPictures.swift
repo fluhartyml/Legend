@@ -15,26 +15,58 @@ final class CallerPictures: ObservableObject {
     static let shared = CallerPictures()
     @Published private(set) var avatars: [String: CGImage] = [:]
     @Published private(set) var banners: [String: CGImage] = [:]
+    /// Callers whose profile picture is the Sysop's, not their own (amber 258).
+    @Published private(set) var setBySysop: Set<String> = []
+    /// Their own picture, kept apart so "Use Their Own Picture" can put it straight back.
+    private var ownAvatars: [String: CGImage] = [:]
     private var loaded: Set<String> = []
     /// The signed-in caller's key (Session sets it), so small avatars in lists can load on their own.
     var myKey = ""
+    /// The Sysop's key (Session sets it once the board is read). Pictures seen before then are read again, so the
+    /// Sysop's picture for someone shows wherever theirs already did.
+    var sysop: String? {
+        didSet {
+            guard sysop != oldValue else { return }
+            let seen = loaded
+            loaded = []
+            Task { for key in seen { await load(key, myKey: myKey) } }
+        }
+    }
 
     func load(_ key: String, myKey: String, force: Bool = false) async {
         guard force || !loaded.contains(key) else { return }
         loaded.insert(key)
         async let a = Board.callerPicture(.avatar, of: key, myKey: myKey)
         async let b = Board.callerPicture(.banner, of: key, myKey: myKey)
-        avatars[key] = await a.flatMap(BoardImages.cgImage(from:))
+        let sysop = sysop
+        async let s: Data? = sysop == nil ? nil : Board.sysopAvatar(of: key, sysop: sysop!, myKey: myKey)
+        ownAvatars[key] = await a.flatMap(BoardImages.cgImage(from:))
         banners[key] = await b.flatMap(BoardImages.cgImage(from:))
+        setSysopAvatar(await s.flatMap(BoardImages.cgImage(from:)), for: key)
     }
 
     func set(_ kind: CallerPictureKind, _ data: Data?, for key: String) {
         let image = data.flatMap(BoardImages.cgImage(from:))
         switch kind {
-        case .avatar: avatars[key] = image
+        case .avatar:
+            ownAvatars[key] = image
+            if !setBySysop.contains(key) { avatars[key] = image }
         case .banner: banners[key] = image
         }
     }
+
+    /// The Sysop's picture for someone wins over their own; nil puts theirs back.
+    func setSysopAvatar(_ image: CGImage?, for key: String) {
+        if let image {
+            setBySysop.insert(key)
+            avatars[key] = image
+        } else {
+            setBySysop.remove(key)
+            avatars[key] = ownAvatars[key]
+        }
+    }
+
+    func hasOwnAvatar(_ key: String) -> Bool { ownAvatars[key] != nil }
 }
 
 struct CallerHeader: View {
@@ -96,6 +128,102 @@ struct CallerAvatar: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .task(id: key) { await pictures.load(key, myKey: pictures.myKey) }
+    }
+}
+
+/// Sysop only, on someone else's page: give them a profile picture, replace theirs, or put theirs back (amber 258).
+/// REM: Rep Crew's head-coach section (e16e9d5) — media, camera roll, then the undo — in Legend's own controls. One button
+/// per row, no "…" menu (his 11-05 rule). Apple TV can't pick photos, so there it's the Media Library only.
+struct SysopPictureButtons: View {
+    @EnvironmentObject private var session: Session
+    @ObservedObject private var pictures = CallerPictures.shared
+    let key: String
+    @State private var working = false
+    @State private var note: String?
+    @State private var choosingMedia = false
+    #if !os(tvOS)
+    @State private var pick: PhotosPickerItem?
+    #endif
+
+    private var isSet: Bool { pictures.setBySysop.contains(key) }
+
+    var body: some View {
+        Group {
+            Text(isSet ? "You set this picture. Everyone sees it in place of theirs, them included."
+                 : pictures.hasOwnAvatar(key) ? "As Sysop you can show a picture in place of theirs, everywhere on the system."
+                 : "They have no picture. As Sysop you can give them one.")
+                .font(AppFont.body).foregroundStyle(.secondary)
+            Button { choosingMedia = true } label: {
+                Label("Their Picture from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            .accessibilityIdentifier("sysopPictureMedia")
+            #if !os(tvOS)
+            PhotosPicker(selection: $pick, matching: .images) {
+                Label("Choose Their Picture", systemImage: "person.crop.circle.badge.plus").font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            .accessibilityIdentifier("sysopPicturePhotos")
+            .onChange(of: pick) { _, item in picked(item) }
+            #endif
+            if isSet {
+                Button(role: .destructive) { Task { await save(nil) } } label: {
+                    Label(pictures.hasOwnAvatar(key) ? "Use Their Own Picture" : "Remove Their Picture",
+                          systemImage: "arrow.uturn.backward").font(AppFont.bodyBold)
+                }
+                .disabled(working)
+                .accessibilityIdentifier("sysopPictureUndo")
+            }
+            if working { ProgressView() }
+            if let note { Text(note).font(AppFont.body).foregroundStyle(.secondary) }
+        }
+        .sheet(isPresented: $choosingMedia) {
+            NavigationStack {
+                MediaLibraryScreen(page: "Choose Their Picture", libraries: [.system, .clipArt, .user]) { data in
+                    choosingMedia = false
+                    Task { await save(data) }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { choosingMedia = false }.font(AppFont.body)
+                    }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 680)
+            #endif
+        }
+    }
+
+    #if !os(tvOS)
+    private func picked(_ item: PhotosPickerItem?) {
+        guard let item else { return }
+        Task {
+            let data = try? await item.loadTransferable(type: Data.self)
+            pick = nil
+            guard let data, let ready = BoardImages.prepared(data) else {
+                note = "That picture couldn't be used. Try another."
+                return
+            }
+            await save(ready)
+            // Kept in the Sysop's My Media too, like every upload (his "yes add it", 2026-11-02).
+            _ = try? await Board.addMedia(.user, title: "Profile Picture", data: ready)
+        }
+    }
+    #endif
+
+    private func save(_ data: Data?) async {
+        working = true
+        note = nil
+        do {
+            try await Board.saveSysopAvatar(data, for: key)
+            pictures.setSysopAvatar(data.flatMap(BoardImages.cgImage(from:)), for: key)
+            note = data == nil ? "Their own picture shows again." : "Saved. Everyone on the system sees it."
+            session.log(data == nil ? "%UN took off a caller's profile picture" : "%UN set a caller's profile picture")
+        } catch {
+            note = Board.explain(error)
+        }
+        working = false
     }
 }
 

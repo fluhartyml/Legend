@@ -1382,6 +1382,42 @@ extension Board {
         record["image"] = CKAsset(fileURL: file)
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
+
+    // MARK: The Sysop's profile picture for someone (amber 258)
+    // REM: amber 258, from Rep Crew (e16e9d5), his word 2026-10-25: "as head coach i want to be able to maintain the user
+    // REM: lists i want to overide their avitar or add one if one is missing". In Legend the head coach is the Sysop (his
+    // REM: 11-08 "legend bbs is the tie breaker"). CloudKit lets only a record's creator change it, so the Sysop's picture is
+    // REM: a BoardImage of the Sysop's own named "sysop-avatar-<their key>" — an existing record type, no iCloud schema
+    // REM: change (his 21:3x). It counts only when the Sysop made it, and it wins over their own picture everywhere, theirs
+    // REM: too. Remove it and their own picture shows again.
+
+    static func sysopAvatarRecordName(_ key: String) -> String { "sysop-avatar-\(key)" }
+
+    /// The Sysop's picture for this caller, or nil when the Sysop hasn't set one (or it was taken down).
+    static func sysopAvatar(of key: String, sysop: String, myKey: String) async -> Data? {
+        let name = sysopAvatarRecordName(key)
+        if await takenDown.contains(name) { return nil }
+        guard let record = try? await board.record(for: CKRecord.ID(recordName: name)),
+              creator(of: record, myKey: myKey) == sysop,
+              let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    /// Sysop only: set this caller's picture (pass it through BoardImages.prepared first), or nil to take yours off.
+    static func saveSysopAvatar(_ data: Data?, for key: String) async throws {
+        let id = CKRecord.ID(recordName: sysopAvatarRecordName(key))
+        guard let data else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) }
+            catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("sysop-avatar-\(UUID().uuidString).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "BoardImage", recordID: id)
+        record["image"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
 }
 
 // MARK: - Member messages (amber 100), sealed so only the two people can read them
