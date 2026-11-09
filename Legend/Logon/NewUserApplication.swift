@@ -109,3 +109,90 @@ struct NewUserApplication: View {
         sending = false
     }
 }
+
+/// Your application, opened again from Home until the Sysop validates you: filled in with what you sent.
+/// REM: amber 247 (checklist #37, Rep Crew 49ba180 + 27de408), settled 2026-11-08: Rep Crew's features merge into Legend,
+/// REM: "legend bbs is the tie breaker". His Rep Crew words, 2026-10-25: "yes add a cancel button it should show my
+/// REM: application info as it was the first time i filled it out" · "it said (not now) that is a cancel". So Not Now
+/// REM: closes without saving, and there's no separate Cancel.
+/// REM: Legend's application is the handle and real name; it opens with what the board holds for you (session.me), so
+/// REM: nothing new is stored. The survey part isn't repeated here: a survey left unfinished has its own Home row
+/// REM: (Finish the New User Survey), and a finished one is the Sysop's to read.
+struct YourApplication: View {
+    @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @State private var handle = ""
+    @State private var realName = ""
+    @State private var sending = false
+    @State private var problem: String?
+
+    private var cleanHandle: String { handle.trimmingCharacters(in: .whitespaces) }
+    private var cleanName: String { realName.trimmingCharacters(in: .whitespaces) }
+    private var ready: Bool { !cleanHandle.isEmpty && !cleanName.isEmpty }
+    private var changed: Bool { cleanHandle != session.me?.handle || cleanName != session.me?.realName }
+
+    var body: some View {
+        NavigationStack {
+            MenuFrame(page: "Your Application") {
+                Section {
+                    TextField("Handle", text: $handle)
+                        .font(AppFont.body)
+                        .capitalizeOnPhone(.words)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("applicationHandle")
+                } header: {
+                    Text("Your name on the system").font(AppFont.body)
+                }
+                Section {
+                    TextField("Real name", text: $realName)
+                        .font(AppFont.body)
+                        .textContentType(.name)
+                        .accessibilityIdentifier("applicationRealName")
+                } header: {
+                    Text("Your real name").font(AppFont.body)
+                } footer: {
+                    if let applied = session.me?.applied {
+                        Text("Sent \(applied.formatted(date: .abbreviated, time: .omitted)). Other users can see both.").font(AppFont.body)
+                    }
+                }
+                Section {
+                    Button { Task { await send() } } label: {
+                        HStack {
+                            Text("Send Changes").font(AppFont.bodyBold)
+                            Spacer()
+                            if sending { ProgressView() }
+                        }
+                    }
+                    .disabled(!ready || !changed || sending)
+                    .accessibilityIdentifier("applicationSend")
+                    Button { dismiss() } label: {
+                        Text("Not Now").font(AppFont.body)
+                    }
+                    .accessibilityIdentifier("applicationNotNow")
+                } footer: {
+                    if let problem {
+                        Text(problem).font(AppFont.body).foregroundStyle(.red)
+                    } else {
+                        Text("Not Now closes it without saving. The Sysop reads every application and validates new users.").font(AppFont.body)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            handle = session.me?.handle ?? ""
+            realName = session.me?.realName ?? ""
+        }
+    }
+
+    private func send() async {
+        sending = true
+        problem = nil
+        do {
+            try await session.rename(handle: cleanHandle, realName: cleanName)
+            dismiss()
+        } catch {
+            problem = Board.explain(error)
+        }
+        sending = false
+    }
+}

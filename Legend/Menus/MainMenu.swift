@@ -13,6 +13,7 @@ import SwiftUI
 struct MainMenu: View {
     @EnvironmentObject private var session: Session
     @State private var creating = false
+    @State private var applying = false
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     private var activeChallenges: [Challenge] { challenges.filter(\.isActive) }
     /// What this level means for you, and how to go up.
@@ -132,7 +133,15 @@ struct MainMenu: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("welcomeCard")
+                // REM: amber 247: until the Sysop validates you, your application opens again from here, filled in.
+                if !session.isSysop && !session.isValidated && session.me != nil {
+                    Button { applying = true } label: {
+                        MenuRow(title: "Your Application", icon: "doc.text.fill")
+                    }
+                    .accessibilityIdentifier("yourApplication")
+                }
             }
+            .sheet(isPresented: $applying) { YourApplication() }
             // REM: his "end should always leave the door open to come back later" (2026-11-01): a survey left with
             // End / Come back later waits here until it's finished.
             if session.me?.surveyLeftAt != nil {
