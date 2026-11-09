@@ -15,6 +15,23 @@ struct MainMenu: View {
     @State private var creating = false
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     private var activeChallenges: [Challenge] { challenges.filter(\.isActive) }
+    /// What this level means for you, and how to go up.
+    private var welcomeLine: String {
+        if session.isSysop { return "This is your board. Sysop Menu has every setting." }
+        if !session.isValidated {
+            return session.me?.zipVerified == true
+                ? "You're in. When the Sysop validates you, you become a Member."
+                : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the Sysop validates you, you become a Member."
+        }
+        switch session.level {
+        case ..<16: return "You're verified. Post, join challenges and say hello in the Feed. Members get more of the board."
+        case 16..<50: return "Welcome, Member. The whole board is open to you: challenges, conferences, events and messages."
+        case 50..<55: return "You can read and write in the message bases."
+        case 55..<250: return "You help keep the board friendly: you can take down pictures and one-liners that break the rules."
+        default: return "You help run the board with the Sysop."
+        }
+    }
+
     private var myConferences: [Conference] { (session.system?.conferences ?? []).filter { session.passes($0.rule) } }
 
     /// "Push-ups: 20 to go · Squats: done".
@@ -96,13 +113,16 @@ struct MainMenu: View {
             } header: {
                 Text("Your Conferences").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
-            if !session.isValidated && !session.isSysop {
-                Section {
-                    Text(session.me?.zipVerified == true
-                         ? "You're in. When the Sysop validates you, you become a Member."
-                         : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the Sysop validates you, you become a Member.")
-                        .font(AppFont.body).fixedSize(horizontal: false, vertical: true)
+            // REM: amber 175 (Rep Crew Home #4 "Welcome card for your level"): every level gets one, not only new users.
+            // REM: The level's name comes from the Sysop's Security Levels; the words for new users are unchanged.
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(session.isSysop ? "Sysop" : (session.table.band(for: session.level)?.name ?? "Level \(session.level)"),
+                          systemImage: "rosette").font(AppFont.bodyBold)
+                    Text(welcomeLine).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("welcomeCard")
             }
             // REM: his "end should always leave the door open to come back later" (2026-11-01): a survey left with
             // End / Come back later waits here until it's finished.
