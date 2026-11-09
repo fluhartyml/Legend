@@ -265,6 +265,8 @@ struct MenusConfig: Codable, Equatable {
 struct ConfiguredMenu<Top: View>: View {
     @EnvironmentObject private var session: Session
     let menu: MenuID
+    /// A heading over the first block of rows (Home's "My Memberships", amber 288). Nil shows none, as before.
+    var firstHeading: String? = nil
     @ViewBuilder var top: Top
 
     var body: some View {
@@ -280,6 +282,10 @@ struct ConfiguredMenu<Top: View>: View {
             if !first.isEmpty {
                 Section {
                     ForEach(first) { entry in row(entry) }
+                } header: {
+                    if let firstHeading {
+                        Text(firstHeading).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                    }
                 }
             }
             // Reveal groups, in the order their first row comes; tap the heading to open or close.

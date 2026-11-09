@@ -45,7 +45,9 @@ struct MainMenu: View {
 
     var body: some View {
         // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
-        ConfiguredMenu(menu: .home) {
+        // REM: amber 288 (Rep Crew f83e6d2), his Rep Crew word 2026-10-26: "crew member should say 'My Memberships' because
+        // REM: it is plural you have more than one challenge". Home's menu rows are what you belong to, so they carry it.
+        ConfiguredMenu(menu: .home, firstHeading: "My Memberships") {
             ViewingAsBar()   // amber 270: only while the Sysop is viewing as another level
             // REM: amber 002 / 002.1, his word 2026-11-06: "yes for both apps" — the app greets you by name (Daylio,
             // REM: IMG_0787–0788). From Rep Crew build 226 ("Hello, name" on Home). Legend already asks your handle at
@@ -83,6 +85,8 @@ struct MainMenu: View {
                     Text("Your Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
             }
+            // REM: amber 288: the challenges you lead, with who has logged today (CrewLeaderSection.swift).
+            CrewLeaderSection(challenges: activeChallenges)
             #if os(iOS)
             // REM: amber 174 (Rep Crew Home #3): Log Weight, saved to Health (LogWeight.swift).
             if HealthSets.available {
