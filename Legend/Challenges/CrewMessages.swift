@@ -96,7 +96,27 @@ extension SharedChallenges {
                                           predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, CrewMessage.Kind.reply.rawValue),
                                           subscriptionID: "legend-replies", options: [.firesOnRecordCreation])
         replies.notificationInfo = messageInfo()
-        _ = try? await space.modifySubscriptions(saving: [toAll, replies], deleting: [])
+        // REM: amber 277: "Replies to you" is its own switch in Settings → Notifications (NotificationChoices.swift).
+        if LegendAlerts.isOn(LegendAlerts.replies) {
+            _ = try? await space.modifySubscriptions(saving: [toAll, replies], deleting: [])
+        } else {
+            _ = try? await space.modifySubscriptions(saving: [toAll], deleting: [])
+        }
+        #endif
+    }
+
+    /// Settings → Notifications → Replies to you (amber 277).
+    static func setReplyAlerts(_ on: Bool, crewKey: String) async {
+        #if !os(tvOS)
+        guard on else {
+            _ = try? await space.modifySubscriptions(saving: [], deleting: ["legend-replies"])
+            return
+        }
+        let replies = CKQuerySubscription(recordType: "CrewMessage",
+                                          predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, CrewMessage.Kind.reply.rawValue),
+                                          subscriptionID: "legend-replies", options: [.firesOnRecordCreation])
+        replies.notificationInfo = messageInfo()
+        _ = try? await space.modifySubscriptions(saving: [replies], deleting: [])
         #endif
     }
 

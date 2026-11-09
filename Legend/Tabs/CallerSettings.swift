@@ -110,8 +110,21 @@ struct CallerSettings: View {
                     Toggle(isOn: Binding(get: { followerAlerts }, set: { on in setAlerts(on) })) {
                         Text("Tell me when someone follows me").font(AppFont.body)
                     }
+                    // REM: amber 277: per-challenge and general switches (NotificationChoices.swift).
+                    NavigationLink { NotificationChoicesScreen() } label: {
+                        Text("Challenges and Messages").font(AppFont.body)
+                    }
                 } header: { header("Notifications") }
+                #elseif os(macOS)
+                Section {
+                    // REM: amber 277, all clients equal (his word 11-08): the same switches on the Mac.
+                    NavigationLink { NotificationChoicesScreen() } label: {
+                        Text("Challenges and Messages").font(AppFont.body)
+                    }
+                } header: { header("Notifications") }
+                #endif
 
+                #if os(iOS)
                 if HealthSets.available {
                     Section {
                         // REM: amber 001 / 002.2: Access Health — see it and take it back (PermissionSetup.swift).

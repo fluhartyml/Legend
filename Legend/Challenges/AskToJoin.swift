@@ -157,7 +157,10 @@ extension SharedChallenges {
         answeredInfo.alertLocalizationArgs = ["text"]
         answeredInfo.soundName = "default"
         answered.notificationInfo = answeredInfo
-        _ = try? await space.modifySubscriptions(saving: [asked, answered], deleting: [])
+        // REM: amber 277: each is its own switch in Settings → Notifications (NotificationChoices.swift).
+        let on = [asked, answered].filter { LegendAlerts.isOn($0.subscriptionID) }
+        let off = [asked, answered].map(\.subscriptionID).filter { !LegendAlerts.isOn($0) }
+        _ = try? await space.modifySubscriptions(saving: on, deleting: off)
         #endif
     }
 }
