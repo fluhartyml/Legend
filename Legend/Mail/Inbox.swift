@@ -12,6 +12,11 @@
 //  REM: Messages), so there's nothing to list for them.
 //  REM: amber 275 (Rep Crew 130d486): a message someone sends you lands here too, and opens your conversation with them.
 //  REM: Legend's Messages screen keeps the whole thread; this is the arrival. Hidden (blocked) people are left out.
+//  REM: amber 300 (Rep Crew 2041330, his report on Rep Crew 168: "When I click on the welcome letter from James to read
+//  REM: more, it takes me to his account. I can't read the rest of the letter."). Legend never had that bug (a message
+//  REM: opens its conversation), but letters, replies and announcements couldn't be opened. Now the row shows 3 lines
+//  REM: and tapping opens the whole letter: title, date, every line, selectable. Rep Crew's "From <name>" profile button
+//  REM: waits for the move back: these senders are Rep Crew IDs with no Legend profile to open (no ID link = schema).
 
 import CloudKit
 import SwiftData
@@ -144,6 +149,9 @@ struct InboxScreen: View {
                         NavigationLink { ValidationScreen() } label: { row(item) }
                     } else if item.kind == .message, let caller = inbox.callers[item.personKey] {
                         NavigationLink { ConversationView(caller: caller, center: inbox.messages) } label: { row(item) }
+                    } else if item.kind == .reply || item.kind == .joinAnswer || item.kind == .announcement {
+                        NavigationLink { LetterReader(item: item) } label: { row(item, lines: 3) }
+                            .accessibilityHint("Opens the whole message.")
                     } else {
                         row(item)
                     }
@@ -154,7 +162,7 @@ struct InboxScreen: View {
         .task { await load() }
     }
 
-    private func row(_ item: InboxItem) -> some View {
+    private func row(_ item: InboxItem, lines: Int? = nil) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Circle().fill(newOnOpen.contains(item.id) ? Color.accentColor : .clear).frame(width: 10, height: 10)
                 .padding(.top, 8)
@@ -162,7 +170,7 @@ struct InboxScreen: View {
             Image(systemName: item.icon).font(AppFont.body).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(AppFont.bodyBold)
-                if !item.detail.isEmpty { Text(item.detail).font(AppFont.body) }
+                if !item.detail.isEmpty { Text(item.detail).font(AppFont.body).lineLimit(lines) }
                 if let date = item.date {
                     Text(date, style: .relative).font(AppFont.body).foregroundStyle(.secondary)
                 }
@@ -178,5 +186,43 @@ struct InboxScreen: View {
         newOnOpen = Set(inbox.items.filter(inbox.isNew).map(\.id))
         inbox.markAllSeen()
         loading = false
+    }
+}
+
+/// One letter in full (amber 300): what it is, when it came, and every line of it.
+private struct LetterReader: View {
+    let item: InboxItem
+
+    var body: some View {
+        MenuFrame(page: "Message") {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label(item.title, systemImage: item.icon).font(AppFont.bodyBold)
+                        .accessibilityIdentifier("letterTitle")
+                    if let date = item.date {
+                        Text(date.formatted(date: .abbreviated, time: .shortened))
+                            .font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    Text(item.detail)
+                        .font(AppFont.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .selectableText()
+                        .accessibilityIdentifier("letterText")
+                }
+                .padding(.vertical, 4)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// Select and copy where the platform has it (Apple TV has no text selection).
+    @ViewBuilder func selectableText() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        textSelection(.enabled)
+        #endif
     }
 }
