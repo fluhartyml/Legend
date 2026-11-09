@@ -39,6 +39,8 @@ struct LogWeightScreen: View {
                 }
             }
             if let note { Section { Text(note).font(AppFont.body) } }
+            // REM: amber 242: the weight chart under the form; redrawn after each save.
+            WeightTrendView(inSheet: true).id(last?.date)
         }
         .navigationTitle("Log Weight")
         .task { await loadLast() }

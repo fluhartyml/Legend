@@ -120,11 +120,11 @@ enum BodyStatsReader {
     }
 
     /// Newest first, up to a year of daily readings. Empty when Health has none or access wasn't given.
-    static func history(_ stat: BodyStat) async -> [BodyReading] {
+    static func history(_ stat: BodyStat, limit: Int? = 366) async -> [BodyReading] {
         guard HKHealthStore.isHealthDataAvailable() else { return [] }
         let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: stat.type)],
                                                  sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
-                                                 limit: 366)
+                                                 limit: limit)
         guard let samples = try? await descriptor.result(for: HealthSets.store) else { return [] }
         return samples.map { BodyReading(id: $0.uuid, date: $0.endDate, value: $0.quantity.doubleValue(for: stat.healthUnit)) }
     }
@@ -169,7 +169,10 @@ struct BodyStatsView: View {
             } else {
                 Section {
                     ForEach(BodyStat.allCases) { stat in
-                        NavigationLink { BodyStatHistoryView(stat: stat, readings: readings[stat] ?? []) } label: {
+                        NavigationLink {
+                            // REM: amber 242: weight opens its trend chart.
+                            if stat == .weight { WeightTrendView() } else { BodyStatHistoryView(stat: stat, readings: readings[stat] ?? []) }
+                        } label: {
                             BodyStatRow(stat: stat, latest: readings[stat]?.first, loaded: loaded)
                         }
                     }
@@ -270,4 +273,249 @@ struct BodyStatHistoryView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+// MARK: - Weight trend
+//  REM: amber 242 (checklist #32, Rep Crew f998d32 + d570425 + 255765e + 402d8e1). Settings → Body Stats → Weight, and
+//  REM: under the Log Weight form (his word 2026-10-25: "it should show the stats at the bottom of the sheet").
+
+/// The D / W / M / Y / All picker above the weight chart.
+enum WeightRange: String, CaseIterable, Identifiable {
+    case day = "D", week = "W", month = "M", year = "Y", all = "All"
+
+    var id: String { rawValue }
+
+    /// Where the range starts, counting back from now. nil = from the first reading.
+    func start(from now: Date) -> Date? {
+        let calendar = Calendar.current
+        switch self {
+        case .day: return calendar.date(byAdding: .day, value: -1, to: now)
+        case .week: return calendar.date(byAdding: .weekOfYear, value: -1, to: now)
+        case .month: return calendar.date(byAdding: .month, value: -1, to: now)
+        case .year: return calendar.date(byAdding: .year, value: -1, to: now)
+        case .all: return nil
+        }
+    }
+
+    var axisFormat: Date.FormatStyle {
+        switch self {
+        case .day: .dateTime.hour()
+        case .week: .dateTime.weekday(.abbreviated)
+        case .month: .dateTime.month(.abbreviated).day()
+        case .year: .dateTime.month(.abbreviated)
+        // Years only: "Jan 18" read as a day, and four of them ran together on his 11 (build 130).
+        case .all: .dateTime.year()
+        }
+    }
+
+    var spokenName: String {
+        switch self {
+        case .day: "the last day"
+        case .week: "the last week"
+        case .month: "the last month"
+        case .year: "the last year"
+        case .all: "all time"
+        }
+    }
+}
+
+/// Weight over time against where you started.
+//  REM: his word, 2026-10-25: "can it show a D W M Y all time line graph to show weight trend with a line
+//  denoting start weight maybe a pink shade for the weights that log above starting weight and blue shade
+//  below starting weight?" → "yes build it and i want to enter current wight and have it track in the
+//  health app".
+//  REM: start weight = your FIRST reading in Health, and it stays put whichever range is picked (his yes to
+//  that plan). So every reading is read here (no 366 cap), or a long history would move the start.
+//  REM: the shade is drawn between the line and the start line. Where the line crosses the start between two
+//  readings, a point is added at the exact crossing, so pink stops and blue begins right there instead of
+//  one color bleeding past the line.
+struct WeightTrendView: View {
+    private let stat = BodyStat.weight
+    /// In the Log Weight sheet: only the picker and chart, as one Form section (no page, no list of readings).
+    /// REM: his word, 2026-10-25, on the Log Weight sheet: "it should show the stats at the bottom of the sheet".
+    var inSheet = false
+
+    @AppStorage("weightTrendRange") private var range: WeightRange = .month
+    @State private var readings: [BodyReading] = []   // newest first
+    @State private var loaded = false
+
+    private struct ShadePoint: Identifiable {
+        let id = UUID()
+        let date: Date
+        let value: Double
+    }
+
+    /// Oldest reading in Health, in your unit (lb or kg).
+    private var startValue: Double? { readings.last.map { stat.chartValue($0.value) } }
+
+    /// Readings in the picked range, oldest first, in your unit.
+    private var visible: [(date: Date, value: Double)] {
+        let from = range.start(from: .now)
+        return readings.reversed()
+            .filter { from == nil || $0.date >= from! }
+            .map { ($0.date, stat.chartValue($0.value)) }
+    }
+
+    /// Where the line enters the range: your weight at the range's first moment, worked out between the last reading
+    /// before it and the first inside it (or the last one before it, held flat). nil for All, or with nothing earlier.
+    /// REM: his Y view, 2026-10-25: one reading this year showed as a lone dot with no line or shade (build 131).
+    private var entry: (date: Date, value: Double)? {
+        guard let from = range.start(from: .now),
+              let before = readings.first(where: { $0.date < from }) else { return nil }   // newest first
+        let earlier = (before.date, stat.chartValue(before.value))
+        guard let first = visible.first else { return (from, earlier.1) }
+        let span = first.date.timeIntervalSince(earlier.0)
+        let fraction = span > 0 ? from.timeIntervalSince(earlier.0) / span : 0
+        return (from, earlier.1 + (first.value - earlier.1) * fraction)
+    }
+
+    /// The line's points: the entry point, then the readings in the range.
+    private var linePoints: [(date: Date, value: Double)] { (entry.map { [$0] } ?? []) + visible }
+
+    /// The line's points plus a point wherever the line crosses the start line.
+    private func shadePoints(start: Double) -> [ShadePoint] {
+        var points: [ShadePoint] = []
+        let readings = linePoints
+        for (index, reading) in readings.enumerated() {
+            if index > 0 {
+                let previous = readings[index - 1]
+                let before = previous.value - start, after = reading.value - start
+                if before * after < 0 {
+                    let fraction = before / (before - after)
+                    let seconds = reading.date.timeIntervalSince(previous.date) * fraction
+                    points.append(ShadePoint(date: previous.date.addingTimeInterval(seconds), value: start))
+                }
+            }
+            points.append(ShadePoint(date: reading.date, value: reading.value))
+        }
+        return points
+    }
+
+    private func yDomain(start: Double) -> ClosedRange<Double> {
+        let values = linePoints.map(\.value) + [start]
+        let low = values.min() ?? start, high = values.max() ?? start
+        let pad = max((high - low) * 0.1, 1)
+        return (low - pad)...(high + pad)
+    }
+
+    var body: some View {
+        if inSheet {
+            chartSection.task { await load() }
+        } else {
+            page
+        }
+    }
+
+    private var chartSection: some View {
+            Section {
+                Picker("Range", selection: $range) {
+                    ForEach(WeightRange.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel("Time range")
+
+                if let start = startValue {
+                    chart(start: start)
+                } else {
+                    Text(loaded ? "No weight readings in Health yet. Tap Log Weight to add one." : "Reading Health…")
+                        .font(AppFont.body)
+                }
+            } footer: {
+                if let first = readings.last {
+                    Text("Dashed line: your starting weight, \(stat.text(first.value)) on \(first.date.formatted(date: .abbreviated, time: .omitted)). Pink is above it, blue is below it.")
+                        .font(AppFont.body)
+                }
+            }
+    }
+
+    private var page: some View {
+        List {
+            chartSection
+
+            Section {
+                NavigationLink { LogWeightScreen() } label: {
+                    Label("Log Weight", systemImage: "scalemass.fill").font(AppFont.bodyBold)
+                }
+            } footer: {
+                Text("Saved to Health, so only you see it.").font(AppFont.body)
+            }
+
+            Section {
+                ForEach(readings) { reading in
+                    HStack {
+                        Text(reading.date.formatted(date: .abbreviated, time: .omitted)).font(AppFont.body)
+                        Spacer()
+                        Text(stat.text(reading.value)).font(AppFont.bodyBold).monospacedDigit()
+                    }
+                }
+            } header: {
+                Text("Readings").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            }
+        }
+        .navigationTitle("Weight")
+        .onAppear { Task { await load() } }   // back from Log Weight, the new reading shows
+        .refreshable { await load() }
+    }
+
+    @ViewBuilder
+    private func chart(start: Double) -> some View {
+        let points = visible
+        if points.isEmpty {
+            Text("No weight readings in \(range.spokenName).").font(AppFont.body)
+        } else {
+            Chart {
+                ForEach(shadePoints(start: start)) { point in
+                    AreaMark(x: .value("Date", point.date),
+                             yStart: .value(stat.chartUnit, start),
+                             yEnd: .value(stat.chartUnit, max(point.value, start)))
+                        .foregroundStyle(by: .value("Side", "Above"))
+                    AreaMark(x: .value("Date", point.date),
+                             yStart: .value(stat.chartUnit, start),
+                             yEnd: .value(stat.chartUnit, min(point.value, start)))
+                        .foregroundStyle(by: .value("Side", "Below"))
+                }
+                RuleMark(y: .value("Start", start))
+                    .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                    .foregroundStyle(.secondary)
+                ForEach(Array(linePoints.enumerated()), id: \.offset) { _, point in
+                    LineMark(x: .value("Date", point.date), y: .value(stat.chartUnit, point.value))
+                        .lineStyle(StrokeStyle(lineWidth: 2))
+                        .foregroundStyle(Color.primary)
+                }
+                // Dots only for real readings, not the entry point.
+                ForEach(Array(points.enumerated()), id: \.offset) { _, point in
+                    PointMark(x: .value("Date", point.date), y: .value(stat.chartUnit, point.value))
+                        .symbolSize(64)
+                        .foregroundStyle(Color.primary)
+                }
+            }
+            .chartForegroundStyleScale(["Above": Color.pink.opacity(0.4), "Below": Color.blue.opacity(0.4)])
+            .chartLegend(.hidden)
+            .chartYScale(domain: yDomain(start: start))
+            .chartXScale(domain: (range.start(from: .now) ?? linePoints[0].date)...Date.now)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisValueLabel(format: range.axisFormat).font(AppFont.body)
+                }
+            }
+            .chartYAxis {
+                AxisMarks { _ in
+                    AxisGridLine()
+                    AxisValueLabel().font(AppFont.body)
+                }
+            }
+            .chartYAxisLabel(stat.chartUnit)
+            .frame(height: 260)
+            .padding(.vertical, 8)
+            .accessibilityLabel("Weight over \(range.spokenName), against your starting weight")
+        }
+    }
+
+    private func load() async {
+        readings = await BodyStatsReader.history(stat, limit: nil)
+        loaded = true
+    }
+}
+
+/// Type a weight, pick when, Save. It goes to Health; nothing goes to iCloud or the crew.
 #endif
