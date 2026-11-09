@@ -39,6 +39,10 @@ struct RootTabs: View {
             }
             .badge(session.newFollowers.count)
             #endif
+            // REM: amber 006: the separate round button beside the floating bar (SearchTab.swift).
+            Tab("Search", systemImage: "magnifyingglass", role: .search) {
+                NavigationStack { SearchTab() }
+            }
         }
     }
 }
