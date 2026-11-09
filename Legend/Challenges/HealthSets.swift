@@ -29,7 +29,8 @@ enum HealthSets {
                                                HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max),
                                                HKSeriesType.workoutRoute(), HKQuantityType(.bodyMass),   // 001.6.2 / 025 route maps
                                                HKQuantityType(.dietaryWater),   // amber 227 water challenge
-                                               HKQuantityType(.heartRate)]   // amber 239 heart rate per set
+                                               HKQuantityType(.heartRate),   // amber 239 heart rate per set
+                                               HKQuantityType(.activeEnergyBurned)]   // amber 238 calories of matched workouts
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 

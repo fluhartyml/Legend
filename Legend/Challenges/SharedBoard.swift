@@ -76,6 +76,12 @@ struct SharedBoardScreen: View {
                                 if let toGo = toGo(row) {
                                     Text(toGo).font(AppFont.body).foregroundStyle(.secondary).monospacedDigit()
                                 }
+                                // REM: amber 238: matched Health minutes and calories, when that member shares them.
+                                if row.minutes > 0 || row.calories > 0 {
+                                    Text([row.minutes > 0 ? "\(row.minutes) min" : nil, row.calories > 0 ? "\(row.calories) cal" : nil]
+                                        .compactMap { $0 }.joined(separator: " · ") + " from Health")
+                                        .font(AppFont.body).foregroundStyle(.secondary).monospacedDigit()
+                                }
                             }
                             Spacer()
                             // REM: amber 231: one seal and ×count (ChallengeSeal.swift).

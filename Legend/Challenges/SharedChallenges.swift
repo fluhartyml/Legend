@@ -87,6 +87,9 @@ struct Standing: Identifiable {
     var name: String
     var reps = 0
     var complete = false
+    /// Matched Health minutes and calories today, when that member shares them (amber 238).
+    var minutes = 0
+    var calories = 0
     /// The leader banned them (amber 267, ChallengeBans.swift): the board shows "Disqualified".
     var disqualified = false
 }
@@ -164,6 +167,11 @@ enum SharedChallenges {
         record["dayNumber"] = day
         record["reps"] = reps
         record["complete"] = challenge.isComplete(on: .now) ? 1 : 0
+        // REM: amber 238 (Rep Crew Leaderboard.swift): matched Health minutes and calories go to the board only when you
+        // REM: switched sharing on; off, they are written as 0. Progress.minutes / .calories are in Rep Crew's Production.
+        let share = HealthShare.isOn
+        record["minutes"] = share ? challenge.healthMinutesToday : 0
+        record["calories"] = share ? challenge.healthCaloriesToday : 0
         _ = try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
         await announceFinished(challenge, day: day, crewKey: crewKey, handle: handle)
     }
@@ -219,6 +227,8 @@ enum SharedChallenges {
                 if let name = record["name"] as? String, !name.isEmpty { row.name = name }
                 row.reps = record["reps"] as? Int ?? 0
                 row.complete = (record["complete"] as? Int ?? 0) == 1
+                row.minutes = record["minutes"] as? Int ?? 0
+                row.calories = record["calories"] as? Int ?? 0
                 board[member] = row
             }
         }

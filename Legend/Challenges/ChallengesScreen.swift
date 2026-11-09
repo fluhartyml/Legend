@@ -83,6 +83,11 @@ struct ChallengesScreen: View {
                         NavigationLink { HealthWorkoutsScreen() } label: {
                             Label("Your Workouts", systemImage: "map.fill").font(AppFont.bodyBold)
                         }
+                        // REM: amber 238 — pair other apps' Health workouts with your exercises (HealthMatch.swift).
+                        NavigationLink { HealthMatchScreen() } label: {
+                            Label("Match Health Workouts", systemImage: "heart.text.square").font(AppFont.bodyBold)
+                        }
+                        .accessibilityIdentifier("matchHealth")
                     }
                 }
                 #endif
@@ -313,6 +318,10 @@ struct ChallengeDetail: View {
         }
         .navigationTitle(challenge.title)
         // REM: amber 214: today's total goes to the challenge's board whenever it changes.
+        #if os(iOS)
+        // REM: amber 238 — read Health when a pairing counts, so the day's minutes, calories and check-offs show.
+        .task { if challenge.countsHealth { await HealthLibrary.shared.refresh() } }
+        #endif
         .task(id: progressKey) {
             guard challenge.isActive, let key = await SharedChallenges.crewKey() else { return }
             await SharedChallenges.postProgress(challenge, crewKey: key, handle: session.me?.handle ?? "")
@@ -384,7 +393,7 @@ struct ChallengeDetail: View {
     private var sharedListing: SharedChallenge? { challenge.sharedListing }
 
     private var progressKey: String {
-        "\(challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }).\(challenge.isComplete(on: .now))"
+        "\(challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }).\(challenge.isComplete(on: .now)).\(challenge.healthMinutesToday).\(challenge.healthCaloriesToday)"
     }
 
     private var status: String {
@@ -407,8 +416,21 @@ private struct GoalSection: View {
     var body: some View {
         let done = goal.total(on: .now)
         let left = goal.remaining(on: .now)
+        let minutes = goal.healthMinutes(on: .now)
+        let calories = goal.healthCalories(on: .now)
+        let byHealth = left > 0 && goal.checkedByHealth(on: .now)
         Section {
             VStack(alignment: .leading, spacing: 12) {
+                // REM: amber 238 (Rep Crew ChallengeDetailView): what Health counted today.
+                if byHealth {
+                    Label("Checked off by a Health workout today.", systemImage: "heart.fill")
+                        .font(AppFont.bodyBold).foregroundStyle(.green)
+                }
+                if minutes > 0 || calories > 0 {
+                    Text("From Health today: " + [minutes > 0 ? "\(minutes) min" : nil, calories > 0 ? "\(calories) cal" : nil]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(AppFont.body).foregroundStyle(.secondary)
+                }
                 HStack(alignment: .firstTextBaseline) {
                     Text("Today").font(AppFont.body)
                     Spacer()

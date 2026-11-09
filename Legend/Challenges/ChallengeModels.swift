@@ -121,6 +121,10 @@ final class ExerciseGoal {
     @Relationship(deleteRule: .cascade, inverse: \RepEntry.goal)
     var entries: [RepEntry]? = []
     var allEntries: [RepEntry] { entries ?? [] }
+    /// REM: amber 238 — Health workouts paired with this exercise (HealthMatch.swift). Rep Crew's own name and rule.
+    @Relationship(deleteRule: .cascade, inverse: \HealthMatch.goal)
+    var healthMatches: [HealthMatch]? = []
+    var allHealthMatches: [HealthMatch] { healthMatches ?? [] }
 
     init(name: String, dailyTarget: Int, order: Int) {
         self.name = name
@@ -134,7 +138,8 @@ final class ExerciseGoal {
     }
 
     func remaining(on date: Date) -> Int { max(dailyTarget - total(on: date), 0) }
-    func isMet(on date: Date) -> Bool { total(on: date) >= dailyTarget }
+    /// REM: amber 238 — a workout matched as "Checks off the day" meets the goal too (HealthMatch.swift, Rep Crew Models.swift).
+    func isMet(on date: Date) -> Bool { total(on: date) >= dailyTarget || checkedByHealth(on: date) }
 }
 
 @Model
@@ -159,7 +164,8 @@ enum ChallengeStore {
 
     /// Opens in the person's private iCloud; falls back to this device alone if iCloud can't open it.
     static let container: ModelContainer = {
-        let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self])
+        // REM: amber 238 — HealthMatch joins (CD_HealthMatch is already in this container's Production schema).
+        let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self, HealthMatch.self])
         let synced = ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .private(containerID))
         if let container = try? ModelContainer(for: schema, configurations: synced) {
             UserDefaults.standard.set(false, forKey: "challengesNotInICloud")
