@@ -7,8 +7,9 @@
 //  REM: amber 219 (checklist #9, Rep Crew 37490da), settled 2026-11-08 by the merge ruling. His word in Rep Crew,
 //  REM: 2026-10-25: "1 set of situps 1 set of pushups 1 set of pullups each set would have the exercise timer that asks
 //  REM: for how many were done so they could record indivitual chunks of a set within a routine".
-//  REM: No new data: each set is a RepEntry on its exercise (startedAt = when the set began). Saving a set to Apple
-//  REM: Health is line 225, not this one, so this timer records the set in Legend only.
+//  REM: No new data: each set is a RepEntry on its exercise (startedAt = when the set began).
+//  REM: Amber line 001 (2026-11-08): on iPhone and iPad each saved set also goes to Apple Health as a workout of its
+//  REM: kind (HealthSets.swift). Mac and Apple TV record the set in Legend only.
 //
 
 import SwiftData
@@ -27,6 +28,8 @@ struct RoutineView: View {
     @State private var between = false
     @State private var typed = ""
     @State private var started = false
+    /// Health said no to saving the last set (iPhone and iPad). The set is still logged.
+    @State private var healthNote: String?
 
     private var goals: [ExerciseGoal] { challenge.sortedGoals }
 
@@ -110,6 +113,9 @@ struct RoutineView: View {
         VStack(spacing: 16) {
             Text(left == 0 ? "Done for today." : "\(goal.unit.label(left)) to go.").font(AppFont.bodyBold)
                 .foregroundStyle(left == 0 ? Color.green : Color.primary)
+            if let healthNote {
+                Text(healthNote).font(AppFont.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
             Button { newSet() } label: {
                 Text("Another Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -143,7 +149,8 @@ struct RoutineView: View {
 
     private func save(_ goal: ExerciseGoal) {
         guard let count = goal.unit.count(from: typed) else { return }
-        let entry = RepEntry(count: count)
+        let end = Date.now
+        let entry = RepEntry(count: count, loggedAt: end)
         entry.startedAt = setStart
         entry.goal = goal
         context.insert(entry)
@@ -151,11 +158,23 @@ struct RoutineView: View {
         typed = ""
         asking = false
         between = true
+        #if os(iOS)
+        // REM: amber line 001 (Health in Legend): the set is logged first; Health is extra, never a gate.
+        let start = setStart, name = goal.name
+        healthNote = nil
+        Task {
+            if HealthSets.available, !(await HealthSets.save(start: start, end: end, exercise: name, amount: count)) {
+                // REM: Rep Crew shakedown bug 4 (2026-10-23): after a "no", Apple never asks again, so name the place.
+                healthNote = "Your set is logged. To save sets to Health too, open the Health app, tap your picture, then Apps, then Legend, and turn on Workouts."
+            }
+        }
+        #endif
     }
 
     private func newSet() {
         between = false
         asking = false
+        healthNote = nil
         setStart = .now
     }
 }

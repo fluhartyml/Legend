@@ -109,6 +109,13 @@ struct CallerSettings: View {
                         Text("Tell me when someone follows me").font(AppFont.body)
                     }
                 } header: { header("Notifications") }
+
+                if HealthSets.available {
+                    Section {
+                        // REM: amber 001 / 002.2: Access Health — see it and take it back (PermissionSetup.swift).
+                        HealthAccessRow()
+                    } header: { header("Health") }
+                }
                 #endif
 
                 Section {
