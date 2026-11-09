@@ -100,6 +100,8 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
 
     /// Counted by tapping, never timed: Start Routine skips it.
     var isTimed: Bool { self != .skips && self != .ounces }
+    /// Logged through the "I didn't eat…" box (FoodLog.swift, amber 226): skips and calories skipped — Rep Crew's rule.
+    var logsFood: Bool { self == .skips || self == .calories }
 }
 
 extension ExerciseGoal {

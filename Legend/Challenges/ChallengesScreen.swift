@@ -401,6 +401,8 @@ private struct GoalSection: View {
     let today: Bool
     @State private var typing = false
     @State private var typed = ""
+    /// REM: amber 226 — the "I didn't eat…" box (FoodLog.swift).
+    @State private var loggingFood = false
 
     var body: some View {
         let done = goal.total(on: .now)
@@ -431,7 +433,16 @@ private struct GoalSection: View {
                         .accessibilityLabel("Undo last entry")
                     }
                 }
-                if today {
+                if today && goal.unit.logsFood {
+                    // REM: amber 226 (Rep Crew ChallengeDetailView): one button opens the box; today's list below it.
+                    Button { loggingFood = true } label: {
+                        Label("I Didn't Eat…", systemImage: "fork.knife").font(AppFont.bodyBold)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ButtonBlue.text)
+                    .accessibilityIdentifier("iDidntEat")
+                    FoodTodayList(goal: goal)
+                } else if today {
                     // REM: amber 212 (checklist #2, Rep Crew b9e6411): +5, +10, Other, then the whole daily goal in one
                     // REM: tap — his layout in Rep Crew. A goal of 5 or 10 isn't shown twice.
                     ViewThatFits(in: .horizontal) {
@@ -463,6 +474,9 @@ private struct GoalSection: View {
             .padding(.vertical, 4)
         } header: {
             Text(goal.name).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        .sheet(isPresented: $loggingFood) {
+            FoodLogSheet(unit: goal.unit) { count, food in goal.logFood(count: count, food: food, in: context) }
         }
     }
 

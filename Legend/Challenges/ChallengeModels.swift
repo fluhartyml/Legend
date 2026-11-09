@@ -142,6 +142,10 @@ final class RepEntry {
     var count: Int = 0
     var loggedAt: Date = Date.now
     var startedAt: Date? = nil
+    /// REM: amber 226 — what you didn't eat ("I didn't eat…", FoodLog.swift). Rep Crew's RepEntry.note, same name, so the
+    /// REM: move back carries it. Added 2026-11-09 at his word (iCloud lines first). A new field with a default: SwiftData
+    /// REM: migrates it by itself; CloudKit adds CD_note in Development, then it is deployed with the rest.
+    var note: String = ""
     var goal: ExerciseGoal?
 
     init(count: Int, loggedAt: Date = .now) {
