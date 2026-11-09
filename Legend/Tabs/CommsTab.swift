@@ -12,10 +12,16 @@ import SwiftUI
 
 struct CommsTab: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var inbox = InboxStore.shared
 
     var body: some View {
         MenuFrame(page: "Comms") {
             Section {
+                // REM: amber 274: one Inbox for crew replies, announcements, join requests and answers, applications.
+                NavigationLink { InboxScreen() } label: {
+                    MenuRow(title: inbox.unread > 0 ? "Inbox (\(inbox.unread) new)" : "Inbox", icon: "tray.full.fill")
+                }
+                .accessibilityIdentifier("inbox")
                 // REM: amber 100: Renegade's MM and ME are one Messages screen (Mail/Messages.swift).
                 NavigationLink { MessagesScreen() } label: {
                     MenuRow(title: "Messages", icon: "bubble.left.and.bubble.right.fill")

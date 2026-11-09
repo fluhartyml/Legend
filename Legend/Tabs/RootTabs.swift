@@ -12,6 +12,8 @@ import SwiftUI
 
 struct RootTabs: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var inbox = InboxStore.shared
+    @Environment(\.scenePhase) private var scenePhase
     // REM: amber 165 / 170 (Rep Crew 218: "The user should be at their profile page profile tab with their banner"). Legend
     // REM: opens on Home, its BBS main menu (merge ruling 2026-11-08: Legend wins), and Settings → Open On lets you pick Profile.
     @AppStorage(RootTabs.startKey) private var startTab = "home"
@@ -32,6 +34,9 @@ struct RootTabs: View {
             Tab("Comms", systemImage: "envelope.fill", value: "comms") {
                 NavigationStack { CommsTab() }
             }
+            #if !os(tvOS)
+            .badge(inbox.unread)   // amber 274: Inbox items not seen yet
+            #endif
             // REM: the badge counts "so and so is following you" notices not yet seen (his word, 2026-11-02).
             // tvOS has no tab badges; there the notice shows on the Profile tab itself.
             #if os(tvOS)
@@ -50,5 +55,6 @@ struct RootTabs: View {
             }
         }
         .modifier(MustReadCover())   // amber 273
+        .task(id: scenePhase) { if scenePhase == .active { await inbox.refresh(session) } }
     }
 }
