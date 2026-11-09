@@ -172,6 +172,8 @@ struct CrewMessagesSection: View {
     @State private var replyingTo: CrewMessage?
     /// Reply All: a message to everyone, never an announcement, even from the leader.
     @State private var replyAll = false
+    /// REM: amber 272 (Rep Crew 452ed90): the leader's Allow Replies switch; off sends a one-way announcement.
+    @State private var allowReplies = true
     @State private var sending = false
     @State private var problem: String?
     @State private var notify = true
@@ -218,6 +220,10 @@ struct CrewMessagesSection: View {
                           text: $draft, axis: .vertical)
                     .font(AppFont.body)
                     .accessibilityIdentifier("crewMessageDraft")
+                if isLeader && replyingTo == nil && !replyAll {
+                    Toggle(isOn: $allowReplies) { Text("Allow Replies").font(AppFont.bodyBold) }
+                        .accessibilityIdentifier("allowReplies")
+                }
                 Button { Task { await send() } } label: {
                     Label(replyingTo != nil || replyAll ? "Send Reply" : isLeader ? "Send an Announcement" : "Message the Crew",
                           systemImage: isLeader && replyingTo == nil && !replyAll ? "megaphone.fill" : "paperplane.fill")
@@ -255,7 +261,8 @@ struct CrewMessagesSection: View {
         guard !text.isEmpty else { return }
         sending = true
         problem = nil
-        let kind: CrewMessage.Kind = replyingTo != nil ? .reply : isLeader && !replyAll ? .announcement : .message
+        let kind: CrewMessage.Kind = replyingTo != nil ? .reply
+            : isLeader && !replyAll ? (allowReplies ? .announcement : .announcementOneWay) : .message
         if await SharedChallenges.sendMessage(text, crewID: challenge.id, kind: kind,
                                               to: replyingTo?.senderID ?? CrewMessage.everyone, senderName: handle, crewKey: crewKey) {
             draft = ""
