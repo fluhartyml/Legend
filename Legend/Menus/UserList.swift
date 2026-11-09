@@ -41,6 +41,7 @@ struct UserList: View {
                     }
                     ForEach(shown) { caller in
                         NavigationLink { UserCard(caller: caller) } label: { row(caller) }
+                            .setAccessLevelMenu(key: caller.id, handle: caller.handle)   // amber 263, Sysop only
                     }
                 }
                 if !blockedCallers.isEmpty {

@@ -59,6 +59,10 @@ struct UserEditor: View {
                             }
                             }
                         }
+                        // REM: amber 263: long-press → Set Access Level (SetAccessLevel.swift).
+                        .setAccessLevelMenu(key: row.id, handle: row.caller.handle) { access in
+                            if let index = rows.firstIndex(where: { $0.id == row.id }) { rows[index].access = access }
+                        }
                     }
                 }
             }
@@ -185,6 +189,7 @@ struct CallerEditor: View {
             if session.isSysop {
                 Section {
                     TextField("Level 0–255", text: $levelText).font(AppFont.body).phoneKeyboard(.numberPad)
+                    LevelSnapArrows(levelText: $levelText)   // amber 263
                     TextField("Flags, like G or AA", text: $flagText)
                         .font(AppFont.body)
                         .capitalizeOnPhone(.characters)
