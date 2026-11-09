@@ -28,7 +28,8 @@ enum HealthSets {
     static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime),
                                                HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max),
                                                HKSeriesType.workoutRoute(), HKQuantityType(.bodyMass),   // 001.6.2 / 025 route maps
-                                               HKQuantityType(.dietaryWater)]   // amber 227 water challenge
+                                               HKQuantityType(.dietaryWater),   // amber 227 water challenge
+                                               HKQuantityType(.heartRate)]   // amber 239 heart rate per set
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 

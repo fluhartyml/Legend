@@ -228,6 +228,14 @@ struct ChallengeDetail: View {
             #endif
             // REM: amber 215: requests to join, for the leader to Approve or Decline.
             JoinRequestsSection(challenge: challenge)
+            // REM: amber 239: each day's sets with time, length and heart rate (DaySets.swift).
+            if challenge.hasStarted {
+                Section {
+                    NavigationLink { DaysList(challenge: challenge) } label: {
+                        Label("Sets by Day", systemImage: "calendar").font(AppFont.bodyBold)
+                    }
+                }
+            }
             ForEach(challenge.sortedGoals) { goal in
                 GoalSection(goal: goal, today: challenge.isActive)
             }
