@@ -55,6 +55,14 @@ struct MainMenu: View {
                     Text("Your Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
             }
+            #if os(iOS)
+            // REM: amber 174 (Rep Crew Home #3): Log Weight, saved to Health (LogWeight.swift).
+            if HealthSets.available {
+                Section {
+                    NavigationLink { LogWeightScreen() } label: { MenuRow(title: "Log Weight", icon: "scalemass.fill") }
+                }
+            }
+            #endif
             // REM: amber 173 (Rep Crew Home #2 "Your groups": one card per group, swipe between them, or "You're not in a group
             // REM: yet", then Find a Group and New Group). Groups are Conferences in Legend (his word 2026-11-08).
             Section {

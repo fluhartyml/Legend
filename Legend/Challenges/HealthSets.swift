@@ -21,12 +21,13 @@ import HealthKit
 
 enum HealthSets {
     static let store = HKHealthStore()
-    static let shareTypes: Set<HKSampleType> = [HKObjectType.workoutType()]
+    /// Workouts from Start Routine; body mass from Log Weight (amber 174).
+    static let shareTypes: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.bodyMass)]
     /// Read only to find a workout another app already saved for the same set. Asked in the same pop-up as saving.
     /// Exercise Minutes, Flights Climbed and VO₂ max feed the Health cards (amber 001.6, HealthCards.swift).
     static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime),
                                                HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max),
-                                               HKSeriesType.workoutRoute()]   // 001.6.2 / 025 route maps
+                                               HKSeriesType.workoutRoute(), HKQuantityType(.bodyMass)]   // 001.6.2 / 025 route maps
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
