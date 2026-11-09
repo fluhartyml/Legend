@@ -96,7 +96,7 @@ final class Challenge {
             lines[0] += " — Day \(day) of \(days)"
             for goal in sortedGoals {
                 let done = goal.total(on: .now)
-                lines.append("\(goal.name): \(done)/\(goal.dailyTarget)\(done >= goal.dailyTarget ? " ✅" : "")")
+                lines.append("\(goal.name): \(goal.unit.amount(done))/\(goal.unit.label(goal.dailyTarget))\(done >= goal.dailyTarget ? " ✅" : "")")
             }
         }
         lines.append("\(completedDays) of \(days) days completed")

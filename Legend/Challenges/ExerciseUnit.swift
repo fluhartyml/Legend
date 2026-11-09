@@ -1,0 +1,89 @@
+//
+//  ExerciseUnit.swift
+//  Legend
+//
+//  What an exercise counts: reps, steps, minutes, miles or laps.
+//
+//  REM: amber 220 (checklist #10, Rep Crew 8c90177), settled 2026-11-08 by the merge ruling. Same raw values as Rep Crew
+//  REM: (stored in ExerciseGoal.unitName, an existing CD_unitName field), so records read the same in both apps. Miles
+//  REM: are stored in tenths (scale 10) so "0.5" is a whole number. Rep Crew's skips/calories ("I didn't eat…", amber
+//  REM: 226, checklist #16) and ounces (water, amber 227, #17) are their own lines and come with them.
+//
+
+import Foundation
+
+enum ExerciseUnit: String, CaseIterable, Identifiable {
+    case reps, steps, minutes, miles, laps
+
+    var id: String { rawValue }
+
+    init(stored: String?) { self = ExerciseUnit(rawValue: stored ?? "") ?? .reps }
+
+    var title: String { rawValue.capitalized }
+
+    var scale: Int { self == .miles ? 10 : 1 }
+
+    func amount(_ count: Int) -> String {
+        guard scale > 1 else { return count.formatted() }
+        return (Double(count) / Double(scale)).formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    func label(_ count: Int) -> String {
+        let one = count == scale
+        let word: String = switch self {
+        case .reps: one ? "rep" : "reps"
+        case .steps: one ? "step" : "steps"
+        case .minutes: one ? "minute" : "minutes"
+        case .miles: one ? "mile" : "miles"
+        case .laps: one ? "lap" : "laps"
+        }
+        return "\(amount(count)) \(word)"
+    }
+
+    /// What was typed, in stored units (miles in tenths); nil if it isn't a positive number.
+    func count(from text: String) -> Int? {
+        let cleaned = text.replacingOccurrences(of: ",", with: "").trimmingCharacters(in: .whitespaces)
+        guard let value = Double(cleaned), value > 0 else { return nil }
+        let count = Int((value * Double(scale)).rounded())
+        return count > 0 && count <= 1_000_000 ? count : nil
+    }
+
+    /// The two quick-add buttons, in stored units.
+    var quickAdds: [Int] {
+        switch self {
+        case .reps, .minutes: [5, 10]
+        case .steps: [500, 1000]
+        case .miles: [5, 10]   // half a mile, one mile
+        case .laps: [1, 5]
+        }
+    }
+
+    var targetRange: ClosedRange<Int> { self == .steps ? 100...100_000 : 1...10_000 }
+
+    func targetStep(at target: Int) -> Int {
+        switch self {
+        case .steps: target < 2000 ? 100 : 500
+        case .miles: 1
+        default: target < 20 ? 1 : (target < 100 ? 5 : 10)
+        }
+    }
+
+    var startingTarget: Int {
+        switch self {
+        case .reps: 50
+        case .steps: 10_000
+        case .minutes: 30
+        case .miles: 20
+        case .laps: 10
+        }
+    }
+
+    var takesDecimal: Bool { scale > 1 }
+}
+
+extension ExerciseGoal {
+    var unit: ExerciseUnit {
+        get { ExerciseUnit(stored: unitName) }
+        set { unitName = newValue.rawValue }
+    }
+}

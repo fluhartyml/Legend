@@ -38,7 +38,7 @@ struct RoutineView: View {
                         let goal = goals[index]
                         Text("Exercise \(index + 1) of \(goals.count)").font(AppFont.body).foregroundStyle(.secondary)
                         Text(goal.name).font(AppFont.heading)
-                        Text("\(goal.total(on: .now)) / \(goal.dailyTarget)").font(AppFont.title).monospacedDigit()
+                        Text("\(goal.unit.amount(goal.total(on: .now))) / \(goal.unit.amount(goal.dailyTarget))").font(AppFont.title).monospacedDigit()
                         if between {
                             afterSet(goal)
                         } else if asking {
@@ -88,11 +88,11 @@ struct RoutineView: View {
 
     private func howMany(_ goal: ExerciseGoal) -> some View {
         VStack(spacing: 16) {
-            Text("How many \(goal.name.lowercased()) in that set?").font(AppFont.bodyBold).multilineTextAlignment(.center)
-            TextField("Reps", text: $typed)
+            Text("How many \(goal.unit.rawValue) of \(goal.name.lowercased()) in that set?").font(AppFont.bodyBold).multilineTextAlignment(.center)
+            TextField(goal.unit.title, text: $typed)
                 .font(AppFont.title).multilineTextAlignment(.center)
                 #if os(iOS)
-                .keyboardType(.numberPad)
+                .keyboardType(goal.unit.takesDecimal ? .decimalPad : .numberPad)
                 #endif
                 .onSubmit { save(goal) }
             Button { save(goal) } label: {
@@ -100,7 +100,7 @@ struct RoutineView: View {
             }
             .buttonStyle(.borderedProminent)
             .tint(ButtonBlue.filled)
-            .disabled(count == nil)
+            .disabled(goal.unit.count(from: typed) == nil)
         }
     }
 
@@ -108,7 +108,7 @@ struct RoutineView: View {
     private func afterSet(_ goal: ExerciseGoal) -> some View {
         let left = goal.remaining(on: .now)
         VStack(spacing: 16) {
-            Text(left == 0 ? "Done for today." : "\(left) to go.").font(AppFont.bodyBold)
+            Text(left == 0 ? "Done for today." : "\(goal.unit.label(left)) to go.").font(AppFont.bodyBold)
                 .foregroundStyle(left == 0 ? Color.green : Color.primary)
             Button { newSet() } label: {
                 Text("Another Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
@@ -141,13 +141,8 @@ struct RoutineView: View {
         return nil
     }
 
-    private var count: Int? {
-        guard let n = Int(typed.trimmingCharacters(in: .whitespaces)), n > 0, n <= 100_000 else { return nil }
-        return n
-    }
-
     private func save(_ goal: ExerciseGoal) {
-        guard let count else { return }
+        guard let count = goal.unit.count(from: typed) else { return }
         let entry = RepEntry(count: count)
         entry.startedAt = setStart
         entry.goal = goal

@@ -193,14 +193,14 @@ private struct GoalSection: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Today").font(AppFont.body)
                     Spacer()
-                    Text("\(done) / \(goal.dailyTarget)").font(AppFont.title).monospacedDigit()
+                    Text("\(goal.unit.amount(done)) / \(goal.unit.amount(goal.dailyTarget))").font(AppFont.title).monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
                 ProgressView(value: Double(min(done, goal.dailyTarget)), total: Double(max(goal.dailyTarget, 1)))
                     .tint(left == 0 ? .green : .accentColor)
                 // REM: Undo sits on the "to go" line so the add buttons get the full width (Rep Crew b9e6411).
                 HStack {
-                    Text(left == 0 ? "Done for today." : "\(left) to go.")
+                    Text(left == 0 ? "Done for today." : "\(goal.unit.label(left)) to go.")
                         .font(AppFont.bodyBold)
                         .foregroundStyle(left == 0 ? Color.green : Color.primary)
                     Spacer()
@@ -223,10 +223,10 @@ private struct GoalSection: View {
                     }
                     if typing {
                         HStack(spacing: 12) {
-                            TextField("Reps", text: $typed)
+                            TextField(goal.unit.title, text: $typed)
                                 .font(AppFont.body)
                                 #if os(iOS)
-                                .keyboardType(.numberPad)
+                                .keyboardType(goal.unit.takesDecimal ? .decimalPad : .numberPad)
                                 #endif
                                 .accessibilityLabel("Reps for \(goal.name)")
                                 .onSubmit { logTyped() }
@@ -246,8 +246,7 @@ private struct GoalSection: View {
     }
 
     @ViewBuilder private var addButtons: some View {
-        addButton(5)
-        addButton(10)
+        ForEach(goal.unit.quickAdds, id: \.self) { addButton($0) }
         Button("Other") { typing.toggle() }
             .font(AppFont.bodyBold)
             .buttonStyle(.bordered)
@@ -255,27 +254,24 @@ private struct GoalSection: View {
             .lineLimit(1)
             .fixedSize()
             .accessibilityLabel("Other amount")
-        if goal.dailyTarget != 5 && goal.dailyTarget != 10 { addButton(goal.dailyTarget) }
+        if !goal.unit.quickAdds.contains(goal.dailyTarget) { addButton(goal.dailyTarget) }
     }
 
     private func addButton(_ amount: Int) -> some View {
-        Button("+\(amount)") { log(amount) }
+        Button("+\(goal.unit.amount(amount))") { log(amount) }
             .font(AppFont.bodyBold)
             .buttonStyle(.bordered)
             .tint(ButtonBlue.text)
             .lineLimit(1)
             .fixedSize()
-            .accessibilityLabel("Add \(amount)")
+            .accessibilityLabel("Add \(goal.unit.label(amount))")
     }
 
     private var lastToday: RepEntry? {
         goal.allEntries.filter { Calendar.current.isDateInToday($0.loggedAt) }.max { $0.loggedAt < $1.loggedAt }
     }
 
-    private var typedCount: Int? {
-        guard let n = Int(typed.trimmingCharacters(in: .whitespaces)), n > 0, n <= 100_000 else { return nil }
-        return n
-    }
+    private var typedCount: Int? { goal.unit.count(from: typed) }
 
     private func logTyped() {
         guard let n = typedCount else { return }
@@ -312,7 +308,8 @@ struct NewChallenge: View {
     struct Draft: Identifiable {
         let id = UUID()
         var name = ""
-        var target = 10
+        var unit = ExerciseUnit.reps
+        var target = ExerciseUnit.reps.startingTarget
     }
 
     private var ready: Bool {
@@ -333,7 +330,14 @@ struct NewChallenge: View {
                 ForEach($exercises) { $draft in
                     Section {
                         TextField("Exercise, like Push-ups", text: $draft.name).font(AppFont.body)
-                        Stepper(value: $draft.target, in: 1...10_000) { Text("\(draft.target) a day").font(AppFont.body) }
+                        // REM: amber 220: what it counts. Changing it resets the goal to that unit's starting goal.
+                        Picker(selection: $draft.unit) {
+                            ForEach(ExerciseUnit.allCases) { Text($0.title).font(AppFont.body).tag($0) }
+                        } label: { Text("Counts").font(AppFont.body) }
+                        .onChange(of: draft.unit) { _, unit in draft.target = unit.startingTarget }
+                        Stepper(value: $draft.target, in: draft.unit.targetRange, step: draft.unit.targetStep(at: draft.target)) {
+                            Text("\(draft.unit.label(draft.target)) a day").font(AppFont.body)
+                        }
                         if exercises.count > 1 {
                             Button("Remove Exercise", role: .destructive) { exercises.removeAll { $0.id == draft.id } }
                                 .font(AppFont.body)
@@ -367,6 +371,7 @@ struct NewChallenge: View {
             let name = draft.name.trimmingCharacters(in: .whitespaces)
             guard !name.isEmpty else { continue }
             let goal = ExerciseGoal(name: name, dailyTarget: draft.target, order: order)
+            goal.unit = draft.unit
             goal.challenge = challenge
             context.insert(goal)
         }
