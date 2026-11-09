@@ -16,6 +16,15 @@ struct ChallengesScreen: View {
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     @State private var creating = false
     @State private var day = Calendar.current.startOfDay(for: .now)
+    @EnvironmentObject private var session: Session
+    /// REM: amber 214: everyone's public challenges (SharedChallenges.swift), from Rep Crew's iCloud container.
+    @State private var listings: [SharedChallenge] = []
+
+    /// Public challenges that aren't yours.
+    private var others: [SharedChallenge] {
+        let mine = Set(challenges.map(\.crewID).filter { !$0.isEmpty })
+        return listings.filter { !mine.contains($0.id) }
+    }
 
     private var active: [Challenge] { challenges.filter(\.isActive) }
     private var upcoming: [Challenge] { challenges.filter { !$0.hasStarted } }
@@ -76,13 +85,27 @@ struct ChallengesScreen: View {
             section("Starting Soon", upcoming)
             // REM: amber 218 (checklist #8, Rep Crew 58ad607): past challenges stay listed, with Start Again on each.
             section("Past Challenges", finished)
+            EveryonesChallenges(listings: others)
         }
         .navigationTitle("Challenges")
+        .task { await share() }
+        .refreshable { await share() }
         // REM: amber 023: a pop-up the moment you earn a badge.
         .modifier(BadgeWatcher(challenges: challenges))
         #if !os(tvOS)
         .sheet(isPresented: $creating) { NewChallenge() }
         #endif
+    }
+
+    /// Your running challenges go to the public space (flagged public or private); then everyone's public ones load.
+    private func share() async {
+        guard let key = await SharedChallenges.crewKey() else { return }
+        let handle = session.me?.handle ?? ""
+        for challenge in challenges where !challenge.isFinished {
+            await SharedChallenges.publish(challenge, crewKey: key, handle: handle)
+        }
+        try? challenges.first?.modelContext?.save()
+        listings = await SharedChallenges.publicChallenges(crewKey: key)
     }
 
     @ViewBuilder
@@ -125,6 +148,7 @@ private struct ChallengeRow: View {
 struct ChallengeDetail: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var session: Session
     let challenge: Challenge
     @State private var confirmDelete = false
     @State private var routine = false
@@ -179,6 +203,11 @@ struct ChallengeDetail: View {
                     }
                     .tint(ButtonBlue.text)
                 }
+                if challenge.isPublic, !challenge.crewID.isEmpty, let shared = sharedListing {
+                    NavigationLink { SharedBoardScreen(challenge: shared) } label: {
+                        Label("Today's Board", systemImage: "list.number").font(AppFont.bodyBold)
+                    }
+                }
                 ShareLink(item: challenge.todaysResults) {
                     Label("Share Today's Results", systemImage: "square.and.arrow.up").font(AppFont.bodyBold)
                 }
@@ -189,12 +218,20 @@ struct ChallengeDetail: View {
             #endif
         }
         .navigationTitle(challenge.title)
+        // REM: amber 214: today's total goes to the challenge's board whenever it changes.
+        .task(id: progressKey) {
+            guard challenge.isActive, let key = await SharedChallenges.crewKey() else { return }
+            await SharedChallenges.postProgress(challenge, crewKey: key, handle: session.me?.handle ?? "")
+        }
         .sheet(isPresented: $routine) { RoutineView(challenge: challenge) }
         #if !os(tvOS)
         .sheet(isPresented: $editing) { EditExercises(challenge: challenge) }
         #endif
         .confirmationDialog("Delete \(challenge.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
+                // REM: amber 214: a deleted challenge leaves everyone's list too.
+                let crewID = challenge.crewID
+                Task { await SharedChallenges.unpublish(crewID: crewID) }
                 context.delete(challenge)
                 try? context.save()
                 dismiss()
@@ -217,6 +254,17 @@ struct ChallengeDetail: View {
         }
         try? context.save()
         dismiss()
+    }
+
+    /// This challenge as everyone sees it, for its board.
+    private var sharedListing: SharedChallenge? {
+        SharedChallenge(id: challenge.crewID, title: challenge.title, startDate: challenge.startDate, days: challenge.days,
+                        goals: challenge.sortedGoals.map { .init(name: $0.name, target: $0.dailyTarget, unit: $0.unit.rawValue) },
+                        leaderID: challenge.leaderID, leaderName: session.me?.handle ?? "", isPublic: challenge.isPublic)
+    }
+
+    private var progressKey: String {
+        "\(challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }).\(challenge.isComplete(on: .now))"
     }
 
     private var status: String {
@@ -353,6 +401,8 @@ struct NewChallenge: View {
     @State private var start = Date.now
     @State private var days = 30
     @State private var exercises: [Draft] = [Draft()]
+    /// REM: amber 214 (Rep Crew b1ae23c): public by default, as in Rep Crew.
+    @State private var isPublic = true
 
     struct Draft: Identifiable {
         let id = UUID()
@@ -376,6 +426,13 @@ struct NewChallenge: View {
                     DatePicker("Starts", selection: $start, displayedComponents: .date).font(AppFont.body)
                     Stepper(value: $days, in: 1...365) { Text("\(days) days").font(AppFont.body) }
                 } header: { header("When") }
+                Section {
+                    Toggle(isOn: $isPublic) { Text("Public").font(AppFont.body) }
+                } header: { header("Who can see it") } footer: {
+                    Text(isPublic ? "Everyone on the board sees this challenge and its board of today's reps."
+                                  : "Only you see this challenge.")
+                        .font(AppFont.body)
+                }
                 ForEach($exercises) { $draft in
                     Section {
                         TextField("Exercise, like Push-ups", text: $draft.name).font(AppFont.body)
@@ -423,6 +480,7 @@ struct NewChallenge: View {
 
     private func save() {
         let challenge = Challenge(title: title.trimmingCharacters(in: .whitespaces), startDate: start, days: days)
+        challenge.isPublic = isPublic
         context.insert(challenge)
         for (order, draft) in exercises.enumerated() {
             let name = draft.name.trimmingCharacters(in: .whitespaces)

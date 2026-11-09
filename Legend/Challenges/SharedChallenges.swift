@@ -1,0 +1,192 @@
+//
+//  SharedChallenges.swift
+//  Legend
+//
+//  Public and private challenges: every challenge you start goes to the board's public iCloud space, and a public one
+//  shows to everyone on the board with its board of today's reps.
+//
+//  REM: amber 214 (checklist #4, Rep Crew 0bf1bc5 + b1ae23c). Settled 2026-11-08: Rep Crew's features merge into Legend,
+//  REM: "legend bbs is the tie breaker". Rep Crew's words, his 2026-10-22: "i want the crew that have access to the app see
+//  REM: all of the challenges where they can see other crew members status" · "the crew is the app downloader". So in Legend
+//  REM: everyone on the board sees every public challenge. Private ones are still written (flag 0) so Ask to Join (215)
+//  REM: and invitations can find them, but they stay off everyone's list.
+//  REM: The board ranks by TODAY's reps with no place labels (his Rep Crew design, 2026-10-22: "i would imply the ranking
+//  REM: and not be explicit"), fresh every morning, so an underdog's good day still shows.
+//
+//  Public database of REP CREW's container, iCloud.com.accountability.dailyrepcrew. REM: his word 2026-11-08 21:1x: "keep
+//  using rep crews icloud container". So Legend and Rep Crew share one list of challenges and boards, its CrewChallenge
+//  and Progress types are already in Production (no deploy), and nothing moves when the work goes back to Rep Crew.
+//  IDs here are your iCloud user record name IN THAT CONTAINER (crewKey), not your Legend board key — iCloud gives each
+//  container its own. Rep Crew's own record shapes:
+//    CrewChallenge  name = crewID              title, startDay (yyyy-MM-dd), days, goals (JSON), leaderID, leaderName,
+//                                              endsAt, isPublic (0/1). Only its leader made it (checked by creator).
+//    Progress       name = crewID.memberID.day crewID, memberID, name, dayNumber, reps, complete (0/1). Only its member
+//                                              made it (checked by creator).
+//  REM: Legend's blocks are keyed by the Legend board key, which this container can't see, so they don't filter these
+//  REM: lists yet; the board shows handles and today's reps only.
+//
+
+import CloudKit
+import Foundation
+
+/// A challenge as everyone on the board sees it.
+struct SharedChallenge: Identifiable, Hashable {
+    struct Goal: Codable, Hashable {
+        var name: String
+        var target: Int
+        var unit: String? = nil
+    }
+
+    let id: String
+    let title: String
+    let startDate: Date
+    let days: Int
+    let goals: [Goal]
+    let leaderID: String
+    let leaderName: String
+    let isPublic: Bool
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+
+    /// Day 1, 2, 3… today, or nil before it starts or after it ends.
+    var dayNumber: Int? {
+        let cal = Calendar.current
+        guard let offset = cal.dateComponents([.day], from: startDate, to: cal.startOfDay(for: .now)).day,
+              offset >= 0, offset < days else { return nil }
+        return offset + 1
+    }
+
+    var status: String {
+        if let day = dayNumber { return "Day \(day) of \(days)" }
+        return "Starts \(startDate.formatted(.dateTime.month(.abbreviated).day()))"
+    }
+
+    var goalsText: String {
+        goals.map { goal in
+            let unit = ExerciseUnit(stored: goal.unit)
+            return "\(unit.label(goal.target)) of \(goal.name)"
+        }.joined(separator: " and ") + " a day for \(days) days"
+    }
+}
+
+/// One person's line on a challenge's board today.
+struct Standing: Identifiable {
+    let id: String
+    var name: String
+    var reps = 0
+    var complete = false
+}
+
+enum SharedChallenges {
+    static let containerID = "iCloud.com.accountability.dailyrepcrew"
+    private static let container = CKContainer(identifier: containerID)
+    private static var space: CKDatabase { container.publicCloudDatabase }
+
+    /// Your iCloud user record name in Rep Crew's container; nil when iCloud isn't signed in.
+    static func crewKey() async -> String? {
+        guard (try? await container.accountStatus()) == .available else { return nil }
+        return try? await container.userRecordID().recordName
+    }
+
+    private static func day(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+    private static func date(_ day: String) -> Date? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
+    /// CloudKit names your own records' creator "__defaultOwner__" instead of your key.
+    private static func creator(of record: CKRecord, crewKey: String) -> String? {
+        guard let name = record.creatorUserRecordID?.recordName else { return nil }
+        return name == CKCurrentUserDefaultName ? crewKey : name
+    }
+
+    // MARK: Yours
+
+    /// Puts a challenge you started in the public space, or brings its public/private flag up to date.
+    /// A challenge someone else leads (joined, 215) is never written here.
+    @MainActor static func publish(_ challenge: Challenge, crewKey: String, handle: String) async {
+        guard challenge.leaderID.isEmpty || challenge.leaderID == crewKey, !challenge.isFinished else { return }
+        if challenge.crewID.isEmpty { challenge.crewID = UUID().uuidString }
+        if challenge.leaderID.isEmpty { challenge.leaderID = crewKey }
+        let goals = challenge.sortedGoals.map { SharedChallenge.Goal(name: $0.name, target: $0.dailyTarget, unit: $0.unit.rawValue) }
+        let id = CKRecord.ID(recordName: challenge.crewID)
+        let record = (try? await space.record(for: id)) ?? CKRecord(recordType: "CrewChallenge", recordID: id)
+        record["title"] = challenge.title
+        record["startDay"] = day(challenge.startDate)
+        record["days"] = challenge.days
+        record["goals"] = String(decoding: (try? JSONEncoder().encode(goals)) ?? Data(), as: UTF8.self)
+        record["leaderID"] = crewKey
+        record["leaderName"] = handle
+        record["endsAt"] = Calendar.current.date(byAdding: .day, value: challenge.days, to: challenge.startDate)
+        record["isPublic"] = challenge.isPublic ? 1 : 0
+        _ = try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Takes a deleted challenge off everyone's list. Only its leader can.
+    static func unpublish(crewID: String) async {
+        guard !crewID.isEmpty else { return }
+        _ = try? await space.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: crewID)])
+    }
+
+    /// Today's total on a shared challenge goes to its board. Saving the same name again replaces it.
+    @MainActor static func postProgress(_ challenge: Challenge, crewKey: String, handle: String) async {
+        guard !challenge.crewID.isEmpty, let day = challenge.dayNumber() else { return }
+        let reps = challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }
+        let record = CKRecord(recordType: "Progress", recordID: CKRecord.ID(recordName: "\(challenge.crewID).\(crewKey).\(day)"))
+        record["crewID"] = challenge.crewID
+        record["memberID"] = crewKey
+        record["name"] = handle
+        record["dayNumber"] = day
+        record["reps"] = reps
+        record["complete"] = challenge.isComplete(on: .now) ? 1 : 0
+        _ = try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    // MARK: Everyone's
+
+    /// Every public challenge running or about to start, Rep Crew's included.
+    static func publicChallenges(crewKey: String) async -> [SharedChallenge] {
+        let query = CKQuery(recordType: "CrewChallenge", predicate: NSPredicate(format: "endsAt > %@", Date.now as NSDate))
+        guard let (results, _) = try? await space.records(matching: query, resultsLimit: 200) else { return [] }
+        return results.compactMap { try? $0.1.get() }.compactMap { record -> SharedChallenge? in
+            guard (record["isPublic"] as? Int ?? 1) != 0, let shared = shared(from: record, crewKey: crewKey)
+                  else { return nil }
+            return shared
+        }
+        .sorted { $0.startDate > $1.startDate }
+    }
+
+    static func shared(from record: CKRecord, crewKey: String) -> SharedChallenge? {
+        guard let leader = record["leaderID"] as? String, creator(of: record, crewKey: crewKey) == leader,
+              let title = record["title"] as? String,
+              let start = (record["startDay"] as? String).flatMap(date),
+              let days = record["days"] as? Int else { return nil }
+        let goals = (record["goals"] as? String).flatMap { try? JSONDecoder().decode([SharedChallenge.Goal].self, from: Data($0.utf8)) } ?? []
+        return SharedChallenge(id: record.recordID.recordName, title: title, startDate: start, days: days, goals: goals,
+                               leaderID: leader, leaderName: record["leaderName"] as? String ?? "",
+                               isPublic: (record["isPublic"] as? Int ?? 1) != 0)
+    }
+
+    /// Today's board: the leader, plus everyone who has logged on it today.
+    static func standings(_ challenge: SharedChallenge, day: Int, crewKey: String) async -> [Standing] {
+        var board: [String: Standing] = [challenge.leaderID: Standing(id: challenge.leaderID, name: challenge.leaderName)]
+        let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", challenge.id, day))
+        if let (results, _) = try? await space.records(matching: query, resultsLimit: 400) {
+            for record in results.compactMap({ try? $0.1.get() }) {
+                guard let member = record["memberID"] as? String, creator(of: record, crewKey: crewKey) == member else { continue }
+                var row = board[member] ?? Standing(id: member, name: "")
+                if let name = record["name"] as? String, !name.isEmpty { row.name = name }
+                row.reps = record["reps"] as? Int ?? 0
+                row.complete = (record["complete"] as? Int ?? 0) == 1
+                board[member] = row
+            }
+        }
+        return board.values
+            .sorted { $0.reps != $1.reps ? $0.reps > $1.reps : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+}
