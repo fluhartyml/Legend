@@ -50,6 +50,12 @@ struct ChallengesScreen: View {
                     HealthCards(day: day)
                     #endif
                 }
+                Section {
+                    // REM: amber 023: the badge grid (Badges.swift).
+                    NavigationLink { BadgesScreen() } label: {
+                        Label("Badges", systemImage: "rosette").font(AppFont.bodyBold)
+                    }
+                }
                 #if os(iOS)
                 if HealthSets.available {
                     Section {
@@ -72,6 +78,8 @@ struct ChallengesScreen: View {
             section("Past Challenges", finished)
         }
         .navigationTitle("Challenges")
+        // REM: amber 023: a pop-up the moment you earn a badge.
+        .modifier(BadgeWatcher(challenges: challenges))
         #if !os(tvOS)
         .sheet(isPresented: $creating) { NewChallenge() }
         #endif
