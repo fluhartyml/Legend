@@ -117,11 +117,22 @@
 | # | Feature | First commit | In Legend? | After move |
 |---|---|---|---|---|
 | 77 | Five bottom tabs (from Legend) | a6a9afc | ✅ | [ ] |
-| 78 | Home layout: My Memberships, Head Coach, Coach, Crew Leader; Log Weight row | 9e42d48, f83e6d2, 98ddd47 | ➖ | [ ] |
-| 79 | Leaving the app: ask once, remember; Links Outside Rep Crew | 0a5fe32 | ➖ | [ ] |
-| 80 | About: build number, Need help? link + email | 7d3ca92, 9e4fea5 | ⚠️ (Legend About: build, no help link) | [ ] |
+| 78 | Home layout: My Memberships, Head Coach, Coach, Crew Leader; Log Weight row | 9e42d48, f83e6d2, 98ddd47 | ✅ Legend 163 (amber 288): Crew Leader section, My Memberships heading; Head Coach/Coach links stay in the Sysop Menu | [ ] |
+| 79 | Leaving the app: ask once, remember; Links Outside Rep Crew | 0a5fe32 | ✅ Legend 164 (amber 289): Links Outside Legend | [ ] |
+| 80 | About: build number, Need help? link + email | 7d3ca92, 9e4fea5 | ✅ Legend 165 (amber 290): Email Support; support page waits for his yes | [ ] |
 | 81 | Apple TV board (read-only): announcements, week, boards | c2a1b18, 03a6e7e | ✅ (Legend runs on Apple TV) | [ ] |
-| 82 | Accent olive green 61%; app icon light/dark; official words (Crew, Crewmate, My Memberships) | 702ebe1, 987ab26, 0ea19eb | ➖ | [ ] |
+| 82 | Accent olive green 61%; app icon light/dark; official words (Crew, Crewmate, My Memberships) | 702ebe1, 987ab26, 0ea19eb | ✅ amber 292: Legend keeps its own accent and icon (tie breaker); words below | [ ] |
+
+### Official words (row 82, amber 292)
+His Rep Crew words, 2026-10-26 ~18:1x (Rep Crew 0ea19eb), after Claude mixed up the group and the person:
+- **Crew** = the group of people. Never one person.
+- **Crew Member** = one person in a crew. **Crew Leader** = a member who leads a challenge. **Coach / Head Coach** = above the crew leaders.
+- **My Crew** = a group you own (a leader's or coach's crew).
+- **My Memberships** = what you belong to, plural ("crew member should say 'My Memberships' because it is plural you have more than one challenge").
+
+In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's own words come first: Users, Sysop, Co-Sysop, Conferences (= Rep Crew's Groups, his word 2026-11-08), the board itself (= The Smitty Bunch, never a group, amber 282). The crew words are used only on challenges, and only as above: checked 2026-11-09, every "crew" in Legend's text means the group (Crew Leader, Message Crew, Crew Messages, "Your message to the crew"). Home's menu rows carry **My Memberships** (Legend 163).
+
+**Look:** Legend keeps its own accent (the system blue, with ButtonBlue's Increase Contrast blues) and its own app icon. Rep Crew keeps its olive green at 61% and his light/dark icon when everything goes back to it.
 
 ## 9. Decided but not built in Rep Crew yet (Nov 2)
 | # | Rule | Source | After move |
