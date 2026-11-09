@@ -75,7 +75,7 @@ struct ConferencesScreen: View {
 
     var body: some View {
         MenuFrame(page: "Conferences") {
-            // REM: amber 281: swipe between the board and your conferences (ConferenceHome.swift).
+            // REM: amber 281: swipe between your conferences (ConferenceHome.swift). Amber 282: the board is the parent, no card.
             ConferencePager(conferences: mine)
             Section {
                 if mine.isEmpty {

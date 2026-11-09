@@ -150,51 +150,40 @@ struct ConferenceAvatar: View {
     }
 }
 
-/// The board's own card, first in the row: everyone on the system.
-/// REM: amber 282 / Rep Crew build 220: the board itself is the parent, never one of the conferences.
-struct BoardCard: View {
-    @EnvironmentObject private var session: Session
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "building.columns.fill").font(.system(size: 44)).foregroundStyle(.white).accessibilityHidden(true)
-            Text(session.system?.name ?? System.starterName).font(AppFont.title.bold()).foregroundStyle(.white)
-            Text("Everyone on the system").font(AppFont.body).foregroundStyle(.white.opacity(0.9))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(ConferenceTheme.slate.color, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Swipe between your conferences
 
+/// Each conference you're in, one card per page. Tap a card for its home page.
+//  REM: amber 282 (checklist #72, Rep Crew 98ddd47 / build 220). His word, 2026-11-02: "we need to define The Smitty
+//  REM: Bunch as a Parent container of all groups. there fore it 'the Smitty Bunch' should never be refered to or listed
+//  REM: as a group". His word 2026-11-06: The Smitty Bunch is "the working name of the 'BBS'". In Legend that's the board
+//  REM: itself: it's the app's title and holds every conference, so it never gets a card in this row.
 struct ConferencePager: View {
     let conferences: [Conference]
 
     var body: some View {
-        Section {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 12) {
-                    BoardCard().containerRelativeFrame(.horizontal)
-                    ForEach(conferences) { conference in
-                        NavigationLink { ConferenceScreen(conference: conference) } label: {
-                            ConferenceCard(conference: conference)
+        if !conferences.isEmpty {
+            Section {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(conferences) { conference in
+                            NavigationLink { ConferenceScreen(conference: conference) } label: {
+                                ConferenceCard(conference: conference)
+                            }
+                            .buttonStyle(.plain)
+                            .containerRelativeFrame(.horizontal)
+                            .accessibilityIdentifier("conferenceCard")
                         }
-                        .buttonStyle(.plain)
-                        .containerRelativeFrame(.horizontal)
-                        .accessibilityIdentifier("conferenceCard")
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.paging)
+                .scrollIndicators(conferences.count > 1 ? .automatic : .hidden)
+                .frame(height: 230)
+                .listRowInsets(EdgeInsets())
+            } header: {
+                Text(conferences.count > 1 ? "Your conferences: swipe" : "Your conference").font(AppFont.bodyBold)
+                    .foregroundStyle(.primary).textCase(nil)
             }
-            .scrollTargetBehavior(.paging)
-            .scrollIndicators(.hidden)
-            .frame(height: 230)
-            .listRowInsets(EdgeInsets())
-        } header: {
-            Text(conferences.isEmpty ? "Conferences" : "Your conferences: swipe").font(AppFont.bodyBold)
-                .foregroundStyle(.primary).textCase(nil)
         }
     }
 }
