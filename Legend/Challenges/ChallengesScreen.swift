@@ -101,7 +101,13 @@ struct ChallengeDetail: View {
                 GoalSection(goal: goal, today: challenge.isActive)
             }
             #if !os(tvOS)
+            // REM: amber 213: Rep Crew keeps Delete in a "···" menu; his rule no_overflow_menus_unless_unavoidable (11-05)
+            // REM: wins, so both are their own buttons. "Send to Crew" is Rep Crew's word; Legend's words win in the merge.
             Section {
+                ShareLink(item: challenge.todaysResults) {
+                    Label("Share Today's Results", systemImage: "square.and.arrow.up").font(AppFont.bodyBold)
+                }
+                .tint(ButtonBlue.text)
                 Button("Delete Challenge", role: .destructive) { confirmDelete = true }
                     .font(AppFont.body)
             }

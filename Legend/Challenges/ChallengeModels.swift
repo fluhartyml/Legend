@@ -64,6 +64,36 @@ final class Challenge {
 
     func isComplete(on date: Date) -> Bool { !allGoals.isEmpty && allGoals.allSatisfy { $0.isMet(on: date) } }
 
+    /// Days from the start through today (or the last day) on which every exercise met its goal.
+    var completedDays: Int {
+        let cal = Calendar.current
+        let end = min(cal.startOfDay(for: .now), lastDay)
+        guard end >= startDate else { return 0 }
+        var count = 0
+        var day = startDate
+        while day <= end {
+            if isComplete(on: day) { count += 1 }
+            guard let next = cal.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return count
+    }
+
+    /// Today's results as plain text, ready for a message.
+    /// REM: amber 213 (checklist #3, Rep Crew b0b7645): Rep Crew's "Send to Crew" text, line for line.
+    var todaysResults: String {
+        var lines = [title]
+        if let day = dayNumber() {
+            lines[0] += " — Day \(day) of \(days)"
+            for goal in sortedGoals {
+                let done = goal.total(on: .now)
+                lines.append("\(goal.name): \(done)/\(goal.dailyTarget)\(done >= goal.dailyTarget ? " ✅" : "")")
+            }
+        }
+        lines.append("\(completedDays) of \(days) days completed")
+        return lines.joined(separator: "\n")
+    }
+
     var dateRange: String {
         let style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         return "\(startDate.formatted(style)) – \(lastDay.formatted(style))"
