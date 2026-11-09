@@ -25,7 +25,8 @@ enum HealthSets {
     /// Read only to find a workout another app already saved for the same set. Asked in the same pop-up as saving.
     /// Exercise Minutes, Flights Climbed and VO₂ max feed the Health cards (amber 001.6, HealthCards.swift).
     static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime),
-                                               HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max)]
+                                               HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max),
+                                               HKSeriesType.workoutRoute()]   // 001.6.2 / 025 route maps
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 

@@ -46,6 +46,16 @@ struct ChallengesScreen: View {
                     HealthCards(day: day)
                     #endif
                 }
+                #if os(iOS)
+                if HealthSets.available {
+                    Section {
+                        // REM: amber 001.6.2 / 025: routes read from Health, no GPS of Legend's own.
+                        NavigationLink { HealthWorkoutsScreen() } label: {
+                            Label("Your Workouts", systemImage: "map.fill").font(AppFont.bodyBold)
+                        }
+                    }
+                }
+                #endif
             }
             if challenges.isEmpty {
                 Section {
