@@ -160,7 +160,8 @@ enum MenuID: String, CaseIterable, Identifiable {
                 // REM: his word, 2026-11-01: "a conference menu child from the sysop menu".
                 MenuItemSpec(key: "conferenceEditor", title: "Conference Menu", icon: "rectangle.3.group.fill", renegade: "*R", command: .conferenceMenu, group: "Board Setup") { AnyView(ConferenceEditor()) },
                 MenuItemSpec(key: "messageBaseEditor", title: "Message Base Editor", icon: "bubble.left.fill", renegade: "*B", command: .menuEditor, group: "Board Setup"),
-                MenuItemSpec(key: "viewHomeAs", title: "View Home As", icon: "eye.fill", command: .menuEditor, group: "Menus & Media"),
+                // REM: amber 270 (Rep Crew ef67416): the Sysop tries the board at any range's level.
+                MenuItemSpec(key: "viewHomeAs", title: "View Home As", icon: "eye.fill", command: .menuEditor, group: "Menus & Media") { AnyView(ViewHomeAsScreen()) },
             ]
         }
     }

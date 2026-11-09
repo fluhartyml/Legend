@@ -33,6 +33,8 @@ final class Session: ObservableObject {
     /// Your flags: the survey's and the Sysop's together.
     @Published private(set) var flags: [String] = []
     @Published private(set) var title = ""
+    /// Sysop only: View Home As (amber 270, ViewHomeAs.swift). Every level check answers for this level while it's set.
+    @Published private(set) var viewAsLevel: Int?
     /// Who you've blocked. Every screen that shows other users hides them.
     @Published private(set) var blocked: Set<String> = []
     /// Today's logon sequence hasn't run yet: it shows before Home.
@@ -185,15 +187,22 @@ final class Session: ObservableObject {
 
     /// May you use this command? The Sysop always may; anyone else needs the level and the flags it asks for.
     func can(_ command: Command) -> Bool {
-        if isSysop { return true }
+        if isSysop && viewAsLevel == nil { return true }
         if command.isSysopOnly { return false }
-        return table.access(command).allows(level: level, flags: Set(flags), zip: me?.zip)
+        return table.access(command).allows(level: viewAsLevel ?? level, flags: viewAsLevel == nil ? Set(flags) : [], zip: me?.zip)
+    }
+
+    /// Sysop only: try the board at another level (nil stops). Memory only.
+    func viewHome(as level: Int?) {
+        guard isSysop else { return }
+        viewAsLevel = level
+        log(level.map { "%UN started viewing as level \($0)" } ?? "%UN stopped viewing as another level")
     }
 
     /// May you see this piece of content? Same rules as commands; empty = everyone; the Sysop sees everything.
     func passes(_ rule: String?) -> Bool {
-        guard let rule, !rule.trimmingCharacters(in: .whitespaces).isEmpty, !isSysop else { return true }
-        return AccessRule.allows(rule, level: level, flags: Set(flags), zip: me?.zip)
+        guard let rule, !rule.trimmingCharacters(in: .whitespaces).isEmpty, !isSysop || viewAsLevel != nil else { return true }
+        return AccessRule.allows(rule, level: viewAsLevel ?? level, flags: viewAsLevel == nil ? Set(flags) : [], zip: me?.zip)
     }
 
     /// The Sysop changed the officers or the table: everyone's view of it updates now.
@@ -470,6 +479,7 @@ final class Session: ObservableObject {
         leavePresence()
         appleUserID = nil
         me = nil
+        viewAsLevel = nil
         isSysop = false
         isValidated = false
         isCoSysop = false
