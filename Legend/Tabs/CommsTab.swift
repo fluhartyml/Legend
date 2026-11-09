@@ -16,8 +16,10 @@ struct CommsTab: View {
     var body: some View {
         MenuFrame(page: "Comms") {
             Section {
-                PlannedRow(title: "Read E-mail", icon: "tray.full.fill", renegade: "MM")
-                PlannedRow(title: "Send E-mail", icon: "square.and.pencil", renegade: "ME")
+                // REM: amber 100: Renegade's MM and ME are one Messages screen (Mail/Messages.swift).
+                NavigationLink { MessagesScreen() } label: {
+                    MenuRow(title: "Messages", icon: "bubble.left.and.bubble.right.fill")
+                }
             }
             Section {
                 if session.can(.teleconference) {

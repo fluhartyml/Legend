@@ -93,6 +93,8 @@ struct UserCard: View {
             // the same page they see on their own Feed tab.
             ProfileFrame(caller: caller)
             if !isMe && !isBlocked { FollowControls(caller: caller) }
+            // REM: amber 100: quick private messages (Mail/Messages.swift).
+            if !isMe && !isBlocked { SendMessageLink(caller: caller) }
             FeedFrame(kind: .page(caller))
 
             if !isMe {

@@ -1383,3 +1383,61 @@ extension Board {
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 }
+
+// MARK: - Member messages (amber 100), sealed so only the two people can read them
+
+/// REM: amber 100, his word 2026-11-08: "these arnt supposed to be real emails, real emails are done via apple mail these
+/// REM: are quick one or two line messages probably less than 255 characters but i dont want to limit them".
+/// REM: The public database is readable by any iCloud user (MailEngine plan, step 2), so each message is sealed with a key
+/// REM: only the sender and receiver can make (MessageLock.swift); the record holds the sealed bytes, never the words.
+/// REM: Record type "MemberNote" and Caller.messageKey are new: in production they need the one Deploy to Production click.
+extension Board {
+    struct SealedNote: Identifiable, Equatable {
+        let id: String
+        let fromKey: String
+        let toKey: String
+        let sealed: Data
+        let sent: Date?
+    }
+
+    /// Publish my message key's public half on my caller record (only that field is written).
+    static func saveMessageKey(_ publicKey: Data, myKey: String) async throws {
+        let record = CKRecord(recordType: "Caller", recordID: callerID(myKey))
+        record["messageKey"] = publicKey
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Someone's published message key, or nil if they haven't opened Messages yet.
+    static func messageKey(of key: String) async throws -> Data? {
+        do {
+            return try await board.record(for: callerID(key))["messageKey"] as? Data
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
+        }
+    }
+
+    static func sendNote(_ sealed: Data, to: String, myKey: String) async throws {
+        let record = CKRecord(recordType: "MemberNote")
+        record["toKey"] = to
+        record["fromKey"] = myKey
+        record["sealed"] = sealed
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Notes to me and from me, newest first. The sender is checked against who really wrote the record.
+    static func notes(myKey: String) async throws -> [SealedNote] {
+        var all: [SealedNote] = []
+        for field in ["toKey", "fromKey"] {
+            let query = CKQuery(recordType: "MemberNote", predicate: NSPredicate(format: "%K == %@", field, myKey))
+            let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+            for (id, result) in results {
+                guard let record = try? result.get(), let sealed = record["sealed"] as? Data,
+                      let to = record["toKey"] as? String, let from = creator(of: record, myKey: myKey),
+                      from == record["fromKey"] as? String else { continue }
+                all.append(SealedNote(id: id.recordName, fromKey: from, toKey: to, sealed: sealed, sent: record.creationDate))
+            }
+        }
+        var seen = Set<String>()
+        return all.filter { seen.insert($0.id).inserted }.sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
+    }
+}
