@@ -91,7 +91,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .surveyMenu: return "Survey Menu"
         case .validation: return "Validation"
         case .sysopMail: return "Sysop Mail"
-        case .systemInfo: return "System Info"
+        case .systemInfo: return "System Settings"
         case .reports: return "Reports"
         case .securityLevels: return "Security Levels"
         case .coSysops: return "Co-Sysops"

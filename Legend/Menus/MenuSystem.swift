@@ -147,7 +147,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "userEditor", title: "User Editor", icon: "person.3.fill", renegade: "*U", command: .userEditor, group: "Users") { AnyView(UserEditor()) },
                 MenuItemSpec(key: "validation", title: "Validation", icon: "person.crop.circle.badge.plus", renegade: "*S", command: .validation, group: "Users") { AnyView(ValidationScreen()) },
                 MenuItemSpec(key: "sysopMail", title: "Sysop Mail", icon: "envelope.open.fill", command: .sysopMail) { AnyView(SysopMailScreen()) },
-                MenuItemSpec(key: "systemInfo", title: "System Info", icon: "character.cursor.ibeam", renegade: "*P", command: .systemInfo, group: "Board Setup") { AnyView(SystemInfoScreen()) },
+                MenuItemSpec(key: "systemInfo", title: "System Settings", icon: "character.cursor.ibeam", renegade: "*P", command: .systemInfo, group: "Board Setup") { AnyView(SystemInfoScreen()) },
                 MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports, group: "Users") { AnyView(ReportsScreen()) },
                 MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence, group: "Board Setup") { AnyView(LogonSequenceEditor()) },
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels, group: "Board Setup") { AnyView(SecurityLevels()) },

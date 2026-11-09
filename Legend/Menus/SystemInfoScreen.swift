@@ -31,9 +31,9 @@ struct SystemInfoScreen: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "System Info") {
+        MenuFrame(page: "System Settings") {
             if !session.isSysop {
-                Section { Text("Only the Sysop changes System Info.").font(AppFont.body) }
+                Section { Text("Only the Sysop changes System Settings.").font(AppFont.body) }
             } else {
                 Section {
                     TextField("System name", text: $name).font(AppFont.body).autocorrectionDisabled()
@@ -81,7 +81,7 @@ struct SystemInfoScreen: View {
                 Section {
                     Button { Task { await save() } } label: {
                         HStack {
-                            Text("Save System Info").font(AppFont.bodyBold)
+                            Text("Save System Settings").font(AppFont.bodyBold)
                             Spacer()
                             if working { ProgressView() }
                         }
