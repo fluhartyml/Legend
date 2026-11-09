@@ -42,6 +42,8 @@ struct CallerHeader: View {
     @ObservedObject private var pictures = CallerPictures.shared
     let key: String
     var avatarSize: CGFloat = 96
+    /// REM: amber 253: opens the picture full size (PictureViewer.swift); offered only when there's a picture.
+    var onPictureTap: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -55,12 +57,23 @@ struct CallerHeader: View {
             .frame(height: 140)
             .frame(maxWidth: .infinity)
             .clipped()
-            CallerAvatar(key: key, size: avatarSize)
-                .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 4))
-                .padding(.top, -avatarSize / 2)
+            .accessibilityHidden(true)
+            if let onPictureTap, pictures.avatars[key] != nil {
+                Button(action: onPictureTap) { avatar }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open Picture")
+                    .accessibilityIdentifier("openPicture")
+            } else {
+                avatar.accessibilityHidden(true)
+            }
         }
-        .accessibilityHidden(true)
         .task(id: key) { await pictures.load(key, myKey: session.myKey ?? "") }
+    }
+
+    private var avatar: some View {
+        CallerAvatar(key: key, size: avatarSize)
+            .overlay(Circle().stroke(Color.primary.opacity(0.08), lineWidth: 4))
+            .padding(.top, -avatarSize / 2)
     }
 }
 

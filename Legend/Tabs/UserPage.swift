@@ -24,6 +24,15 @@ struct ProfileFrame: View {
     @State private var working = false
     @State private var problem: String?
     @State private var userNumber: Int?
+    @State private var viewingPicture = false
+    /// REM: amber 253: iPhone, iPad and Apple TV only (PictureViewer.swift says why).
+    private var canOpenPicture: Bool {
+        #if canImport(UIKit)
+        true
+        #else
+        false
+        #endif
+    }
 
     private var isMe: Bool { caller.id == session.myKey }
     private var shown: Caller { isMe ? (session.me ?? caller) : caller }
@@ -35,7 +44,7 @@ struct ProfileFrame: View {
     var body: some View {
         Section {
             // REM: his feedback, build 56 (2026-11-02): "Why isn't there a banner image or an avatar profile picture here?"
-            CallerHeader(key: caller.id)
+            CallerHeader(key: caller.id, onPictureTap: canOpenPicture ? { viewingPicture = true } : nil)
                 .listRowInsets(EdgeInsets())
                 .padding(.bottom, 8)
             if isMe { CallerPictureButtons() }
@@ -78,6 +87,13 @@ struct ProfileFrame: View {
             }
             .padding(.vertical, 4)
             .task(id: caller.id) { userNumber = await Board.userNumber(of: caller.id, sysop: session.system?.sysop) }
+            #if canImport(UIKit)
+            .fullScreenCover(isPresented: $viewingPicture) {
+                if let image = CallerPictures.shared.avatars[caller.id] {
+                    PictureViewer(image: image, name: shown.handle)
+                }
+            }
+            #endif
             if isMe && (edited || working) {
                 AutosaveStatus(working: working, dirty: edited)
             }
