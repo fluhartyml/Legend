@@ -14,6 +14,7 @@ struct UserList: View {
     @State private var callers: [Caller] = []
     @State private var loading = true
     @State private var problem: String?
+    @State private var verified: Set<String> = []
 
     // REM: his word, 2026-11-02: a block means "dead to me" both ways, so someone who blocked you isn't listed either.
     // REM: amber 255 (checklist #45, Rep Crew 8acf247 … 98ddd47): Rep Crew's Crew Directory puts the Head Coach on top and
@@ -66,7 +67,10 @@ struct UserList: View {
         HStack(spacing: 12) {
             CallerAvatar(key: caller.id)
             VStack(alignment: .leading, spacing: 2) {
-                Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
+                HStack(spacing: 6) {
+                    Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
+                    VerifiedSeal(on: verified.contains(caller.id))   // amber 256
+                }
                 if !caller.realName.isEmpty {
                     Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
                 }
@@ -85,6 +89,7 @@ struct UserList: View {
         problem = nil
         do {
             callers = try await Board.allCallers()
+            verified = await session.verified(callers.map(\.id))
         } catch {
             problem = Board.explain(error)
         }

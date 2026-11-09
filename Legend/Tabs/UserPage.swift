@@ -25,6 +25,7 @@ struct ProfileFrame: View {
     @State private var problem: String?
     @State private var userNumber: Int?
     @State private var viewingPicture = false
+    @State private var isVerified = false
     /// REM: amber 253: iPhone, iPad and Apple TV only (PictureViewer.swift says why).
     private var canOpenPicture: Bool {
         #if canImport(UIKit)
@@ -57,7 +58,10 @@ struct ProfileFrame: View {
                     TextField("Real name", text: $realName).font(AppFont.body)
                         .accessibilityLabel("Your real name")
                 } else {
-                    Text(shown.handle).font(AppFont.title)
+                    HStack(spacing: 6) {
+                        Text(shown.handle).font(AppFont.title)
+                        VerifiedSeal(on: isVerified)   // amber 256
+                    }
                     if !shown.realName.isEmpty { Text(shown.realName).font(AppFont.body).foregroundStyle(.secondary) }
                 }
                 if session.system?.sysop == caller.id {
@@ -86,7 +90,10 @@ struct ProfileFrame: View {
                 }
             }
             .padding(.vertical, 4)
-            .task(id: caller.id) { userNumber = await Board.userNumber(of: caller.id, sysop: session.system?.sysop) }
+            .task(id: caller.id) {
+                userNumber = await Board.userNumber(of: caller.id, sysop: session.system?.sysop)
+                isVerified = await session.verified([caller.id]).contains(caller.id)
+            }
             #if canImport(UIKit)
             .fullScreenCover(isPresented: $viewingPicture) {
                 if let image = CallerPictures.shared.avatars[caller.id] {
