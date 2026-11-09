@@ -117,6 +117,10 @@ struct UserCard: View {
             if !isMe && !isBlocked { FollowControls(caller: caller) }
             // REM: amber 100: quick private messages (Mail/Messages.swift).
             if !isMe && !isBlocked { SendMessageLink(caller: caller) }
+            #if !os(tvOS)
+            // REM: amber 257: one card to your contacts (ContactCards.swift).
+            if !isMe && !isBlocked { SaveContactButton(caller: caller) }
+            #endif
             FeedFrame(kind: .page(caller))
 
             if !isMe {

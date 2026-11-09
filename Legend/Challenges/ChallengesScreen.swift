@@ -291,6 +291,14 @@ struct ChallengeDetail: View {
                         .font(AppFont.bodyBold)
                 }
                 .tint(ButtonBlue.text)
+                #if os(iOS)
+                // REM: amber 257: invite one person from your contacts, not all of them (ContactCards.swift).
+                Button { InvitePresenter.shared.invite(text: shareText, subject: "Join me on \(challenge.title)") } label: {
+                    Label("Invite One Person", systemImage: "person.badge.plus").font(AppFont.bodyBold)
+                }
+                .tint(ButtonBlue.text)
+                .accessibilityIdentifier("inviteOne")
+                #endif
                 // REM: amber 225: the leader archives it for everyone (ArchiveChallenge.swift).
                 if !challenge.isFinished && (challenge.leaderID.isEmpty || challenge.leaderID == crewKey) {
                     Button { confirmArchive = true } label: {
