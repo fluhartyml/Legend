@@ -57,6 +57,15 @@ struct MainMenu: View {
             }
             // REM: amber 172, his word Oct 29 (Rep Crew): "promote your challenges" — your running challenges first, above
             // REM: the menu, each with what's left today. Tap one to log reps.
+            // REM: amber 177 (Rep Crew Home #6): "Join Your First Challenge" when you have none running.
+            if activeChallenges.isEmpty {
+                Section {
+                    NavigationLink { ChallengesScreen() } label: {
+                        MenuRow(title: challenges.isEmpty ? "Join Your First Challenge" : "Start a New Challenge", icon: "figure.strengthtraining.traditional")
+                    }
+                    .accessibilityIdentifier("firstChallenge")
+                }
+            }
             if !activeChallenges.isEmpty {
                 Section {
                     ForEach(activeChallenges) { challenge in
