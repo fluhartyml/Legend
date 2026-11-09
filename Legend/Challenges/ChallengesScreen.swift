@@ -34,6 +34,10 @@ struct ChallengesScreen: View {
                 .accessibilityIdentifier("newChallenge")
             }
             #endif
+            // REM: amber 005: the card stack — today's number and the last seven days for each thing you count.
+            if !challenges.isEmpty {
+                Section { TrendCards(challenges: challenges) }
+            }
             if challenges.isEmpty {
                 Section {
                     Text("No challenges yet. A challenge is a set of exercises with a daily goal, for as many days as you choose.")
