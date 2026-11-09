@@ -17,10 +17,15 @@
 //  REM: always be able to change your mind and take back a permission."
 //
 
-#if os(iOS)
-import HealthKit
+// REM: amber 298 (2026-11-09), all clients equal (his word 11-08): the Mac schedules reminders and challenge alerts
+// REM: too, so it gets the same Access Notifications row. The enum and the row build for iOS and macOS; the setup
+// REM: screen and Health stay iPhone/iPad (no Health on the Mac). tvOS shows no alerts, so it has no row.
+#if os(iOS) || os(macOS)
 import SwiftUI
 import UserNotifications
+#if os(iOS)
+import HealthKit
+#endif
 
 enum PermissionSetup {
     /// The setup screen was finished on this device (Continue tapped). It never shows again after that.
@@ -29,7 +34,12 @@ enum PermissionSetup {
     /// Apple's one notification question, and the push registration that goes with a yes.
     static func askNotifications() async {
         let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        #if os(iOS)
+        // REM: the Mac has no push entitlement yet (line 278, asked in OVERNIGHT-QUESTIONS), so only iOS registers.
         if allowed { await MainActor.run { UIApplication.shared.registerForRemoteNotifications() } }
+        #else
+        _ = allowed
+        #endif
     }
 
     static func notificationStatus() async -> UNAuthorizationStatus {
@@ -37,9 +47,16 @@ enum PermissionSetup {
     }
 
     static func isOn(_ status: UNAuthorizationStatus) -> Bool {
+        #if os(iOS)
         status == .authorized || status == .provisional || status == .ephemeral
+        #else
+        status == .authorized || status == .provisional
+        #endif
     }
 }
+#endif
+
+#if os(iOS)
 
 struct PermissionSetupView: View {
     @AppStorage(PermissionSetup.doneKey) private var done = false
@@ -217,7 +234,9 @@ struct HealthAccessRow: View {
         if let url = URL(string: "x-apple-health://") { openURL(url) }
     }
 }
+#endif
 
+#if os(iOS) || os(macOS)
 /// Settings → Notifications: whether notifications are on, and a button that works in every state.
 /// Not asked yet → Apple's pop-up. Answered → Apple lets no app flip its own permission, so the button opens
 /// Settings → Notifications → Legend, where you flip it.
@@ -244,8 +263,7 @@ struct NotificationAccessRow: View {
             .tint(ButtonBlue.text)
             .disabled(asking)
             .accessibilityIdentifier("accessNotifications")
-            Text(notAsked ? "Apple asks whether Legend may notify you."
-                          : "Opens the Settings app, under Notifications, Legend, where you can change it.")
+            Text(notAsked ? "Apple asks whether Legend may notify you." : Self.whereToChange)
                 .font(AppFont.body).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
@@ -260,7 +278,18 @@ struct NotificationAccessRow: View {
             asking = false
             return
         }
-        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        if let url = URL(string: Self.settingsAddress) { openURL(url) }
     }
+
+    #if os(iOS)
+    private static let whereToChange = "Opens the Settings app, under Notifications, Legend, where you can change it."
+    private static var settingsAddress: String { UIApplication.openNotificationSettingsURLString }
+    #else
+    // REM: amber 298: System Settings → Notifications, opened at Legend's own page.
+    private static let whereToChange = "Opens System Settings, under Notifications, Legend, where you can change it."
+    private static var settingsAddress: String {
+        "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=" + (Bundle.main.bundleIdentifier ?? "")
+    }
+    #endif
 }
 #endif

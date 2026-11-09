@@ -118,6 +118,8 @@ struct CallerSettings: View {
                 #elseif os(macOS)
                 Section {
                     // REM: amber 277, all clients equal (his word 11-08): the same switches on the Mac.
+                    // REM: amber 298: and the same Access Notifications row, to see it and take it back.
+                    NotificationAccessRow()
                     NavigationLink { NotificationChoicesScreen() } label: {
                         Text("Challenges and Messages").font(AppFont.body)
                     }
