@@ -207,6 +207,9 @@ struct FeedFrame: View {
     /// Community Notes on these posts, by post id.
     @State private var notes: [String: [Board.CommunityNote]] = [:]
     @State private var notesFor: Board.Post?
+    /// Amber 152: the post being reported, and why.
+    @State private var reportFor: Board.Post?
+    @State private var reportReason = ""
     /// Note requests: post id → who asked.
     @State private var requests: [String: Set<String>] = [:]
     /// Pictures taken down (Board.takenDown), copied so this list redraws when a moderator acts.
@@ -325,6 +328,17 @@ struct FeedFrame: View {
                         if post.author == session.myKey {
                             Button(role: .destructive) { Task { await delete(post) } } label: { Text("Delete") }
                         }
+                        // REM: amber 152 / 152.1, Legend 65 (Nov 2): "It skould be a long press or right click on a note or at
+                        // REM: the posting ... Reporting a post should be there too."
+                        if post.author != session.myKey, let me = session.myKey {
+                            let mine = (requests[post.id] ?? []).contains(me)
+                            Button { Task { await request(post, !mine) } } label: {
+                                Label(mine ? "Cancel Note Request" : "Request a Note", systemImage: mine ? "flag.slash" : "flag")
+                            }
+                            Button(role: .destructive) { reportReason = ""; reportFor = post } label: {
+                                Label("Report Post", systemImage: "exclamationmark.bubble")
+                            }
+                        }
                         // REM: a moderator can't delete someone else's record (CloudKit), so a Takedown hides the
                         // picture everywhere, as in Users' Media. The post's words stay.
                         if post.image != nil, session.can(.moderateMedia) {
@@ -341,6 +355,13 @@ struct FeedFrame: View {
             Text(heading).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         .task(id: reloadKey) { await load() }
+        .alert("Report this post", isPresented: Binding(get: { reportFor != nil }, set: { if !$0 { reportFor = nil } })) {
+            TextField("What's wrong with it?", text: $reportReason)
+            Button("Send to the Sysop") { if let post = reportFor { Task { await report(post) } }; reportFor = nil }
+            Button("Cancel", role: .cancel) { reportFor = nil }
+        } message: {
+            Text("Only the Sysop reads reports. The writer isn't told who sent it.")
+        }
         .sheet(item: $notesFor, onDismiss: { Task { await loadNotes() } }) { post in
             PostNotes(post: post, notes: notes[post.id] ?? [])
                 .environmentObject(session)
@@ -351,6 +372,20 @@ struct FeedFrame: View {
         guard let myKey = session.myKey, let info = session.system else { return }
         if let fresh = try? await Board.notes(forPosts: posts.map(\.id), info: info, myKey: myKey) { notes = fresh }
         if let asked = try? await Board.noteRequests(myKey: myKey) { requests = asked }
+    }
+
+    /// Amber 152: a post report goes to the Sysop like a user report, with the post's words quoted.
+    private func report(_ post: Board.Post) async {
+        do {
+            guard let author = try await Board.caller(post.author) else { return }
+            let why = reportReason.trimmingCharacters(in: .whitespacesAndNewlines)
+            try await Board.sendReport(on: author, from: session.me?.handle ?? "",
+                                       reason: (why.isEmpty ? "Reported a post" : why) + "\n\nThe post: \(post.text)")
+            session.log("%UN reported a post by \(author.handle)")
+            problem = nil
+        } catch {
+            problem = Board.explain(error)
+        }
     }
 
     private func request(_ post: Board.Post, _ on: Bool) async {
