@@ -7,11 +7,22 @@
 //  REM: his TestFlight note, 2026-10-30 07:14: "map out a bbs structure so commands arnt listed in multiple
 //  areas. Commands are menu commands." · his word: "model the app around the Renegade menu system".
 
+import SwiftData
 import SwiftUI
 
 struct MainMenu: View {
     @EnvironmentObject private var session: Session
     @State private var creating = false
+    @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
+    private var activeChallenges: [Challenge] { challenges.filter(\.isActive) }
+
+    /// "Push-ups: 20 to go · Squats: done".
+    private func todayLine(_ challenge: Challenge) -> String {
+        challenge.sortedGoals.map { goal in
+            let left = goal.remaining(on: .now)
+            return "\(goal.name): " + (left == 0 ? "done" : "\(goal.unit.label(left)) to go")
+        }.joined(separator: " · ")
+    }
 
     var body: some View {
         // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
@@ -24,6 +35,23 @@ struct MainMenu: View {
                     Text("Hello, \(name)").font(AppFont.heading)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("greeting")
+                }
+            }
+            // REM: amber 172, his word Oct 29 (Rep Crew): "promote your challenges" — your running challenges first, above
+            // REM: the menu, each with what's left today. Tap one to log reps.
+            if !activeChallenges.isEmpty {
+                Section {
+                    ForEach(activeChallenges) { challenge in
+                        NavigationLink { ChallengeDetail(challenge: challenge) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(challenge.title).font(AppFont.bodyBold)
+                                Text(challenge.isComplete(on: .now) ? "Done for today." : todayLine(challenge))
+                                    .font(AppFont.body).foregroundStyle(challenge.isComplete(on: .now) ? Color.green : Color.secondary)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Your Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
             }
             if !session.isValidated && !session.isSysop {
