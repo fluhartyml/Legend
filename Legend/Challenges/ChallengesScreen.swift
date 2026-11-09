@@ -42,7 +42,8 @@ struct ChallengesScreen: View {
             }
             section("Active", active)
             section("Starting Soon", upcoming)
-            section("Finished", finished)
+            // REM: amber 218 (checklist #8, Rep Crew 58ad607): past challenges stay listed, with Start Again on each.
+            section("Past Challenges", finished)
         }
         .navigationTitle("Challenges")
         #if !os(tvOS)
@@ -101,6 +102,20 @@ struct ChallengeDetail: View {
                 GoalSection(goal: goal, today: challenge.isActive)
             }
             #if !os(tvOS)
+            if challenge.isFinished {
+                Section {
+                    Button { startAgain() } label: {
+                        Label("Start Again", systemImage: "arrow.clockwise").font(AppFont.bodyBold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    Text("A new \(challenge.days)-day challenge with the same exercises and goals, starting today.")
+                        .font(AppFont.body)
+                }
+            }
             // REM: amber 213: Rep Crew keeps Delete in a "···" menu; his rule no_overflow_menus_unless_unavoidable (11-05)
             // REM: wins, so both are their own buttons. "Send to Crew" is Rep Crew's word; Legend's words win in the merge.
             Section {
@@ -123,6 +138,21 @@ struct ChallengeDetail: View {
         } message: {
             Text("Its reps go with it, on every device signed in to your iCloud.").font(AppFont.body)
         }
+    }
+
+    /// REM: amber 218: a fresh copy starting today; the finished one stays in Past Challenges with its reps.
+    private func startAgain() {
+        let copy = Challenge(title: challenge.title, startDate: .now, days: challenge.days)
+        copy.weekdays = challenge.weekdays
+        context.insert(copy)
+        for old in challenge.sortedGoals {
+            let goal = ExerciseGoal(name: old.name, dailyTarget: old.dailyTarget, order: old.order)
+            goal.unitName = old.unitName
+            goal.challenge = copy
+            context.insert(goal)
+        }
+        try? context.save()
+        dismiss()
     }
 
     private var status: String {
