@@ -69,6 +69,10 @@ struct ProfileFrame: View {
                 } else if session.system?.coSysops.contains(caller.id) == true {
                     Text("Co-Sysop").font(AppFont.bodyBold)
                 }
+                #if !os(tvOS)
+                // REM: amber A-251: their phone — shared, or unlocked for them and the Sysop (LegendProfile.swift).
+                LegendPhoneRow(legendKey: caller.id)
+                #endif
                 if !isMe {
                     if session.isFriend(caller.id) {
                         Text("Friends").font(AppFont.bodyBold)

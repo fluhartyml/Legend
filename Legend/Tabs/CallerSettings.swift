@@ -80,6 +80,11 @@ struct CallerSettings: View {
                         .font(AppFont.body)
                 }
 
+                #if !os(tvOS)
+                // REM: amber A-251: a separate phone, Sysop only by default (LegendProfile.swift, Rep Crew's container).
+                LegendPhoneSection(legendKey: me.id)
+                #endif
+
                 Section {
                     let blocked = session.blocked.sorted { (callers[$0]?.handle ?? $0) < (callers[$1]?.handle ?? $1) }
                     if blocked.isEmpty {
