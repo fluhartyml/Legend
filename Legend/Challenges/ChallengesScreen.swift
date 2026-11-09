@@ -173,10 +173,15 @@ private struct ChallengeRow: View {
     let challenge: Challenge
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(challenge.title).font(AppFont.bodyBold)
-            Text(detail).font(AppFont.body).foregroundStyle(.secondary)
-            Text(challenge.activityLine).font(AppFont.body).foregroundStyle(.secondary)
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(challenge.title).font(AppFont.bodyBold)
+                Text(detail).font(AppFont.body).foregroundStyle(.secondary)
+                Text(challenge.activityLine).font(AppFont.body).foregroundStyle(.secondary)
+            }
+            Spacer()
+            // REM: amber 243: green when today is done, and today's sets (DailyStats.swift).
+            if challenge.isActive { DaySeal(challenge: challenge, day: .now) }
         }
         .padding(.vertical, 4)
     }
@@ -207,6 +212,10 @@ struct ChallengeDetail: View {
         List {
             Section {
                 Text(status).font(AppFont.body)
+                // REM: amber 243: today's sets, amounts and timed minutes (DailyStats.swift).
+                if challenge.isActive, let stats = challenge.statsText(on: .now) {
+                    Text("Today: \(stats)").font(AppFont.bodyBold)
+                }
                 // REM: amber 230: who started it, when, and when it closed (ArchiveChallenge.swift).
                 ChallengeByline(challenge: challenge)
             }
@@ -239,6 +248,8 @@ struct ChallengeDetail: View {
             ForEach(challenge.sortedGoals) { goal in
                 GoalSection(goal: goal, today: challenge.isActive)
             }
+            // REM: amber 243: every set as a dot, by date, one color per exercise (DailyStats.swift).
+            ActivitySection(challenge: challenge)
             #if !os(tvOS)
             // REM: amber 031: today's note, photo and voice memo (DayEntry.swift).
             if challenge.isActive { DayEntrySection(challenge: challenge) }

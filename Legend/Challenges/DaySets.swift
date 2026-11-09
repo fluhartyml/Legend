@@ -70,7 +70,13 @@ struct DaysList: View {
             ForEach(days, id: \.self) { day in
                 NavigationLink { DaySetsView(challenge: challenge, day: day) } label: {
                     HStack {
-                        Text(DaySetsView.title(day)).font(AppFont.body)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(DaySetsView.title(day)).font(AppFont.body)
+                            // REM: amber 243: that day's sets, amounts and timed minutes (DailyStats.swift).
+                            if let stats = challenge.statsText(on: day) {
+                                Text(stats).font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
                         if challenge.isComplete(on: day) {
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Done")
