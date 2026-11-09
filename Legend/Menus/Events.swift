@@ -37,7 +37,7 @@ struct EventsBoard: View {
                 let upcoming = events.filter { !$0.isPast }
                 let past = events.filter(\.isPast).reversed()
                 Section {
-                    if upcoming.isEmpty { Text("Nothing coming up.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if upcoming.isEmpty { EmptyLine("Nothing coming up.", icon: "calendar") }
                     ForEach(upcoming) { event in link(event) }
                 } header: { header("Coming up") }
                 if !past.isEmpty {
@@ -209,7 +209,7 @@ struct EventDetail: View {
                 .disabled(working)
             }
             if going.isEmpty {
-                Text("No one has said they're going yet.").font(AppFont.body).foregroundStyle(.secondary)
+                EmptyLine("No one has said they're going yet.", icon: "person.badge.clock")
             }
             ForEach(going) { person in
                 HStack(spacing: 10) {

@@ -75,7 +75,7 @@ struct LinkTreeMenu: View {
                 }
                 Section {
                     if owners.isEmpty {
-                        Text("No branches yet. Add yours under My Branches.").font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("No branches yet. Add yours under My Branches.", icon: "link")
                     }
                     ForEach(owners, id: \.key) { owner in
                         NavigationLink {
@@ -139,7 +139,7 @@ struct BranchPage: View {
         MenuFrame(page: "\(handle)'s Branches", glyph: "leaf.fill") {
             Section {
                 if links(.public).isEmpty {
-                    Text("Nothing here.").font(AppFont.body).foregroundStyle(.secondary)
+                    EmptyLine("Nothing here.", icon: "link")
                 } else {
                     LinkRows(links: links(.public))
                     #if !os(tvOS)
@@ -153,7 +153,7 @@ struct BranchPage: View {
             }
             Section {
                 if links(.board).isEmpty {
-                    Text("Nothing here.").font(AppFont.body).foregroundStyle(.secondary)
+                    EmptyLine("Nothing here.", icon: "link")
                 } else {
                     LinkRows(links: links(.board))
                 }

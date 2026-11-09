@@ -112,7 +112,7 @@ private struct MemberSection: View {
                 Text(problem).font(AppFont.body).foregroundStyle(.red)
             } else if let roster {
                 let members = roster.members(rule)
-                if members.isEmpty { Text("Nobody yet.").font(AppFont.body).foregroundStyle(.secondary) }
+                if members.isEmpty { EmptyLine("Nobody yet.", icon: "person.2") }
                 ForEach(members) { person in
                     Text(person.id == session.myKey ? "\(person.caller.handle) (you)" : person.caller.handle).font(AppFont.bodyBold)
                 }

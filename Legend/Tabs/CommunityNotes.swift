@@ -53,7 +53,7 @@ struct PostNotes: View {
                 Section {
                     let visible = notes.filter { $0.decision != .remove || canModerate || $0.author == session.myKey }
                     if visible.isEmpty {
-                        Text("No notes yet.").font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("No notes yet.", icon: "note.text")
                     }
                     ForEach(visible) { note in row(note) }
                 } header: { header("Notes") } footer: {
@@ -187,7 +187,7 @@ struct NotesRequested: View {
         MenuFrame(page: "Notes Requested") {
             Section {
                 if let rows {
-                    if rows.isEmpty { Text("No requests right now.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if rows.isEmpty { EmptyLine("No requests right now.", icon: "tray") }
                     ForEach(rows, id: \.post.id) { row in
                         Button { notesFor = row.post } label: {
                             VStack(alignment: .leading, spacing: 4) {

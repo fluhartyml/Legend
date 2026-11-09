@@ -44,7 +44,7 @@ struct ReportsScreen: View {
                     .font(AppFont.body)
                     Toggle(isOn: $watching) { Text("Watch live").font(AppFont.body) }
                     if let log {
-                        if log.isEmpty { Text("Nothing logged.").font(AppFont.body).foregroundStyle(.secondary) }
+                        if log.isEmpty { EmptyLine("Nothing logged.", icon: "list.bullet.rectangle") }
                         ForEach(log) { line in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(line.line).font(AppFont.body).monospaced()
@@ -71,7 +71,7 @@ struct ReportsScreen: View {
             } else if loading {
                 Section { ProgressView() }
             } else if reports.isEmpty && problem == nil {
-                Section { Text("No reports.").font(AppFont.body).foregroundStyle(.secondary) }
+                Section { EmptyLine("No reports.", icon: "flag") }
             } else {
                 ForEach(reports) { report in
                     Section {

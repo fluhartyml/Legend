@@ -322,7 +322,7 @@ private struct OneLinersPage<Continue: View>: View {
     var body: some View {
         MenuFrame(page: "One-Liners") {
             Section {
-                if lines.isEmpty { Text("No one-liners this week. Be the first.").font(AppFont.body).foregroundStyle(.secondary) }
+                if lines.isEmpty { EmptyLine("No one-liners this week. Be the first.", icon: "text.quote") }
                 ForEach(lines.filter { !Board.takenDown.contains($0.id) }) { line in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(line.text).font(AppFont.body)

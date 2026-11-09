@@ -43,8 +43,7 @@ struct ChallengesScreen: View {
             }
             if challenges.isEmpty {
                 Section {
-                    Text("No challenges yet. A challenge is a set of exercises with a daily goal, for as many days as you choose.")
-                        .font(AppFont.body)
+                    EmptyLine("No challenges yet. A challenge is a set of exercises with a daily goal, for as many days as you choose.", icon: "figure.strengthtraining.traditional")
                 }
             }
             section("Active", active)

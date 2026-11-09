@@ -26,7 +26,7 @@ struct UserList: View {
             } else {
                 Section {
                     if shown.isEmpty && problem == nil {
-                        Text("No users yet.").font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("No users yet.", icon: "person.3")
                     }
                     ForEach(shown) { caller in
                         NavigationLink { UserCard(caller: caller) } label: { row(caller) }

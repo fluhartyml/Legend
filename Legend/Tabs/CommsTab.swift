@@ -46,7 +46,7 @@ struct Teleconference: View {
             ScrollViewReader { proxy in
                 List {
                     if lines.isEmpty {
-                        Text("Nobody has said anything today. Say hello.").font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("Nobody has said anything today. Say hello.", icon: "bubble.left.and.bubble.right")
                     }
                     ForEach(lines.filter { !session.hidden.contains($0.author) }) { line in
                         VStack(alignment: .leading, spacing: 2) {
@@ -132,8 +132,7 @@ struct FaceTimeDirectory: View {
             Section {
                 if let callers {
                     if callers.isEmpty {
-                        Text("Nobody is listed yet. Add your address in Profile → Settings.")
-                            .font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("Nobody is listed yet. Add your address in Profile → Settings.", icon: "envelope")
                     }
                     ForEach(callers) { caller in row(caller) }
                 } else if problem == nil {

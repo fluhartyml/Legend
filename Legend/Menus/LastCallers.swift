@@ -33,7 +33,7 @@ struct LastCallers: View {
                 if let rows {
                     let calls = rows.filter { $0.presence.lastLogon != nil }
                         .sorted { $0.presence.lastLogon! > $1.presence.lastLogon! }.prefix(25)
-                    if calls.isEmpty { Text("No logons yet.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if calls.isEmpty { EmptyLine("No logons yet.", icon: "clock.arrow.circlepath") }
                     ForEach(Array(calls)) { row in
                         NavigationLink { UserCard(caller: row.caller) } label: {
                             HStack(spacing: 12) {
@@ -99,13 +99,13 @@ struct OnlineNow: View {
                 let recent = visible.filter { $0.presence.isRecent }
                     .sorted { ($0.presence.lastSeen ?? .distantPast) > ($1.presence.lastSeen ?? .distantPast) }
                 Section {
-                    if on.isEmpty { Text("Nobody else is on right now.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if on.isEmpty { EmptyLine("Nobody else is on right now.", icon: "person.wave.2") }
                     ForEach(on) { row in callerRow(row, seen: nil) }
                 } header: { header("On now") } footer: {
                     Text("Legend open in the last 5 minutes.").font(AppFont.body)
                 }
                 Section {
-                    if recent.isEmpty { Text("Nobody in the last hour.").font(AppFont.body).foregroundStyle(.secondary) }
+                    if recent.isEmpty { EmptyLine("Nobody in the last hour.", icon: "clock") }
                     ForEach(recent) { row in callerRow(row, seen: row.presence.lastSeen) }
                 } header: { header("Recently") } footer: {
                     Text("On in the last hour.").font(AppFont.body)

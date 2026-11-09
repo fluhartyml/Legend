@@ -33,7 +33,7 @@ struct ValidationScreen: View {
             } else if loading {
                 Section { ProgressView() }
             } else if waiting.isEmpty && problem == nil {
-                Section { Text("No new users waiting.").font(AppFont.body) }
+                Section { EmptyLine("No new users waiting.", icon: "person.badge.shield.checkmark") }
             } else {
                 Section {
                     ForEach(waiting) { caller in

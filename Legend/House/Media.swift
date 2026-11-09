@@ -100,7 +100,7 @@ struct MediaLibraryScreen: View {
                 let shown = (items[library] ?? []).filter { library == .user || session.passes($0.rule) }
                 Section {
                     if !loading && shown.isEmpty {
-                        Text("Nothing here yet.").font(AppFont.body).foregroundStyle(.secondary)
+                        EmptyLine("Nothing here yet.", icon: "photo.on.rectangle")
                     }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 12)], spacing: 12) {
                         ForEach(shown) { item in cell(item) }

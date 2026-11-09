@@ -57,7 +57,7 @@ struct NetworkScreen: View {
 
             Section {
                 if !loading && boards.isEmpty && problem == nil {
-                    Text("No Legend Affiliates yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    EmptyLine("No Legend Affiliates yet.", icon: "network")
                 }
                 ForEach(boards) { board in
                     VStack(alignment: .leading, spacing: 4) {

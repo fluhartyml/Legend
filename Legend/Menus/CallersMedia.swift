@@ -39,7 +39,7 @@ struct CallersMediaSections: View {
             Section {
                 let withPictures = callers.filter { c in CallerPictureKind.allCases.contains { pictures[$0.recordName(c.id)] != nil } }
                 if !loading && withPictures.isEmpty {
-                    Text("No profile pictures or banners yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    EmptyLine("No profile pictures or banners yet.", icon: "person.crop.square")
                 }
                 ForEach(withPictures) { caller in
                     VStack(alignment: .leading, spacing: 8) {
@@ -54,7 +54,7 @@ struct CallersMediaSections: View {
             } header: { header("Profile pictures and banners") }
             Section {
                 if !loading && uploads.isEmpty {
-                    Text("No uploads yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    EmptyLine("No uploads yet.", icon: "square.and.arrow.up")
                 }
                 ForEach(uploads, id: \.item.id) { upload in
                     VStack(alignment: .leading, spacing: 6) {
@@ -155,7 +155,7 @@ struct ComplaintsScreen: View {
     var body: some View {
         MenuFrame(page: "Complaints") {
             if let complaints {
-                if complaints.isEmpty { Section { Text("No complaints.").font(AppFont.body).foregroundStyle(.secondary) } }
+                if complaints.isEmpty { Section { EmptyLine("No complaints.", icon: "checkmark.shield") } }
                 ForEach(complaints) { c in
                     Section {
                         Text(c.excerpt).font(AppFont.body)
