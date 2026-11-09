@@ -82,3 +82,99 @@ struct ExerciseKindsChecklist: View {
         }
     }
 }
+
+// MARK: - Amber 030 / 030.1: one-tap icon groups
+
+/// REM: amber 030 / 030.1, his word 2026-11-06: "both apps" — one-tap icon groups, "each with a + to add your own and a
+/// REM: button to fold it away" (Daylio, IMG_0792–0793), "using the groups you picked at setup (003.1)". Rep Crew's part:
+/// REM: the exercises you did. Your own exercises and the folded groups are kept on this device.
+enum ExerciseGroups {
+    static let customKey = "customExercises"     // "kind|name|unit" joined by newlines
+    static let foldedKey = "foldedExerciseKinds" // raw values joined by commas
+
+    static func custom(_ stored: String, for kind: ExerciseKind) -> [(name: String, unit: ExerciseUnit)] {
+        stored.split(separator: "\n").compactMap { line in
+            let parts = line.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 3, parts[0] == kind.rawValue, !parts[1].isEmpty else { return nil }
+            return (parts[1], ExerciseUnit(stored: parts[2]))
+        }
+    }
+
+    static func adding(_ name: String, unit: ExerciseUnit, to kind: ExerciseKind, in stored: String) -> String {
+        let clean = name.replacingOccurrences(of: "|", with: " ").replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+        guard !clean.isEmpty else { return stored }
+        let line = "\(kind.rawValue)|\(clean)|\(unit.rawValue)"
+        return stored.isEmpty ? line : stored + "\n" + line
+    }
+}
+
+/// The groups in New Challenge: each picked kind with its icon, its one-tap exercises (Legend's and yours), a + to add
+/// your own, and a button to fold it away.
+struct ExerciseGroupsPicker: View {
+    let pick: (String, ExerciseUnit) -> Void
+    @AppStorage(ExerciseKind.storageKey) private var kinds = ""
+    @AppStorage(ExerciseGroups.customKey) private var custom = ""
+    @AppStorage(ExerciseGroups.foldedKey) private var folded = ""
+    @State private var addingTo: ExerciseKind?
+    @State private var newName = ""
+
+    var body: some View {
+        let picked = ExerciseKind.picked(from: kinds)
+        let foldedSet = Set(folded.split(separator: ",").map(String.init))
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(ExerciseKind.allCases.filter(picked.contains)) { kind in
+                let isFolded = foldedSet.contains(kind.rawValue)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Label(kind.title, systemImage: kind.icon).font(AppFont.bodyBold)
+                        Spacer()
+                        Button { newName = ""; addingTo = kind } label: { Image(systemName: "plus.circle.fill").font(AppFont.heading) }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Add to \(kind.title)")
+                        Button { toggle(kind, foldedSet) } label: {
+                            Image(systemName: isFolded ? "chevron.right" : "chevron.down").font(AppFont.heading)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(isFolded ? "Open \(kind.title)" : "Fold \(kind.title)")
+                    }
+                    if !isFolded {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(unique(kind.exercises + ExerciseGroups.custom(custom, for: kind)), id: \.name) { item in
+                                    Button { pick(item.name, item.unit) } label: { Text(item.name).font(AppFont.body) }
+                                        .buttonStyle(.bordered)
+                                        .tint(ButtonBlue.text)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .alert("Add an exercise", isPresented: Binding(get: { addingTo != nil }, set: { if !$0 { addingTo = nil } })) {
+            TextField("Name, like Lunges", text: $newName)
+            Button("Add") {
+                if let kind = addingTo {
+                    custom = ExerciseGroups.adding(newName, unit: kind.exercises.first?.unit ?? .reps, to: kind, in: custom)
+                }
+                addingTo = nil
+            }
+            Button("Cancel", role: .cancel) { addingTo = nil }
+        } message: {
+            Text(addingTo.map { "It joins \($0.title) as a one-tap exercise." } ?? "")
+        }
+    }
+
+    /// One button per name (adding a name twice shows it once).
+    private func unique(_ items: [(name: String, unit: ExerciseUnit)]) -> [(name: String, unit: ExerciseUnit)] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.name.lowercased()).inserted }
+    }
+
+    private func toggle(_ kind: ExerciseKind, _ set: Set<String>) {
+        var next = set
+        if next.contains(kind.rawValue) { next.remove(kind.rawValue) } else { next.insert(kind.rawValue) }
+        folded = next.sorted().joined(separator: ",")
+    }
+}
