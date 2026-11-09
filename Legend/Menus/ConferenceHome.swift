@@ -244,6 +244,14 @@ struct ConferenceLookSection: View {
     var body: some View {
         Section {
             ConferenceCard(conference: conference).frame(height: 200).listRowInsets(EdgeInsets())
+                .accessibilityIdentifier("conferenceCardPreview")
+            // REM: amber 302 (Rep Crew b8c927d, his feedback on Rep Crew 221: "They need to show samples beforet they get
+            // REM: replaced by the creator"). The card above is live: its color and icon stand in until pictures are chosen,
+            // REM: and a saved picture shows at once (ConferencePictures.set). This line says the stand-in is a sample.
+            // REM: Rep Crew's "swipe down keeps your work" has nothing to fix here: this is a pushed page that autosaves.
+            if pictures.images[conference.bannerRecord] == nil || pictures.images[conference.avatarRecord] == nil {
+                Text("This is a sample. Choose a banner and a picture to replace it.").font(AppFont.body)
+            }
             Picker(selection: Binding(get: { conference.themeChoice }, set: { conference.theme = $0.rawValue })) {
                 ForEach(ConferenceTheme.allCases) { Text($0.title).tag($0) }
             } label: { Text("Color").font(AppFont.body) }
