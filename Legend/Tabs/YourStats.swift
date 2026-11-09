@@ -11,12 +11,15 @@ import SwiftUI
 struct YourStats: View {
     @EnvironmentObject private var session: Session
     @State private var posts: [Board.Post]?
+    @State private var userNumber: Int?
 
     var body: some View {
         MenuFrame(page: "Your Stats") {
             if let me = session.me {
                 Section {
                     row("Handle", me.handle)
+                    // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).
+                    if let userNumber { row("User number", Board.numberText(userNumber)) }
                     if !me.realName.isEmpty { row("Real name", me.realName) }
                     row("Level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }
@@ -53,6 +56,7 @@ struct YourStats: View {
         }
         .task {
             guard let key = session.myKey else { return }
+            userNumber = await Board.userNumber(of: key, sysop: session.system?.sysop)
             posts = (try? await Board.posts(by: key, myKey: key)) ?? []
         }
     }

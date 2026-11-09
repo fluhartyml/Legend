@@ -23,6 +23,7 @@ struct ProfileFrame: View {
     @State private var realName = ""
     @State private var working = false
     @State private var problem: String?
+    @State private var userNumber: Int?
 
     private var isMe: Bool { caller.id == session.myKey }
     private var shown: Caller { isMe ? (session.me ?? caller) : caller }
@@ -69,8 +70,14 @@ struct ProfileFrame: View {
                     Text("On the system since \(since.formatted(date: .long, time: .omitted))")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
+                // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).
+                if let userNumber {
+                    Text("User \(Board.numberText(userNumber))").font(AppFont.body).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("userNumber")
+                }
             }
             .padding(.vertical, 4)
+            .task(id: caller.id) { userNumber = await Board.userNumber(of: caller.id, sysop: session.system?.sysop) }
             if isMe && (edited || working) {
                 AutosaveStatus(working: working, dirty: edited)
             }
