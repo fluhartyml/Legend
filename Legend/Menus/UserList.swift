@@ -16,7 +16,17 @@ struct UserList: View {
     @State private var problem: String?
 
     // REM: his word, 2026-11-02: a block means "dead to me" both ways, so someone who blocked you isn't listed either.
-    private var shown: [Caller] { callers.filter { !session.hidden.contains($0.id) } }
+    // REM: amber 255 (checklist #45, Rep Crew 8acf247 … 98ddd47): Rep Crew's Crew Directory puts the Head Coach on top and
+    // REM: lists everyone. Legend's User List already lists everyone; the Sysop now heads it, and each row shows the user
+    // REM: number (amber 250). Rep Crew's per-person cards and preferred-contact button stay out, Claude's call by the tie
+    // REM: breaker ("legend bbs is the tie breaker"): Legend's list is Renegade's OU rows, and FaceTime/iMessage already
+    // REM: have their own directory on the Comms tab.
+    private var shown: [Caller] {
+        let sysop = session.system?.sysop
+        let listed = callers.filter { !session.hidden.contains($0.id) }
+        return listed.filter { $0.id == sysop } + listed.filter { $0.id != sysop }
+    }
+    private var numbers: [String: Int] { Board.userNumbers(callers, sysop: session.system?.sysop) }
     private var blockedCallers: [Caller] { callers.filter { session.blocked.contains($0.id) } }
 
     var body: some View {
@@ -54,13 +64,20 @@ struct UserList: View {
 
     private func row(_ caller: Caller) -> some View {
         HStack(spacing: 12) {
-        CallerAvatar(key: caller.id)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
-            if !caller.realName.isEmpty {
-                Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+            CallerAvatar(key: caller.id)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
+                if !caller.realName.isEmpty {
+                    Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+                }
             }
-        }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                if caller.id == session.system?.sysop { Text("Sysop").font(AppFont.bodyBold) }
+                if let number = numbers[caller.id] {
+                    Text("User \(Board.numberText(number))").font(AppFont.body).foregroundStyle(.secondary)
+                }
+            }
         }
     }
 
