@@ -14,6 +14,12 @@ struct LeaderboardTab: View {
                 PlannedRow(title: "High Scores", icon: "star.circle.fill")
                 PlannedRow(title: "Door Scores", icon: "rectangle.stack.fill")
             }
+            Section {
+                // REM: amber 229: every running challenge's board, swiped through (ChallengeBoards.swift).
+                NavigationLink { ChallengeBoards() } label: {
+                    MenuRow(title: "Challenge Boards", icon: "list.number")
+                }
+            }
         }
     }
 }

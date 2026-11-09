@@ -350,11 +350,7 @@ struct ChallengeDetail: View {
     }
 
     /// This challenge as everyone sees it, for its board.
-    private var sharedListing: SharedChallenge? {
-        SharedChallenge(id: challenge.crewID, title: challenge.title, startDate: challenge.startDate, days: challenge.days,
-                        goals: challenge.sortedGoals.map { .init(name: $0.name, target: $0.dailyTarget, unit: $0.unit.rawValue) },
-                        leaderID: challenge.leaderID, leaderName: "", isPublic: challenge.isPublic)
-    }
+    private var sharedListing: SharedChallenge? { challenge.sharedListing }
 
     private var progressKey: String {
         "\(challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }).\(challenge.isComplete(on: .now))"
