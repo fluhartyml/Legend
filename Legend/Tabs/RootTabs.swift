@@ -55,6 +55,10 @@ struct RootTabs: View {
             }
         }
         .modifier(MustReadCover())   // amber 273
-        .task(id: scenePhase) { if scenePhase == .active { await inbox.refresh(session) } }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await inbox.refresh(session)
+            await SharedChallenges.subscribeAllCrews()   // amber 278, once per launch
+        }
     }
 }

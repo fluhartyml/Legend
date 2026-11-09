@@ -17,6 +17,7 @@
 //  REM: Someone the leader banned (amber 267) is hidden. Removing messages and must-read come with lines 272–273.
 
 import CloudKit
+import SwiftData
 import SwiftUI
 import UserNotifications
 
@@ -103,6 +104,21 @@ extension SharedChallenges {
             _ = try? await space.modifySubscriptions(saving: [toAll], deleting: [])
         }
         #endif
+    }
+
+    /// REM: amber 278 (checklist #68, Rep Crew a5537a2): every challenge you're in subscribes when Legend opens, not only
+    /// REM: when its page is shown, and once per crew: in Rep Crew, two copies of one challenge listed its crewID twice and
+    /// REM: CloudKit refused the whole save ("You can't save the same subscription twice", 2026-10-24). Once per launch.
+    @MainActor private static var subscribedAll = false
+
+    @MainActor static func subscribeAllCrews() async {
+        guard !subscribedAll, let crewKey = await crewKey() else { return }
+        subscribedAll = true
+        let all = (try? ChallengeStore.container.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
+        for crewID in Set(all.filter { !$0.crewID.isEmpty && !$0.isFinished }.map(\.crewID)) {
+            await subscribeToMessages(crewID: crewID, crewKey: crewKey, on: notifies(crewID))
+        }
+        await subscribeToJoins(crewKey: crewKey)
     }
 
     /// Settings → Notifications → Replies to you (amber 277).
