@@ -87,6 +87,12 @@ struct ChallengesScreen: View {
             // REM: amber 218 (checklist #8, Rep Crew 58ad607): past challenges stay listed, with Start Again on each.
             section("Past Challenges", finished)
             EveryonesChallenges(listings: others)
+            // REM: amber 222: every public challenge ever made, with Start Again (ChallengeLibrary.swift).
+            Section {
+                NavigationLink { ChallengeLibraryScreen() } label: {
+                    Label("Library", systemImage: "books.vertical").font(AppFont.bodyBold)
+                }
+            }
         }
         .navigationTitle("Challenges")
         .task { await share() }
