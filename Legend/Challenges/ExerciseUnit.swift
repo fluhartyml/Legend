@@ -8,12 +8,14 @@
 //  REM: (stored in ExerciseGoal.unitName, an existing CD_unitName field), so records read the same in both apps. Miles
 //  REM: are stored in tenths (scale 10) so "0.5" is a whole number. Rep Crew's skips/calories ("I didn't eat…", amber
 //  REM: 226, checklist #16) and ounces (water, amber 227, #17) are their own lines and come with them.
+//  REM: Calories joined with amber 102 (Rep Crew 215, 3079566): a calorie goal starts at 100 and steps by 10. Same raw
+//  REM: value "calories" as Rep Crew. The "I didn't eat…" race (226) builds on it.
 //
 
 import Foundation
 
 enum ExerciseUnit: String, CaseIterable, Identifiable {
-    case reps, steps, minutes, miles, laps
+    case reps, steps, minutes, miles, laps, calories
 
     var id: String { rawValue }
 
@@ -36,6 +38,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .minutes: one ? "minute" : "minutes"
         case .miles: one ? "mile" : "miles"
         case .laps: one ? "lap" : "laps"
+        case .calories: one ? "calorie" : "calories"
         }
         return "\(amount(count)) \(word)"
     }
@@ -55,15 +58,17 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .steps: [500, 1000]
         case .miles: [5, 10]   // half a mile, one mile
         case .laps: [1, 5]
+        case .calories: [10, 100]
         }
     }
 
-    var targetRange: ClosedRange<Int> { self == .steps ? 100...100_000 : 1...10_000 }
+    var targetRange: ClosedRange<Int> { self == .steps ? 100...100_000 : (self == .calories ? 10...10_000 : 1...10_000) }
 
     func targetStep(at target: Int) -> Int {
         switch self {
         case .steps: target < 2000 ? 100 : 500
         case .miles: 1
+        case .calories: 10   // amber 102, his word 2026-11-02: "yes start at 100 step by 10"
         default: target < 20 ? 1 : (target < 100 ? 5 : 10)
         }
     }
@@ -75,6 +80,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .minutes: 30
         case .miles: 20
         case .laps: 10
+        case .calories: 100
         }
     }
 
