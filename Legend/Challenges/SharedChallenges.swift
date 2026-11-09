@@ -88,7 +88,10 @@ enum SharedChallenges {
     /// Your iCloud user record name in Rep Crew's container; nil when iCloud isn't signed in.
     static func crewKey() async -> String? {
         guard (try? await container.accountStatus()) == .available else { return nil }
-        return try? await container.userRecordID().recordName
+        let key = try? await container.userRecordID().recordName
+        // Kept so screens can tell "yours" without waiting on iCloud (amber 225's Archive button).
+        if let key { UserDefaults.standard.set(key, forKey: "crewKey") }
+        return key
     }
 
     private static func day(_ date: Date) -> String {

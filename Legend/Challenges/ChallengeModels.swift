@@ -58,9 +58,10 @@ final class Challenge {
         return offset + 1
     }
 
-    var hasStarted: Bool { Calendar.current.startOfDay(for: .now) >= startDate }
-    var isFinished: Bool { Calendar.current.startOfDay(for: .now) > lastDay }
-    var isActive: Bool { dayNumber() != nil }
+    var hasStarted: Bool { isArchived || Calendar.current.startOfDay(for: .now) >= startDate }
+    /// REM: amber 225: an archived challenge is finished early (ArchiveChallenge.swift).
+    var isFinished: Bool { isArchived || Calendar.current.startOfDay(for: .now) > lastDay }
+    var isActive: Bool { dayNumber() != nil && !isArchived }
 
     func isComplete(on date: Date) -> Bool { !allGoals.isEmpty && allGoals.allSatisfy { $0.isMet(on: date) } }
 

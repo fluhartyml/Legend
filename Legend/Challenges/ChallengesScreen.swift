@@ -19,6 +19,8 @@ struct ChallengesScreen: View {
     @EnvironmentObject private var session: Session
     @Environment(\.modelContext) private var context
     @AppStorage("challenges.showActive") private var showActive = true
+    /// Redraws the lists when a challenge is archived (amber 225).
+    @AppStorage("archivedChallenges") private var archived = ""
     @AppStorage("challenges.showAvailable") private var showAvailable = false
     @AppStorage("challenges.showFinished") private var showFinished = false
     /// REM: amber 214: everyone's public challenges (SharedChallenges.swift), from Rep Crew's iCloud container.
@@ -129,6 +131,8 @@ struct ChallengesScreen: View {
         }
         try? challenges.first?.modelContext?.save()
         await SharedChallenges.subscribeToJoins(crewKey: key)
+        // REM: amber 225: challenges you joined that their leader archived.
+        await SharedChallenges.pickUpArchives(challenges, crewKey: key)
         listings = await SharedChallenges.publicChallenges(crewKey: key)
     }
 
@@ -185,6 +189,8 @@ struct ChallengeDetail: View {
     @State private var confirmDelete = false
     @State private var routine = false
     @State private var editing = false
+    @State private var confirmArchive = false
+    @AppStorage("crewKey") private var crewKey = ""
 
     var body: some View {
         List {
@@ -253,6 +259,13 @@ struct ChallengeDetail: View {
                         .font(AppFont.bodyBold)
                 }
                 .tint(ButtonBlue.text)
+                // REM: amber 225: the leader archives it for everyone (ArchiveChallenge.swift).
+                if !challenge.isFinished && (challenge.leaderID.isEmpty || challenge.leaderID == crewKey) {
+                    Button { confirmArchive = true } label: {
+                        Label("Archive Challenge", systemImage: "archivebox.fill").font(AppFont.bodyBold)
+                    }
+                    .tint(ButtonBlue.text)
+                }
                 Button("Delete Challenge", role: .destructive) { confirmDelete = true }
                     .font(AppFont.body)
             }
@@ -268,6 +281,18 @@ struct ChallengeDetail: View {
         #if !os(tvOS)
         .sheet(isPresented: $editing) { EditExercises(challenge: challenge) }
         #endif
+        .confirmationDialog("Archive \(challenge.title)?", isPresented: $confirmArchive, titleVisibility: .visible) {
+            Button("Start Again from It") { startAgain() }
+            Button("Archive for Everyone", role: .destructive) {
+                Task {
+                    let key = await SharedChallenges.crewKey() ?? ""
+                    await SharedChallenges.archive(challenge, crewKey: key, handle: session.me?.handle ?? "")
+                    dismiss()
+                }
+            }
+        } message: {
+            Text("It moves to Finished for everyone on it. You can always start a new one from it.").font(AppFont.body)
+        }
         .confirmationDialog("Delete \(challenge.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 // REM: amber 214: a deleted challenge leaves everyone's list too.
