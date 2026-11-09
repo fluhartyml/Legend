@@ -94,6 +94,7 @@ struct ChallengeDetail: View {
     let challenge: Challenge
     @State private var confirmDelete = false
     @State private var routine = false
+    @State private var editing = false
 
     var body: some View {
         List {
@@ -133,6 +134,13 @@ struct ChallengeDetail: View {
             // REM: amber 213: Rep Crew keeps Delete in a "···" menu; his rule no_overflow_menus_unless_unavoidable (11-05)
             // REM: wins, so both are their own buttons. "Send to Crew" is Rep Crew's word; Legend's words win in the merge.
             Section {
+                // REM: amber 221: units and daily goals on a running challenge (EditExercises.swift).
+                if !challenge.isFinished {
+                    Button { editing = true } label: {
+                        Label("Edit Exercises", systemImage: "slider.horizontal.3").font(AppFont.bodyBold)
+                    }
+                    .tint(ButtonBlue.text)
+                }
                 ShareLink(item: challenge.todaysResults) {
                     Label("Share Today's Results", systemImage: "square.and.arrow.up").font(AppFont.bodyBold)
                 }
@@ -144,6 +152,9 @@ struct ChallengeDetail: View {
         }
         .navigationTitle(challenge.title)
         .sheet(isPresented: $routine) { RoutineView(challenge: challenge) }
+        #if !os(tvOS)
+        .sheet(isPresented: $editing) { EditExercises(challenge: challenge) }
+        #endif
         .confirmationDialog("Delete \(challenge.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 context.delete(challenge)
