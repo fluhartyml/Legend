@@ -81,7 +81,7 @@ struct Standing: Identifiable {
 enum SharedChallenges {
     static let containerID = "iCloud.com.accountability.dailyrepcrew"
     private static let container = CKContainer(identifier: containerID)
-    private static var space: CKDatabase { container.publicCloudDatabase }
+    static var space: CKDatabase { container.publicCloudDatabase }
 
     /// Your iCloud user record name in Rep Crew's container; nil when iCloud isn't signed in.
     static func crewKey() async -> String? {
@@ -100,7 +100,7 @@ enum SharedChallenges {
     }
 
     /// CloudKit names your own records' creator "__defaultOwner__" instead of your key.
-    private static func creator(of record: CKRecord, crewKey: String) -> String? {
+    static func creator(of record: CKRecord, crewKey: String) -> String? {
         guard let name = record.creatorUserRecordID?.recordName else { return nil }
         return name == CKCurrentUserDefaultName ? crewKey : name
     }
@@ -175,6 +175,8 @@ enum SharedChallenges {
     /// Today's board: the leader, plus everyone who has logged on it today.
     static func standings(_ challenge: SharedChallenge, day: Int, crewKey: String) async -> [Standing] {
         var board: [String: Standing] = [challenge.leaderID: Standing(id: challenge.leaderID, name: challenge.leaderName)]
+        // REM: amber 215: everyone who joined is on the board, at 0 until they log.
+        for (id, name) in await members(crewID: challenge.id, crewKey: crewKey) { board[id] = Standing(id: id, name: name) }
         let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", challenge.id, day))
         if let (results, _) = try? await space.records(matching: query, resultsLimit: 400) {
             for record in results.compactMap({ try? $0.1.get() }) {

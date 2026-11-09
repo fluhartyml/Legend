@@ -37,6 +37,8 @@ struct EveryonesChallenges: View {
 /// One shared challenge: what it asks, who leads it, and today's board.
 struct SharedBoardScreen: View {
     let challenge: SharedChallenge
+    /// False on a challenge that's already one of yours.
+    var showsJoin = true
     @State private var rows: [Standing] = []
     @State private var loaded = false
 
@@ -46,12 +48,15 @@ struct SharedBoardScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(challenge.status).font(AppFont.title)
                     Text(challenge.goalsText).font(AppFont.body)
-                    Text("Led by \(challenge.leaderName.isEmpty ? "a member" : challenge.leaderName)")
-                        .font(AppFont.body).foregroundStyle(.secondary)
+                    if !challenge.leaderName.isEmpty {
+                        Text("Led by \(challenge.leaderName)").font(AppFont.body).foregroundStyle(.secondary)
+                    }
                 }
                 .padding(.vertical, 6)
                 .accessibilityElement(children: .combine)
             }
+            // REM: amber 215: Ask to Join, on a challenge that isn't yours.
+            if showsJoin { AskToJoinSection(challenge: challenge) }
             if let day = challenge.dayNumber {
                 Section {
                     if rows.isEmpty {

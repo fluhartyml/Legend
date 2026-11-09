@@ -105,6 +105,7 @@ struct ChallengesScreen: View {
             await SharedChallenges.publish(challenge, crewKey: key, handle: handle)
         }
         try? challenges.first?.modelContext?.save()
+        await SharedChallenges.subscribeToJoins(crewKey: key)
         listings = await SharedChallenges.publicChallenges(crewKey: key)
     }
 
@@ -171,6 +172,8 @@ struct ChallengeDetail: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            // REM: amber 215: requests to join, for the leader to Approve or Decline.
+            JoinRequestsSection(challenge: challenge)
             ForEach(challenge.sortedGoals) { goal in
                 GoalSection(goal: goal, today: challenge.isActive)
             }
@@ -204,7 +207,7 @@ struct ChallengeDetail: View {
                     .tint(ButtonBlue.text)
                 }
                 if challenge.isPublic, !challenge.crewID.isEmpty, let shared = sharedListing {
-                    NavigationLink { SharedBoardScreen(challenge: shared) } label: {
+                    NavigationLink { SharedBoardScreen(challenge: shared, showsJoin: false) } label: {
                         Label("Today's Board", systemImage: "list.number").font(AppFont.bodyBold)
                     }
                 }
@@ -260,7 +263,7 @@ struct ChallengeDetail: View {
     private var sharedListing: SharedChallenge? {
         SharedChallenge(id: challenge.crewID, title: challenge.title, startDate: challenge.startDate, days: challenge.days,
                         goals: challenge.sortedGoals.map { .init(name: $0.name, target: $0.dailyTarget, unit: $0.unit.rawValue) },
-                        leaderID: challenge.leaderID, leaderName: session.me?.handle ?? "", isPublic: challenge.isPublic)
+                        leaderID: challenge.leaderID, leaderName: "", isPublic: challenge.isPublic)
     }
 
     private var progressKey: String {
