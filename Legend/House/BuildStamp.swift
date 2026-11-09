@@ -8,7 +8,7 @@
 import Foundation
 
 enum BuildStamp {
-    static let commit = "05d949c"
+    static let commit = "c5e8f84"
     static let branch = "main"
     static let built = "2026-11-08 22:14"
 

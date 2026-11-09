@@ -11,7 +11,10 @@ struct LeaderboardTab: View {
     var body: some View {
         MenuFrame(page: "Leaderboard") {
             Section {
-                PlannedRow(title: "High Scores", icon: "star.circle.fill")
+                // REM: amber 232: points, awards and weekly leagues (Rewards.swift) — "the points leaderboard first".
+                NavigationLink { HighScoresView() } label: {
+                    MenuRow(title: "High Scores", icon: "star.circle.fill")
+                }
                 PlannedRow(title: "Door Scores", icon: "rectangle.stack.fill")
             }
             Section {

@@ -6,8 +6,8 @@
 //
 //  REM: amber 229 (checklist #19, Rep Crew ece4d69 + 8ecf12f): the leaderboard sorted by today's reps, no place labels,
 //  REM: and a Leaderboards screen with every board. His Legend direction, 2026-10-30: "the points leaderboard first, with
-//  REM: swipeable sheets of each challenge's leaderboard behind it". The points leaderboard (High Scores) waits on its own
-//  REM: line (294, XP math), so its row stays as it was. Each sheet is the same board as a challenge's Today's Board
+//  REM: swipeable sheets of each challenge's leaderboard behind it". The points leaderboard is High Scores (amber 232,
+//  REM: Rewards.swift). Each sheet is the same board as a challenge's Today's Board
 //  REM: (SharedBoard.swift), from Rep Crew's iCloud container: no new data.
 //
 
