@@ -12,35 +12,40 @@ import SwiftUI
 
 struct RootTabs: View {
     @EnvironmentObject private var session: Session
+    // REM: amber 165 / 170 (Rep Crew 218: "The user should be at their profile page profile tab with their banner"). Legend
+    // REM: opens on Home, its BBS main menu (merge ruling 2026-11-08: Legend wins), and Settings → Open On lets you pick Profile.
+    @AppStorage(RootTabs.startKey) private var startTab = "home"
+    @State private var selection = ""
+    static let startKey = "startTab"
 
     var body: some View {
-        TabView {
-            Tab("Home", systemImage: "house.fill") {
+        TabView(selection: Binding(get: { selection.isEmpty ? startTab : selection }, set: { selection = $0 })) {
+            Tab("Home", systemImage: "house.fill", value: "home") {
                 NavigationStack { MainMenu() }
             }
-            Tab("Leaderboard", systemImage: "chart.bar.fill") {
+            Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
                 NavigationStack { LeaderboardTab() }
             }
-            Tab("Feed", systemImage: "bubble.left.and.bubble.right.fill") {
+            Tab("Feed", systemImage: "bubble.left.and.bubble.right.fill", value: "feed") {
                 NavigationStack { FeedTab() }
             }
-            Tab("Comms", systemImage: "envelope.fill") {
+            Tab("Comms", systemImage: "envelope.fill", value: "comms") {
                 NavigationStack { CommsTab() }
             }
             // REM: the badge counts "so and so is following you" notices not yet seen (his word, 2026-11-02).
             // tvOS has no tab badges; there the notice shows on the Profile tab itself.
             #if os(tvOS)
-            Tab("Profile", systemImage: "person.crop.circle.fill") {
+            Tab("Profile", systemImage: "person.crop.circle.fill", value: "profile") {
                 NavigationStack { ProfileTab() }
             }
             #else
-            Tab("Profile", systemImage: "person.crop.circle.fill") {
+            Tab("Profile", systemImage: "person.crop.circle.fill", value: "profile") {
                 NavigationStack { ProfileTab() }
             }
             .badge(session.newFollowers.count)
             #endif
             // REM: amber 006: the separate round button beside the floating bar (SearchTab.swift).
-            Tab("Search", systemImage: "magnifyingglass", role: .search) {
+            Tab(value: "search", role: .search) {
                 NavigationStack { SearchTab() }
             }
         }

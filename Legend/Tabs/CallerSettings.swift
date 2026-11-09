@@ -17,6 +17,7 @@ import UserNotifications
 struct CallerSettings: View {
     @EnvironmentObject private var session: Session
     @AppStorage(MonthlyRing.goalKey) private var monthlyGoal = 0
+    @AppStorage(RootTabs.startKey) private var startTab = "home"
     @State private var handle = ""
     @State private var realName = ""
     @State private var email: String?
@@ -120,6 +121,16 @@ struct CallerSettings: View {
                 #endif
 
                 #if !os(tvOS)
+                // REM: amber 165 / 170: which tab Legend opens on (RootTabs.swift).
+                Section {
+                    Picker("Open on", selection: $startTab) {
+                        Text("Home").tag("home")
+                        Text("Profile").tag("profile")
+                    }
+                    .font(AppFont.body)
+                    .accessibilityIdentifier("openOn")
+                } header: { header("Open On") }
+
                 // REM: amber 032: daily reminders (Reminders.swift).
                 RemindersSection()
 
