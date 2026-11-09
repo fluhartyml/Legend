@@ -16,6 +16,7 @@ import UserNotifications
 
 struct CallerSettings: View {
     @EnvironmentObject private var session: Session
+    @AppStorage(MonthlyRing.goalKey) private var monthlyGoal = 0
     @State private var handle = ""
     @State private var realName = ""
     @State private var email: String?
@@ -122,6 +123,11 @@ struct CallerSettings: View {
                 Section {
                     // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).
                     ExerciseKindsChecklist()
+                    // REM: amber 022.2: the monthly ring's target; 0 = suggest it (last month + 1).
+                    Stepper(value: $monthlyGoal, in: 0...31) {
+                        Text(monthlyGoal == 0 ? "Monthly goal: suggested for you" : "Monthly goal: \(monthlyGoal) days").font(AppFont.body)
+                    }
+                    .accessibilityIdentifier("monthlyGoal")
                 } header: { header("Exercises") } footer: {
                     Text("New Challenge offers one-tap exercises from what's on, on this device.").font(AppFont.body)
                 }

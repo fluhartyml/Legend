@@ -235,3 +235,66 @@ struct HourOfDayCard: View {
         return date.formatted(.dateTime.hour())
     }
 }
+
+/// Amber 022 / 022.2, his word 2026-11-06: "yes for both apps" — a monthly challenge ring, "Hit your target 15 times in
+/// November", counting DAYS, not reps: days you completed at least one challenge ("doing the challenges on a regular and
+/// consistent basis is a tracked habit"). Target: last month's count + 1, the first month 12 (Claude's pick he agreed to),
+/// changeable in Settings → Exercises (0 there means "suggest it for me"). Exercises is Mac/iPhone/iPad; Apple TV uses the suggestion.
+enum MonthlyRing {
+    static let goalKey = "monthlyDaysGoal"
+
+    static func daysDone(in month: DateInterval, _ challenges: [Challenge]) -> Int {
+        let cal = Calendar.current
+        var day = month.start, count = 0
+        while day < month.end && day <= .now {
+            if challenges.contains(where: { $0.dayNumber(on: day) != nil && $0.isComplete(on: day) }) { count += 1 }
+            day = cal.date(byAdding: .day, value: 1, to: day) ?? month.end
+        }
+        return count
+    }
+
+    static func suggested(_ challenges: [Challenge]) -> Int {
+        let cal = Calendar.current
+        guard let thisMonth = cal.dateInterval(of: .month, for: .now),
+              let lastStart = cal.date(byAdding: .month, value: -1, to: thisMonth.start),
+              let lastMonth = cal.dateInterval(of: .month, for: lastStart) else { return 12 }
+        let last = daysDone(in: lastMonth, challenges)
+        return last == 0 ? 12 : min(last + 1, cal.range(of: .day, in: .month, for: .now)?.count ?? 31)
+    }
+}
+
+struct MonthlyRingCard: View {
+    let challenges: [Challenge]
+    @AppStorage(MonthlyRing.goalKey) private var setGoal = 0
+
+    var body: some View {
+        let cal = Calendar.current
+        let month = cal.dateInterval(of: .month, for: .now) ?? DateInterval(start: .now, duration: 1)
+        let done = MonthlyRing.daysDone(in: month, challenges)
+        let goal = setGoal > 0 ? setGoal : MonthlyRing.suggested(challenges)
+        let monthName = Date.now.formatted(.dateTime.month(.wide))
+        HStack(spacing: 20) {
+            ZStack {
+                Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 10)
+                Circle().trim(from: 0, to: min(Double(done) / Double(max(goal, 1)), 1))
+                    .stroke(done >= goal ? Color.green : ButtonBlue.filled, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(done)/\(goal)").font(AppFont.bodyBold).monospacedDigit()
+            }
+            .frame(width: 96, height: 96)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Monthly Challenge").font(AppFont.heading)
+                Text("Complete a challenge on \(goal) days in \(monthName).").font(AppFont.body)
+                Text(done >= goal ? "Done for \(monthName)." : "\(goal - done) to go.").font(AppFont.body).foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("monthlyRing")
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+    }
+}
