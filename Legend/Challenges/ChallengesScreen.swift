@@ -151,6 +151,10 @@ struct ChallengeDetail: View {
                 GoalSection(goal: goal, today: challenge.isActive)
             }
             #if !os(tvOS)
+            // REM: amber 031: today's note, photo and voice memo (DayEntry.swift).
+            if challenge.isActive { DayEntrySection(challenge: challenge) }
+            #endif
+            #if !os(tvOS)
             if challenge.isFinished {
                 Section {
                     Button { startAgain() } label: {
