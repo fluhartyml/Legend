@@ -75,4 +75,38 @@ struct LogWeightScreen: View {
         saving = false
     }
 }
+/// Home's Log Weight row, with your newest weight and when: "182 lb · Today".
+/// REM: amber 241 (checklist #31, Rep Crew ce010c2), his "yes add it", 2026-10-25: the row shows your current weight.
+/// REM: Never asks Health; if Legend may not read weight, the row just has no number.
+struct LogWeightRow: View {
+    @State private var latest: (kilograms: Double, date: Date)?
+
+    var body: some View {
+        HStack {
+            MenuRow(title: "Log Weight", icon: "scalemass.fill")
+            if let latest {
+                Text(BodyStat.weight.text(latest.kilograms) + " · " + Self.dayText(latest.date))
+                    .font(AppFont.body).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .onAppear { Task { await load() } }
+    }
+
+    private func load() async {
+        guard HealthSets.available else { return }
+        let descriptor = HKSampleQueryDescriptor(predicates: [.quantitySample(type: HKQuantityType(.bodyMass))],
+                                                 sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+        if let sample = try? await descriptor.result(for: HealthSets.store).first {
+            latest = (sample.quantity.doubleValue(for: .gramUnit(with: .kilo)), sample.endDate)
+        }
+    }
+
+    /// "Today", "Yesterday", else "Oct 21".
+    private static func dayText(_ date: Date) -> String {
+        if Calendar.current.isDateInToday(date) { return "Today" }
+        if Calendar.current.isDateInYesterday(date) { return "Yesterday" }
+        return date.formatted(.dateTime.month(.abbreviated).day())
+    }
+}
 #endif

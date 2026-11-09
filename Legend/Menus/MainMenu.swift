@@ -85,7 +85,7 @@ struct MainMenu: View {
             // REM: amber 174 (Rep Crew Home #3): Log Weight, saved to Health (LogWeight.swift).
             if HealthSets.available {
                 Section {
-                    NavigationLink { LogWeightScreen() } label: { MenuRow(title: "Log Weight", icon: "scalemass.fill") }
+                    NavigationLink { LogWeightScreen() } label: { LogWeightRow() }   // amber 241: latest weight on the row
                 }
             }
             #endif
