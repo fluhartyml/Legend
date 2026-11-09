@@ -82,7 +82,9 @@ struct RoutineView: View {
                     .font(AppFont.title).monospacedDigit()
                     .accessibilityLabel("Set time")
             }
-            Button { asking = true } label: {
+            // REM: amber 237 (Rep Crew 4bb1184 + 8c89991), his word 2026-10-26: "yes start at 0 to match the watch".
+            // REM: The count starts at 0, not at what's left; Save Set stays off until it's above 0.
+            Button { typed = "0"; asking = true } label: {
                 Text("Finish Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
@@ -99,6 +101,10 @@ struct RoutineView: View {
                 .keyboardType(goal.unit.takesDecimal ? .decimalPad : .numberPad)
                 #endif
                 .onSubmit { save(goal) }
+                // Typing over the starting 0 replaces it: "0" then "2" reads 2, not 02.
+                .onChange(of: typed) { _, text in
+                    if text.count > 1, text.hasPrefix("0"), !text.hasPrefix("0.") { typed = String(text.dropFirst()) }
+                }
             Button { save(goal) } label: {
                 Text("Save Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
             }
