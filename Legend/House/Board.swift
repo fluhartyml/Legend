@@ -770,6 +770,33 @@ enum Board {
         }
     }
 
+    // MARK: Conference pictures (amber 281)
+    // REM: Rep Crew's group banner and avatar (e97e449) on Legend's Conferences ("groups are conferences", his word 11-08).
+    // REM: BoardImage records named "conf-banner-<id>" / "conf-avatar-<id>": an existing type, no iCloud schema change.
+    // REM: Only the Sysop makes conferences, so a picture counts only when the Sysop made it (same as the board's own).
+
+    static func conferenceImage(_ recordName: String, sysop: String, myKey: String) async -> Data? {
+        guard let record = try? await board.record(for: CKRecord.ID(recordName: recordName)),
+              creator(of: record, myKey: myKey) == sysop,
+              let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    /// The Sysop sets (or, with nil, removes) a conference picture. Pass it through BoardImages.prepared first.
+    static func saveConferenceImage(_ recordName: String, _ data: Data?) async throws {
+        let id = CKRecord.ID(recordName: recordName)
+        guard let data else {
+            do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
+            return
+        }
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(recordName)-\(UUID().uuidString).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "BoardImage", recordID: id)
+        record["image"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
     // MARK: Media (public; the Sysop's System Media and Clip Art, each user's own My Media)
 
     /// One library's pictures, newest first, without the pictures themselves (those load one at a time).

@@ -20,6 +20,9 @@ struct Conference: Codable, Equatable, Identifiable {
     var icon = "person.3.sequence.fill"
     /// Who's in it (AccessRule). Empty = everyone on the board.
     var rule = ""
+    /// Its home page's color and font (amber 281, ConferenceHome.swift). Optional, so conferences saved before still load.
+    var theme: String?
+    var font: String?
 }
 
 /// Everyone on the board with their level and flags, read once, so any rule can be tried against them.
@@ -64,6 +67,8 @@ struct ConferencesScreen: View {
 
     var body: some View {
         MenuFrame(page: "Conferences") {
+            // REM: amber 281: swipe between the board and your conferences (ConferenceHome.swift).
+            ConferencePager(conferences: mine)
             Section {
                 if mine.isEmpty {
                     Text("You're not in a conference yet.").font(AppFont.body).foregroundStyle(.secondary)
@@ -73,6 +78,10 @@ struct ConferencesScreen: View {
                         MenuRow(title: conference.name, icon: conference.icon)
                     }
                 }
+                NavigationLink { FindConferencesScreen() } label: {
+                    Label("Find a Conference", systemImage: "magnifyingglass").font(AppFont.bodyBold)
+                }
+                .accessibilityIdentifier("findConference")
             } footer: {
                 Text("The Sysop sets who's in each one.").font(AppFont.body)
             }
@@ -91,7 +100,7 @@ struct ConferencesScreen: View {
     }
 }
 
-/// One conference: what it's about, and who's in it.
+/// One conference's home page: its card, what it's about, and who's in it (amber 281: Rep Crew's group home page).
 struct ConferenceScreen: View {
     @EnvironmentObject private var session: Session
     let conference: Conference
@@ -100,11 +109,21 @@ struct ConferenceScreen: View {
 
     var body: some View {
         MenuFrame(page: conference.name) {
-            if !conference.about.isEmpty {
-                Section { Text(conference.about).font(AppFont.body).foregroundStyle(.primary) }
+            Section {
+                ConferenceCard(conference: conference).frame(height: 220).listRowInsets(EdgeInsets())
+                if !conference.about.isEmpty {
+                    Text(conference.about).font(AppFont.body).fontDesign(conference.fontChoice.design).foregroundStyle(.primary)
+                }
             }
-            MemberSection(roster: roster, rule: conference.rule, problem: problem)
+            if session.passes(conference.rule) {
+                MemberSection(roster: roster, rule: conference.rule, problem: problem)
+            } else {
+                Section {
+                    Text("You're not in this one yet. The Sysop sets who's in each one.").font(AppFont.body)
+                }
+            }
         }
+        .tint(conference.themeChoice.color)
         .task {
             do { roster = try await BoardRoster.load(session) } catch { problem = Board.explain(error) }
         }
@@ -229,6 +248,7 @@ private struct ConferencePage: View {
             } header: {
                 Text("Conference").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
+            ConferenceLookSection(conference: $conference)   // amber 281
             Section {
                 RuleField(title: "Who's in it (empty = everyone)", rule: $conference.rule)
             } header: {
