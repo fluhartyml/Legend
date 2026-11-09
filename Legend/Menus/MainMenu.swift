@@ -15,6 +15,7 @@ struct MainMenu: View {
     @State private var creating = false
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     private var activeChallenges: [Challenge] { challenges.filter(\.isActive) }
+    private var myConferences: [Conference] { (session.system?.conferences ?? []).filter { session.passes($0.rule) } }
 
     /// "Push-ups: 20 to go · Squats: done".
     private func todayLine(_ challenge: Challenge) -> String {
@@ -53,6 +54,39 @@ struct MainMenu: View {
                 } header: {
                     Text("Your Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
+            }
+            // REM: amber 173 (Rep Crew Home #2 "Your groups": one card per group, swipe between them, or "You're not in a group
+            // REM: yet", then Find a Group and New Group). Groups are Conferences in Legend (his word 2026-11-08).
+            Section {
+                if myConferences.isEmpty {
+                    EmptyLine("You're not in a conference yet.", icon: "person.3")
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(myConferences) { conference in
+                                NavigationLink { ConferenceScreen(conference: conference) } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Image(systemName: conference.icon).font(AppFont.heading).foregroundStyle(.tint)
+                                        Text(conference.name).font(AppFont.bodyBold).lineLimit(2)
+                                        if !conference.about.isEmpty {
+                                            Text(conference.about).font(AppFont.body).foregroundStyle(.secondary).lineLimit(2)
+                                        }
+                                    }
+                                    .padding(14)
+                                    .frame(width: 220, height: 150, alignment: .topLeading)
+                                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                NavigationLink { ConferencesScreen() } label: { MenuRow(title: "Find a Conference", icon: "magnifyingglass") }
+                if session.isSysop {
+                    NavigationLink { ConferenceEditor() } label: { MenuRow(title: "New Conference", icon: "plus.circle.fill") }
+                }
+            } header: {
+                Text("Your Conferences").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
             if !session.isValidated && !session.isSysop {
                 Section {
