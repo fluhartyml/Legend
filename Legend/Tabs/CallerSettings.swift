@@ -137,6 +137,10 @@ struct CallerSettings: View {
                 RepRemindersSection()
                 // REM: amber 234: Beginner, Intermediate, Advanced — your starting league (Rewards.swift).
                 FitnessLevelSection()
+                #if os(iOS)
+                // REM: amber 240: weight, height, body fat, resting heart rate from Health, private (BodyStats.swift).
+                BodyStatsSection()
+                #endif
 
                 Section {
                     // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).
