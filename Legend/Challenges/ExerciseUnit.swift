@@ -18,7 +18,9 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
     // REM: amber 226 (Rep Crew 423a539): SKIPS — Smitty's idea, his word 2026-11-01: the "i didn't eat. . . " challenge, "it
     // REM: can be infinite in possibilities for i didnt eat" · "yes build the i didn't eat challenge". One skip = one time you
     // REM: passed on something. Same raw value as Rep Crew's, stored in the existing unitName field: nothing to deploy.
-    case reps, steps, minutes, miles, laps, calories, skips
+    // REM: amber 227 (checklist #17, Rep Crew 631f1cd): OUNCES — Smitty's water challenge (his word 2026-11-01: "yes build
+    // REM: the water challenge"). +8 a glass, +16 a bottle; From Health brings in today's water. Same raw value as Rep Crew's.
+    case reps, steps, minutes, miles, laps, calories, skips, ounces
 
     var id: String { rawValue }
 
@@ -43,6 +45,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .laps: one ? "lap" : "laps"
         case .calories: one ? "calorie" : "calories"
         case .skips: one ? "skip" : "skips"
+        case .ounces: one ? "ounce" : "ounces"
         }
         return "\(amount(count)) \(word)"
     }
@@ -64,6 +67,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .laps: [1, 5]
         case .calories: [10, 100]
         case .skips: [1]
+        case .ounces: [8, 16]   // a glass, a bottle
         }
     }
 
@@ -73,6 +77,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         switch self {
         case .steps: target < 2000 ? 100 : 500
         case .miles: 1
+        case .ounces: 8
         case .calories: 10   // amber 102, his word 2026-11-02: "yes start at 100 step by 10"
         default: target < 20 ? 1 : (target < 100 ? 5 : 10)
         }
@@ -87,13 +92,14 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .laps: 10
         case .calories: 100
         case .skips: 1
+        case .ounces: 64   // eight 8-ounce glasses
         }
     }
 
     var takesDecimal: Bool { scale > 1 }
 
     /// Counted by tapping, never timed: Start Routine skips it.
-    var isTimed: Bool { self != .skips }
+    var isTimed: Bool { self != .skips && self != .ounces }
 }
 
 extension ExerciseGoal {

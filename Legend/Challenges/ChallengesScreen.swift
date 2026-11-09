@@ -402,6 +402,10 @@ private struct GoalSection: View {
                         HStack(spacing: 10) { addButtons }
                         VStack(alignment: .leading, spacing: 10) { addButtons }
                     }
+                    #if os(iOS)
+                    // REM: amber 227 (Rep Crew 631f1cd): a water exercise brings in today's water from Health.
+                    if goal.unit == .ounces && HealthSets.available { WaterFromHealthButton(goal: goal) }
+                    #endif
                     if typing {
                         HStack(spacing: 12) {
                             TextField(goal.unit.title, text: $typed)
@@ -560,6 +564,21 @@ struct NewChallenge: View {
                         }
                     } label: {
                         Label("I Didn't Eat…", systemImage: "fork.knife").font(AppFont.bodyBold)
+                    }
+                    // REM: amber 227 (Rep Crew 631f1cd): Smitty's water challenge (his word 2026-11-01). Counts in ounces,
+                    // REM: 64 a day to start (eight 8-ounce glasses); From Health brings in today's water.
+                    Button {
+                        var draft = Draft()
+                        draft.name = "Water"
+                        draft.unit = .ounces
+                        draft.target = ExerciseUnit.ounces.startingTarget
+                        if exercises.count == 1, exercises[0].name.trimmingCharacters(in: .whitespaces).isEmpty {
+                            exercises[0] = draft
+                        } else {
+                            exercises.append(draft)
+                        }
+                    } label: {
+                        Label("Water", systemImage: "drop.fill").font(AppFont.bodyBold)
                     }
                 }
             }

@@ -27,7 +27,8 @@ enum HealthSets {
     /// Exercise Minutes, Flights Climbed and VO₂ max feed the Health cards (amber 001.6, HealthCards.swift).
     static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime),
                                                HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max),
-                                               HKSeriesType.workoutRoute(), HKQuantityType(.bodyMass)]   // 001.6.2 / 025 route maps
+                                               HKSeriesType.workoutRoute(), HKQuantityType(.bodyMass),   // 001.6.2 / 025 route maps
+                                               HKQuantityType(.dietaryWater)]   // amber 227 water challenge
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -91,6 +92,19 @@ enum HealthSets {
         } catch {
             return false
         }
+    }
+
+    /// Today's water in Health, in whole ounces; nil when there's none or you said no.
+    /// REM: amber 227 (Rep Crew 631f1cd). Health has only the water someone logs there; the Watch doesn't measure it.
+    static func waterToday() async -> Int? {
+        guard available else { return nil }
+        try? await store.requestAuthorization(toShare: shareTypes, read: readTypes)
+        let today = HKQuery.predicateForSamples(withStart: Calendar.current.startOfDay(for: .now), end: .now)
+        let descriptor = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: HKQuantityType(.dietaryWater), predicate: today),
+                                                     options: .cumulativeSum)
+        guard let value = try? await descriptor.result(for: store)?.sumQuantity()?.doubleValue(for: .fluidOunceUS()) else { return nil }
+        let ounces = Int(value.rounded())
+        return ounces > 0 ? ounces : nil
     }
 }
 #endif
