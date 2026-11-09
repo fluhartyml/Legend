@@ -12,6 +12,10 @@
 //  REM: was allowed, so a card with nothing to show says where to turn it on instead of showing zeros.
 //  REM: Years: the last five years (Health keeps no "first record" an app can cheaply ask for).
 //  REM: Workout Routes (001.6.2) are their own line with the route map (025).
+//  REM: Amber 024 / 024.1, his word 2026-11-06: "yes rep crew only" — "imports your past workouts from Apple Health at first
+//  REM: launch, so charts and streaks start full." Claude's call (his "dont wait on me", 11-08): Legend READS the history
+//  REM: from Health rather than copying it in, so it's all there from the first launch, never duplicated, and stays
+//  REM: Health's. The Workouts card counts them per period; Your Workouts lists them with routes.
 //
 
 #if os(iOS)
@@ -20,11 +24,12 @@ import HealthKit
 import SwiftUI
 
 enum HealthCardKind: String, CaseIterable, Identifiable {
-    case exerciseMinutes, flightsClimbed, vo2Max
+    case workouts, exerciseMinutes, flightsClimbed, vo2Max
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .workouts: "Workouts"
         case .exerciseMinutes: "Exercise Minutes"
         case .flightsClimbed: "Flights Climbed"
         case .vo2Max: "VO₂ max"
@@ -32,14 +37,14 @@ enum HealthCardKind: String, CaseIterable, Identifiable {
     }
     var type: HKQuantityType {
         switch self {
-        case .exerciseMinutes: HKQuantityType(.appleExerciseTime)
+        case .workouts, .exerciseMinutes: HKQuantityType(.appleExerciseTime)   // workouts load by count, below
         case .flightsClimbed: HKQuantityType(.flightsClimbed)
         case .vo2Max: HKQuantityType(.vo2Max)
         }
     }
     var unit: HKUnit {
         switch self {
-        case .exerciseMinutes: .minute()
+        case .workouts, .exerciseMinutes: .minute()
         case .flightsClimbed: .count()
         case .vo2Max: HKUnit(from: "ml/kg*min")
         }
@@ -136,6 +141,13 @@ private struct HealthCard: View {
         if HealthSets.savingStatus != .notDetermined { await HealthSets.ask() }
         var next: [Bar] = []
         for span in period.spans(endingAt: day, years: 5) {
+            if kind == .workouts {
+                // REM: amber 024: your past workouts, read straight from Health, so the chart starts full.
+                let window = HKQuery.predicateForSamples(withStart: span.start, end: span.end)
+                let found = (try? await HKSampleQueryDescriptor(predicates: [.workout(window)], sortDescriptors: []).result(for: HealthSets.store)) ?? []
+                next.append(Bar(start: span.start, value: Double(found.count)))
+                continue
+            }
             let predicate = HKQuery.predicateForSamples(withStart: span.start, end: span.end)
             let options: HKStatisticsOptions = kind.isAverage ? .discreteAverage : .cumulativeSum
             let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: kind.type, predicate: predicate), options: options)
