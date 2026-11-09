@@ -321,7 +321,18 @@ struct MailReader: View {
             MenuFrame(page: letter.tag.isEmpty ? account.name : letter.tag) {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(letter.from.isEmpty ? "No name" : letter.from).font(AppFont.heading)
+                        // REM: amber 100 / 100.1 (Rep Crew 229): the letter opens in full, and the sender's name at the top
+                        // REM: is a button to their profile — never the other way round (Rep Crew 168: "it takes me to his
+                        // REM: account. I can't read the rest of the letter.").
+                        if letter.fromKey.isEmpty {
+                            Text(letter.from.isEmpty ? "No name" : letter.from).font(AppFont.heading)
+                        } else {
+                            NavigationLink { ProfileLoader(key: letter.fromKey) } label: {
+                                Label(letter.from.isEmpty ? "No name" : letter.from, systemImage: "person.crop.circle")
+                                    .font(AppFont.heading)
+                            }
+                            .accessibilityHint("Opens their profile")
+                        }
                         if !letter.replyTo.isEmpty { Text(letter.replyTo).font(AppFont.body).foregroundStyle(.secondary) }
                         Text(letter.sent?.formatted(date: .complete, time: .shortened) ?? "").font(AppFont.body).foregroundStyle(.secondary)
                     }

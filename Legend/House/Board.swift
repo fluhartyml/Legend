@@ -702,6 +702,8 @@ enum Board {
         let sent: Date?
         /// From the Suggestion Box rather than Contact the Sysop.
         var isSuggestion = false
+        /// The writer's caller key (amber 100: the sender's name opens their profile). Empty when unknown.
+        var fromKey = ""
     }
 
     /// Anyone, even a banned caller or someone not on the board, can write to the Sysop.
@@ -728,7 +730,8 @@ enum Board {
                              replyTo: record["replyTo"] as? String ?? "",
                              text: record["text"] as? String ?? "",
                              sent: record.creationDate,
-                             isSuggestion: record["kind"] as? String == "suggestion")
+                             isSuggestion: record["kind"] as? String == "suggestion",
+                             fromKey: record.creatorUserRecordID.map { $0.recordName == CKCurrentUserDefaultName ? "" : $0.recordName } ?? "")
         }
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }

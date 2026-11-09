@@ -31,6 +31,8 @@ struct MailMessage: Identifiable, Equatable {
     let sent: Date?
     /// A short line under the sender ("Suggestion", "Contact the Sysop").
     var tag: String = ""
+    /// The sender's caller key, when they're a user on this board: their name opens their profile (amber 100).
+    var fromKey: String = ""
 }
 
 /// A mailbox the account fills by rule, like Mail's smart mailboxes. Shown with the built-in ones.

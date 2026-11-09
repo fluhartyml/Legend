@@ -23,7 +23,7 @@ extension MailAccount {
         load: {
             try await Board.sysopMail().map {
                 MailMessage(id: $0.id, from: $0.from, replyTo: $0.replyTo, text: $0.text, sent: $0.sent,
-                            tag: $0.isSuggestion ? "Suggestion" : "Contact the Sysop")
+                            tag: $0.isSuggestion ? "Suggestion" : "Contact the Sysop", fromKey: $0.fromKey)
             }
         },
         smart: [SmartMailbox(id: "suggestions", name: "Suggestions", icon: "lightbulb.fill") { $0.tag == "Suggestion" }],
