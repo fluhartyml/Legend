@@ -417,7 +417,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "$(LEGEND_MAC_ENTITLEMENTS:default=Legend.entitlements)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 93;
+				CURRENT_PROJECT_VERSION = 94;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -425,7 +425,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo for your post. Only the photo you post is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Checks your workouts so a set you already saved with another app, like a watch, isn't saved twice.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your exercise minutes, flights climbed and VO2 max on Challenges, and checks your workouts so a set you already saved with another app, like a watch, isn't saved twice.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each set you time in a challenge to Health as a workout of its kind, like a walk or strength training.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is read once to fill in your ZIP code. Only the ZIP code is kept.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -458,7 +458,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 93;
+				CURRENT_PROJECT_VERSION = 94;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -466,7 +466,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo for your post. Only the photo you post is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Checks your workouts so a set you already saved with another app, like a watch, isn't saved twice.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Shows your exercise minutes, flights climbed and VO2 max on Challenges, and checks your workouts so a set you already saved with another app, like a watch, isn't saved twice.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each set you time in a challenge to Health as a workout of its kind, like a walk or strength training.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is read once to fill in your ZIP code. Only the ZIP code is kept.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

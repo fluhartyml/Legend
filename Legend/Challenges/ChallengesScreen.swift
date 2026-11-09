@@ -39,7 +39,13 @@ struct ChallengesScreen: View {
             // REM: amber 007: the day-by-day header above the cards; the cards follow the chosen day.
             if !challenges.isEmpty {
                 Section { DayHeader(challenges: challenges, day: $day) }
-                Section { TrendCards(challenges: challenges, day: day) }
+                Section {
+                    TrendCards(challenges: challenges, day: day)
+                    #if os(iOS)
+                    // REM: amber 001.6: Exercise Minutes, Flights Climbed and VO₂ max from Apple Health.
+                    HealthCards(day: day)
+                    #endif
+                }
             }
             if challenges.isEmpty {
                 Section {

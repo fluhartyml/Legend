@@ -50,6 +50,34 @@ enum TrendPeriod: String, CaseIterable, Identifiable {
     var bars: Int { switch self { case .days: 7; case .weeks: 8; case .months: 12; case .years: 0 } }
     /// "Today" / "This week" / "This month" / "This year" for the number on the right.
     var current: String { switch self { case .days: "Today"; case .weeks: "This week"; case .months: "This month"; case .years: "This year" } }
+
+    /// The periods to chart, oldest first, ending with the one that holds `day`. `years` = how many years back for .years.
+    func spans(endingAt day: Date, years: Int) -> [DateInterval] {
+        let cal = Calendar.current
+        guard let last = cal.dateInterval(of: component, for: day)?.start else { return [] }
+        let count = self == .years ? max(years, 1) : bars
+        return (0..<count).reversed().compactMap { back in
+            guard let start = cal.date(byAdding: component, value: -back, to: last),
+                  let end = cal.date(byAdding: component, value: 1, to: start) else { return nil }
+            return DateInterval(start: start, end: end)
+        }
+    }
+
+    var axisLabel: Date.FormatStyle {
+        switch self {
+        case .days: .dateTime.weekday(.narrow)
+        case .weeks: .dateTime.month(.defaultDigits).day()
+        case .months: .dateTime.month(.narrow)
+        case .years: .dateTime.year(.twoDigits)
+        }
+    }
+
+    /// "↑12%" or "↓86%": the last value against the one before. Nil when there's nothing to compare with.
+    static func change(_ values: [Double]) -> String? {
+        guard values.count >= 2, values[values.count - 2] > 0 else { return nil }
+        let percent = Int(((values[values.count - 1] - values[values.count - 2]) / values[values.count - 2] * 100).rounded())
+        return percent == 0 ? "Same as before" : "\(percent > 0 ? "↑" : "↓")\(abs(percent))%"
+    }
 }
 
 private struct TrendCard: View {

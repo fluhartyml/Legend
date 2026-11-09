@@ -9,7 +9,7 @@
 //  REM: amber line 001, his word 2026-11-06: setup screens "why Health, why Motion, why photos, each with a check mark
 //  REM: once granted, before Apple's pop-up appears" (IMG_0775). Brought over from Rep Crew (SetTimer.swift, HealthSets)
 //  REM: by the merge ruling 2026-11-08 ("legend bbs is the tie breaker"). Rep Crew stays frozen at 231.
-//  REM: Only what Legend uses today is asked for: save workouts, read workouts. Rep Crew also reads energy, heart rate,
+//  REM: Only what Legend uses is asked for: save workouts, read workouts, and (001.6) the three Health cards. Rep Crew also reads energy, heart rate,
 //  REM: steps, distance and water for screens Legend doesn't have yet; each joins this list with its screen (no
 //  REM: placeholders). Line 001.6's Exercise Minutes, Flights Climbed and VO2 max ride on the 005 Home cards.
 //  REM: iPhone and iPad only: the Mac and Apple TV have no Health store.
@@ -23,7 +23,9 @@ enum HealthSets {
     static let store = HKHealthStore()
     static let shareTypes: Set<HKSampleType> = [HKObjectType.workoutType()]
     /// Read only to find a workout another app already saved for the same set. Asked in the same pop-up as saving.
-    static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType()]
+    /// Exercise Minutes, Flights Climbed and VO₂ max feed the Health cards (amber 001.6, HealthCards.swift).
+    static let readTypes: Set<HKObjectType> = [HKObjectType.workoutType(), HKQuantityType(.appleExerciseTime),
+                                               HKQuantityType(.flightsClimbed), HKQuantityType(.vo2Max)]
 
     static var available: Bool { HKHealthStore.isHealthDataAvailable() }
 

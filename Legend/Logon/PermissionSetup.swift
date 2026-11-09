@@ -130,7 +130,7 @@ struct PermissionSetupView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Apple Health").font(AppFont.heading)
-                Text("Saves each set you time in a challenge as a workout, and checks your workouts so one done with another app isn't saved twice. It stays on this \(device).")
+                Text("Saves each set you time in a challenge as a workout, checks your workouts so one done with another app isn't saved twice, and shows your exercise minutes, flights climbed and VO₂ max on Challenges. It stays on this \(device).")
                     .font(AppFont.body)
                 switch health {
                 case .notDetermined:
