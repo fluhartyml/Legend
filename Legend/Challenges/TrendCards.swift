@@ -10,7 +10,9 @@
 //  REM: Rep Crew's part ("reps, calories, steps"). Where it goes is Claude's call by his merge ruling 2026-11-08 ("legend
 //  REM: bbs is the tie breaker"): Legend's Home is the BBS menu, so the cards lead the Challenges screen instead of
 //  REM: replacing Home. Calories come with line 226 (Legend has no calorie unit yet). A unit shows only once a
-//  REM: challenge counts it. Longer periods (week, month, year) are line 020.
+//  REM: challenge counts it.
+//  REM: amber 020 / 020.1, his word 2026-11-06 ("both apps DNA Media works"): Days, Weeks, Months and Years on each card,
+//  REM: with a dashed average line and a percent change ("↓86%"); Years goes back to the first record (IMG_0784–0785).
 //
 
 import Charts
@@ -36,53 +38,114 @@ struct TrendCards: View {
     }
 }
 
+/// Amber 020: the period each card shows. Kept between launches (one choice for every card).
+enum TrendPeriod: String, CaseIterable, Identifiable {
+    case days, weeks, months, years
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    var component: Calendar.Component {
+        switch self { case .days: .day; case .weeks: .weekOfYear; case .months: .month; case .years: .year }
+    }
+    /// How many bars, back from the chosen day. Years go back to the first record.
+    var bars: Int { switch self { case .days: 7; case .weeks: 8; case .months: 12; case .years: 0 } }
+    /// "Today" / "This week" / "This month" / "This year" for the number on the right.
+    var current: String { switch self { case .days: "Today"; case .weeks: "This week"; case .months: "This month"; case .years: "This year" } }
+}
+
 private struct TrendCard: View {
     let unit: ExerciseUnit
     let day: Date
     let entries: [RepEntry]
+    // REM: feedback_every_setting_and_state_persists_across_launches.
+    @AppStorage("trendPeriod") private var periodName = TrendPeriod.days.rawValue
+    private var period: TrendPeriod { TrendPeriod(rawValue: periodName) ?? .days }
 
-    private struct Day: Identifiable {
-        let date: Date
+    private struct Bar: Identifiable {
+        let start: Date
         let count: Int
-        var id: Date { date }
+        var id: Date { start }
     }
 
-    /// The chosen day and the six before it, oldest first.
-    private var days: [Day] {
+    /// One bar per period, oldest first, ending with the period that holds the chosen day.
+    private var bars: [Bar] {
         let cal = Calendar.current
-        let today = cal.startOfDay(for: day)
-        return (0..<7).reversed().compactMap { back in
-            guard let day = cal.date(byAdding: .day, value: -back, to: today) else { return nil }
-            let count = entries.filter { cal.isDate($0.loggedAt, inSameDayAs: day) }.reduce(0) { $0 + $1.count }
-            return Day(date: day, count: count)
+        guard let last = cal.dateInterval(of: period.component, for: day)?.start else { return [] }
+        var count = period.bars
+        if period == .years {
+            let first = entries.map(\.loggedAt).min() ?? day
+            let years = cal.dateComponents([.year], from: cal.dateInterval(of: .year, for: first)?.start ?? last, to: last).year ?? 0
+            count = max(years + 1, 1)
+        }
+        return (0..<count).reversed().compactMap { back in
+            guard let start = cal.date(byAdding: period.component, value: -back, to: last),
+                  let end = cal.date(byAdding: period.component, value: 1, to: start) else { return nil }
+            let total = entries.filter { $0.loggedAt >= start && $0.loggedAt < end }.reduce(0) { $0 + $1.count }
+            return Bar(start: start, count: total)
+        }
+    }
+
+    /// "↑12%" or "↓86%": this period against the one before. Nil when there's nothing to compare with.
+    private func change(_ bars: [Bar]) -> String? {
+        guard bars.count >= 2 else { return nil }
+        let now = Double(bars[bars.count - 1].count), before = Double(bars[bars.count - 2].count)
+        guard before > 0 else { return nil }
+        let percent = Int(((now - before) / before * 100).rounded())
+        return percent == 0 ? "Same as before" : "\(percent > 0 ? "↑" : "↓")\(abs(percent))%"
+    }
+
+    private var label: Date.FormatStyle {
+        switch period {
+        case .days: .dateTime.weekday(.narrow)
+        case .weeks: .dateTime.month(.defaultDigits).day()
+        case .months: .dateTime.month(.narrow)
+        case .years: .dateTime.year(.twoDigits)
         }
     }
 
     var body: some View {
-        let week = days
-        let today = week.last?.count ?? 0
+        let bars = bars
+        let current = bars.last?.count ?? 0
+        let average = bars.isEmpty ? 0 : Double(bars.reduce(0) { $0 + $1.count }) / Double(bars.count) / Double(unit.scale)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(unit.title).font(AppFont.heading)
                 Spacer()
-                Text(unit.amount(today)).font(AppFont.title).monospacedDigit()
+                Text(unit.amount(current)).font(AppFont.title).monospacedDigit()
             }
-            Text(Calendar.current.isDateInToday(day) ? "Today" : day.formatted(.dateTime.weekday(.wide).month().day()))
-                .font(AppFont.body).foregroundStyle(.secondary)
-            Chart(week) { day in
-                BarMark(x: .value("Day", day.date, unit: .day),
-                        y: .value(unit.title, Double(day.count) / Double(unit.scale)))
-                    .foregroundStyle(ButtonBlue.filled)
+            HStack {
+                Text(period == .days && !Calendar.current.isDateInToday(day)
+                     ? day.formatted(.dateTime.weekday(.wide).month().day()) : period.current)
+                Spacer()
+                if let change = change(bars) { Text(change).monospacedDigit() }
             }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .day)) { _ in
-                    AxisValueLabel(format: .dateTime.weekday(.narrow))
+            .font(AppFont.body).foregroundStyle(.secondary)
+            Picker("Period", selection: $periodName) {
+                ForEach(TrendPeriod.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            Chart {
+                ForEach(bars) { bar in
+                    BarMark(x: .value("When", bar.start, unit: period.component),
+                            y: .value(unit.title, Double(bar.count) / Double(unit.scale)))
+                        .foregroundStyle(ButtonBlue.filled)
+                }
+                // REM: amber 020: the dashed average line.
+                if average > 0 {
+                    RuleMark(y: .value("Average", average))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                        .foregroundStyle(Color.secondary)
                 }
             }
-            .frame(height: 120)
-            .accessibilityLabel("Seven days")
-            .accessibilityValue(week.map { "\($0.date.formatted(.dateTime.weekday(.wide))) \(unit.label($0.count))" }
-                .joined(separator: ", "))
+            .chartXAxis {
+                AxisMarks(values: bars.map(\.start)) { _ in
+                    AxisValueLabel(format: label, centered: true)
+                }
+            }
+            .frame(height: 140)
+            .accessibilityLabel("\(period.title) chart")
+            .accessibilityValue("Average \(unit.amount(Int((average * Double(unit.scale)).rounded()))). "
+                                + bars.map { "\($0.start.formatted(label)) \(unit.label($0.count))" }.joined(separator: ", "))
         }
         .padding(16)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
