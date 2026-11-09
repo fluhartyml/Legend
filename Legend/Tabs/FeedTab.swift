@@ -15,7 +15,18 @@ struct FeedTab: View {
     /// REM: his feedback, build 56 (2026-11-02): "The feed tab should have two feed tabs nested. Everything feeds and a
     /// people you follow feed".
     @AppStorage("feedTabFollowing") private var following = false
+    /// REM: amber 283 (Rep Crew 662decc, the Lobby): a third tab, Your Level, the shared feed filtered by fitness level
+    /// REM: (LevelFeed.swift). Its own switch, so the Everything/Following choice is kept when you come back from it.
+    @AppStorage("feedTabLevel") private var byLevel = false
     @State private var posted = 0
+
+    private var pick: Binding<String> {
+        Binding(get: { byLevel ? "level" : (following ? "following" : "everything") },
+                set: { value in
+                    byLevel = value == "level"
+                    if value != "level" { following = value == "following" }
+                })
+    }
 
     var body: some View {
         MenuFrame(page: "Feed") {
@@ -23,22 +34,28 @@ struct FeedTab: View {
                 // REM: amber 153 / 153.1, Legend 65 (Nov 2): "Tabs at top feed in middle and text box to compose a message
                 // REM: and post button below. Use highlight color." The New Post button moved to the compose bar below.
                 Section {
-                    Picker("Feed", selection: $following) {
-                        Text("Everything").tag(false)
-                        Text("Following").tag(true)
+                    Picker("Feed", selection: pick) {
+                        Text("Everything").tag("everything")
+                        Text("Following").tag("following")
+                        Text("Your Level").tag("level")
                     }
+                    .accessibilityIdentifier("feedPicker")
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
                 }
-                if session.can(.writeNotes) {
-                    Section {
-                        NavigationLink { NotesRequested() } label: {
-                            MenuRow(title: "Notes Requested", icon: "flag.fill")
+                if byLevel {
+                    LevelFeed()
+                } else {
+                    if session.can(.writeNotes) {
+                        Section {
+                            NavigationLink { NotesRequested() } label: {
+                                MenuRow(title: "Notes Requested", icon: "flag.fill")
+                            }
                         }
                     }
+                    FeedFrame(kind: following ? .following : .everyone)
+                        .id("\(following)-\(posted)")
                 }
-                FeedFrame(kind: following ? .following : .everyone)
-                    .id("\(following)-\(posted)")
             } else {
                 Section { ProgressView() }
             }
@@ -46,7 +63,8 @@ struct FeedTab: View {
         .refreshable { await session.loadFriends() }
         #if !os(tvOS)
         .safeAreaInset(edge: .bottom) {
-            if session.me != nil { FeedComposeBar(posted: $posted) }
+            // Your Level shares through its own Share at Your Level button (a topic and your level go with each post).
+            if session.me != nil && !byLevel { FeedComposeBar(posted: $posted) }
         }
         #endif
     }

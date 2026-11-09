@@ -14,8 +14,8 @@
 //  REM: Points (Rep Crew's numbers): 10 each day you meet every goal of a challenge · 25 a 7-day streak · 100 at 30 days ·
 //  REM: 50 finishing a challenge with the goal met on at least half its days · awards when a shared challenge ends: Most
 //  REM: Reps 100 · Iron Streak 75 · Early Bird 75 · Every Day 50. Rep Level = 1 + every 100 points.
-//  REM: NOT IN LEGEND (yet): Rep Crew's widget (25) and Lobby share (5) points — Legend has neither; each joins with its
-//  REM: screen. The starting league comes from Settings → Your Level (amber 234).
+//  REM: NOT IN LEGEND (yet): Rep Crew's widget (25) points — Legend has no widget; it joins with its screen. Lobby share
+//  REM: (5, once a day you share) joined with amber 283, the Feed tab's Your Level (LevelFeed.swift). The starting league comes from Settings → Your Level (amber 234).
 //  REM: Rep Crew's banned list and blocks — Legend's blocks are Legend member keys, which Rep Crew's container doesn't
 //  REM: know (same gap as 214); they come with the move back to Rep Crew.
 //  REM: NO SERVER, NO NEW iCLOUD TYPE (his word 21:3x). Each device works out its own points and saves one card in Rep
@@ -208,7 +208,7 @@ enum Rewards {
 
     /// Every point this device knows you earned, each with the day it was earned.
     @MainActor
-    static func events(_ challenges: [Challenge]) -> [Event] {
+    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = []) -> [Event] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         var events: [Event] = []
@@ -237,6 +237,8 @@ enum Rewards {
                 events.append(Event(date: ended, points: award.points))
             }
         }
+        // Rep Crew's 5 points each day you share to the Lobby (amber 283).
+        events += lobbyDays.map { Event(date: $0, points: 5) }
         return events
     }
 
@@ -372,7 +374,9 @@ enum Rewards {
                 defaults.set(won.map(\.rawValue).joined(separator: ","), forKey: awardsKey(challenge.crewID))
             }
         }
-        let events = events(challenges)
+        let lobby = await SharedChallenges.lobbyPosts(crewKey: myID, moderators: SharedChallenges.headCoachIDs) ?? []
+        let lobbyDays = Set(lobby.filter { $0.senderID == myID }.map { Calendar.current.startOfDay(for: $0.sentAt) })
+        let events = events(challenges, lobbyDays: lobbyDays)
         let cal = Calendar.current
         let now = Date.now
         let thisWeek = weekKey(now)
