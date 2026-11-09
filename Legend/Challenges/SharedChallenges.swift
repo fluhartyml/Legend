@@ -80,6 +80,8 @@ struct Standing: Identifiable {
 
 enum SharedChallenges {
     static let containerID = "iCloud.com.accountability.dailyrepcrew"
+    /// Rep Crew's public TestFlight link (Rep Crew Invite.builtInTestFlight; fluharty.me/support/repcrew).
+    static let installLink = "https://testflight.apple.com/join/twgbfqUS"
     private static let container = CKContainer(identifier: containerID)
     static var space: CKDatabase { container.publicCloudDatabase }
 

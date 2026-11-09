@@ -211,8 +211,11 @@ struct ChallengeDetail: View {
                         Label("Today's Board", systemImage: "list.number").font(AppFont.bodyBold)
                     }
                 }
-                ShareLink(item: challenge.todaysResults) {
-                    Label("Share Today's Results", systemImage: "square.and.arrow.up").font(AppFont.bodyBold)
+                // REM: amber 216 (Rep Crew bb2e19f, ccb713c): one share, progress first, then how to join (his Rep Crew
+                // REM: word 10-22: "its a duplicate share sheet" — so one button, not two).
+                ShareLink(item: shareText) {
+                    Label(joinable ? "Share Challenge" : "Share Today's Results", systemImage: "square.and.arrow.up")
+                        .font(AppFont.bodyBold)
                 }
                 .tint(ButtonBlue.text)
                 Button("Delete Challenge", role: .destructive) { confirmDelete = true }
@@ -257,6 +260,19 @@ struct ChallengeDetail: View {
         }
         try? context.save()
         dismiss()
+    }
+
+    /// A public challenge others can find and ask to join.
+    private var joinable: Bool { challenge.isPublic && !challenge.crewID.isEmpty && !challenge.isFinished }
+
+    /// Today's results, then how to join when it's public.
+    /// REM: amber 216, Claude's call 2026-11-08 (no Legend public TestFlight link exists): the install link is Rep Crew's
+    /// REM: public TestFlight link. Shared challenges live in Rep Crew's iCloud container (his word 21:1x), so they show
+    /// REM: in Rep Crew's Other challenges with Ask to Join as well as in Legend, and everything goes back to Rep Crew.
+    private var shareText: String {
+        guard joinable else { return challenge.todaysResults }
+        return challenge.todaysResults + "\n\nJoin me:\n1. Install Rep Crew with TestFlight: \(SharedChallenges.installLink)\n"
+            + "2. Open it, find \(challenge.title) in the challenges list, and tap Ask to Join."
     }
 
     /// This challenge as everyone sees it, for its board.
