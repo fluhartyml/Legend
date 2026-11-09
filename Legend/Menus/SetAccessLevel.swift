@@ -55,6 +55,8 @@ struct SetAccessLevelMenu: ViewModifier {
                         }
                     }
                 }
+                // REM: amber 249 — beside Set Access Level, as in Rep Crew (StartOver.swift).
+                Section { StartOverButton(key: key, handle: handle) }
             }
         } else {
             content

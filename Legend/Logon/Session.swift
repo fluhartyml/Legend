@@ -276,6 +276,19 @@ final class Session: ObservableObject {
                         return
                     }
                 }
+                // REM: amber 249 — the Sysop's Start Over at Next Launch (StartOver.swift): the User Agreement first, then the
+                // REM: application, as on a first login. The flag carries it across the Shuttle's sign-in.
+                if let key = myKey, let sysop = system?.sysop, await Board.takeStartOver(myKey: key, sysop: sysop) {
+                    UserDefaults.standard.set(true, forKey: StartOverKeys.startingOver)
+                    UserDefaults.standard.set(0, forKey: UserAgreement.storageKey)
+                    log("%UN started over at the Sysop's request")
+                    stage = .shuttle
+                    return
+                }
+                if UserDefaults.standard.bool(forKey: StartOverKeys.startingOver) {
+                    stage = .application
+                    return
+                }
                 stage = .onBoard
                 Movements.opened = { [weak self] page in self?.log("%UN opened \(page)") }
                 checkLogon()
@@ -323,6 +336,8 @@ final class Session: ObservableObject {
         let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
                             flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt, surveysTaken: taken)
         try await Board.saveCaller(caller)
+        // REM: amber 249 — the application is sent, so starting over is finished.
+        UserDefaults.standard.set(false, forKey: StartOverKeys.startingOver)
         _ = try await Board.claimSysop()
         me = caller
         try await refreshAccess()
