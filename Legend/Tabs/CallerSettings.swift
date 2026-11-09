@@ -120,6 +120,9 @@ struct CallerSettings: View {
                 #endif
 
                 #if !os(tvOS)
+                // REM: amber 032: daily reminders (Reminders.swift).
+                RemindersSection()
+
                 Section {
                     // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).
                     ExerciseKindsChecklist()
