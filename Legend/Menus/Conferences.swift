@@ -23,6 +23,8 @@ struct Conference: Codable, Equatable, Identifiable {
     /// Its home page's color and font (amber 281, ConferenceHome.swift). Optional, so conferences saved before still load.
     var theme: String?
     var font: String?
+    /// Callers the Sysop invited or let in (amber 281 part 2): in it whatever the rule says. Optional, so older ones load.
+    var invited: [String]?
 }
 
 /// Everyone on the board with their level and flags, read once, so any rule can be tried against them.
@@ -39,6 +41,12 @@ struct BoardRoster {
 
     func members(_ rule: String) -> [Person] {
         people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
+    }
+
+    /// Its rule's members, plus the ones the Sysop invited or let in (amber 281 part 2).
+    func members(of conference: Conference) -> [Person] {
+        let invited = Set(conference.invited ?? [])
+        return people.filter { invited.contains($0.id) || AccessRule.allows(conference.rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
     }
 
     /// Same sums as your own level and flags (Session.refreshAccess), done for everyone.
@@ -63,7 +71,7 @@ struct BoardRoster {
 struct ConferencesScreen: View {
     @EnvironmentObject private var session: Session
 
-    private var mine: [Conference] { (session.system?.conferences ?? []).filter { session.passes($0.rule) } }
+    private var mine: [Conference] { (session.system?.conferences ?? []).filter { session.isIn($0) } }
 
     var body: some View {
         MenuFrame(page: "Conferences") {
@@ -115,12 +123,10 @@ struct ConferenceScreen: View {
                     Text(conference.about).font(AppFont.body).fontDesign(conference.fontChoice.design).foregroundStyle(.primary)
                 }
             }
-            if session.passes(conference.rule) {
-                MemberSection(roster: roster, rule: conference.rule, problem: problem)
+            if session.isIn(conference) {
+                MemberSection(roster: roster, conference: conference, problem: problem)
             } else {
-                Section {
-                    Text("You're not in this one yet. The Sysop sets who's in each one.").font(AppFont.body)
-                }
+                AskToJoinConference(conference: conference)   // amber 281 part 2
             }
         }
         .tint(conference.themeChoice.color)
@@ -133,7 +139,7 @@ struct ConferenceScreen: View {
 private struct MemberSection: View {
     @EnvironmentObject private var session: Session
     let roster: BoardRoster?
-    let rule: String
+    let conference: Conference
     let problem: String?
 
     var body: some View {
@@ -141,7 +147,7 @@ private struct MemberSection: View {
             if let problem {
                 Text(problem).font(AppFont.body).foregroundStyle(.red)
             } else if let roster {
-                let members = roster.members(rule)
+                let members = roster.members(of: conference)
                 if members.isEmpty { EmptyLine("Nobody yet.", icon: "person.2") }
                 ForEach(members) { person in
                     Text(person.id == session.myKey ? "\(person.caller.handle) (you)" : person.caller.handle).font(AppFont.bodyBold)
@@ -150,7 +156,7 @@ private struct MemberSection: View {
                 ProgressView()
             }
         } header: {
-            Text(roster.map { "Members (\($0.members(rule).count))" } ?? "Members")
+            Text(roster.map { "Members (\($0.members(of: conference).count))" } ?? "Members")
                 .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
     }
@@ -177,7 +183,7 @@ struct ConferenceEditor: View {
                         NavigationLink { ConferencePage(conference: $conference, roster: roster) } label: {
                             HStack {
                                 MenuRow(title: conference.name, icon: conference.icon)
-                                if let roster { Text("\(roster.members(conference.rule).count)").font(AppFont.body).foregroundStyle(.secondary) }
+                                if let roster { Text("\(roster.members(of: conference).count)").font(AppFont.body).foregroundStyle(.secondary) }
                             }
                         }
                     }
@@ -257,7 +263,8 @@ private struct ConferencePage: View {
                 Text("Interests and places come from survey answers as flags. Save on the Conference Menu.").font(AppFont.body)
             }
             // REM: an unreadable rule takes in nobody, same as everywhere else.
-            MemberSection(roster: roster, rule: conference.rule, problem: nil)
+            ConferenceInvites(conference: $conference, roster: roster)   // amber 281 part 2
+            MemberSection(roster: roster, conference: conference, problem: nil)
         }
     }
 }

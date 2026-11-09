@@ -12,7 +12,11 @@
 //  home pages with banners and an avatar" · fonts and colors.
 //  REM: Legend wins where they differ ("legend bbs is the tie breaker"): the Sysop makes conferences and sets their look
 //  (Rep Crew's crew leader did); membership stays the conference's rule. Rep Crew's group challenges aren't carried:
-//  a Legend conference holds no challenges. Invites and Ask to Join are the second piece of 281.
+//  a Legend conference holds no challenges.
+//  REM: Part 2: invites and Ask to Join, Legend's way. The Sysop's invite or yes puts the person on the conference's
+//  REM: invited list, so they're in at once (Legend has no accept step: pass the rule or be let in, you're in), and a
+//  REM: message tells them. Asking is a SysopMail of kind "join" (Board.askToJoin). To leave a conference they were let
+//  REM: into, they ask the Sysop (Contact the Sysop), as with every other Sysop setting.
 //  REM: Swipe = a paging horizontal scroll, so it works the same on iPhone, iPad, Mac (trackpad) and Apple TV (focus).
 //
 
@@ -220,7 +224,7 @@ struct FindConferencesScreen: View {
                             ConferenceAvatar(conference: conference, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(conference.name).font(AppFont.bodyBold).fontDesign(conference.fontChoice.design)
-                                Text(session.passes(conference.rule) ? "You're in it" : "Not in it yet")
+                                Text(session.isIn(conference) ? "You're in it" : "Not in it yet")
                                     .font(AppFont.body).foregroundStyle(.secondary)
                             }
                         }
@@ -326,5 +330,185 @@ struct ConferenceLookSection: View {
             note = Board.explain(error)
         }
         working = false
+    }
+}
+
+// MARK: - Invites and Ask to Join (amber 281 part 2)
+
+extension Session {
+    /// In a conference: its rule takes you in, or the Sysop invited or let you in.
+    func isIn(_ conference: Conference) -> Bool {
+        if passes(conference.rule) { return true }
+        guard let me = myKey else { return false }
+        return (conference.invited ?? []).contains(me)
+    }
+}
+
+/// On a conference you're not in: ask the Sysop to let you in.
+struct AskToJoinConference: View {
+    @EnvironmentObject private var session: Session
+    let conference: Conference
+    @State private var asked = false
+    @State private var loaded = false
+    @State private var working = false
+    @State private var note: String?
+
+    var body: some View {
+        Section {
+            Text("You're not in this one yet.").font(AppFont.body)
+            if asked {
+                Text("You asked to join. The Sysop will answer.").font(AppFont.body).foregroundStyle(.secondary)
+            } else if loaded {
+                Button { Task { await ask() } } label: {
+                    Label("Ask to Join", systemImage: "hand.raised.fill").font(AppFont.bodyBold)
+                }
+                .disabled(working)
+                .accessibilityIdentifier("askToJoinConference")
+            }
+            if let note { Text(note).font(AppFont.body).foregroundStyle(.red) }
+        }
+        .task {
+            if let me = session.myKey, let all = try? await Board.conferenceRequests(myKey: me) {
+                asked = all.contains { $0.fromKey == me && $0.conferenceID == conference.id.uuidString }
+            }
+            loaded = true
+        }
+    }
+
+    private func ask() async {
+        working = true
+        note = nil
+        do {
+            try await Board.askToJoin(conference.id, handle: session.me?.handle ?? "")
+            asked = true
+        } catch {
+            note = Board.explain(error)
+        }
+        working = false
+    }
+}
+
+/// The Sysop's side, on the Conference Menu: requests waiting, Invite People, and who was let in.
+/// Changes here save with the Conference Menu, like the rest of the conference.
+struct ConferenceInvites: View {
+    @EnvironmentObject private var session: Session
+    @Binding var conference: Conference
+    let roster: BoardRoster?
+    @State private var requests: [Board.ConferenceRequest] = []
+    @State private var declined = ConferenceInvites.declinedIDs
+    private static let declinedKey = "legend-conference-declined"
+
+    private var invited: [String] { conference.invited ?? [] }
+
+    /// Requests for this conference from people not in it, not yet turned down. One per person.
+    private var waiting: [Board.ConferenceRequest] {
+        var seen = Set<String>()
+        let byRule = Set(roster?.members(conference.rule).map(\.id) ?? [])
+        return requests.filter { request in
+            request.conferenceID == conference.id.uuidString && !declined.contains(request.id)
+                && !invited.contains(request.fromKey) && !byRule.contains(request.fromKey)
+                && seen.insert(request.fromKey).inserted
+        }
+    }
+
+    var body: some View {
+        Section {
+            ForEach(waiting) { request in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(name(request.fromKey, fallback: request.handle)) asked to join.").font(AppFont.body)
+                    Button { letIn(request.fromKey) } label: {
+                        Label("Let Them In", systemImage: "checkmark").font(AppFont.bodyBold)
+                    }
+                    .buttonStyle(.borderless)
+                    Button(role: .destructive) { decline(request) } label: {
+                        Label("Decline", systemImage: "xmark").font(AppFont.bodyBold)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                .padding(.vertical, 4)
+            }
+            NavigationLink { InvitePeopleScreen(conference: $conference, roster: roster) } label: {
+                Label("Invite People", systemImage: "person.badge.plus").font(AppFont.bodyBold)
+            }
+            .accessibilityIdentifier("invitePeople")
+            ForEach(invited, id: \.self) { key in
+                HStack {
+                    Text(name(key, fallback: "Someone")).font(AppFont.body)
+                    Spacer()
+                    Button(role: .destructive) { conference.invited = invited.filter { $0 != key } } label: {
+                        Label("Remove", systemImage: "person.badge.minus").font(AppFont.body)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+        } header: {
+            Text("Invites and requests").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            Text("Anyone you invite or let in is in it whatever the rule says, and gets a message telling them.").font(AppFont.body)
+        }
+        .task {
+            if let me = session.myKey { requests = (try? await Board.conferenceRequests(myKey: me)) ?? [] }
+        }
+    }
+
+    private func name(_ key: String, fallback: String) -> String {
+        roster?.people.first { $0.id == key }?.caller.handle ?? (fallback.isEmpty ? "Someone" : fallback)
+    }
+
+    private func letIn(_ key: String) {
+        guard !invited.contains(key) else { return }
+        conference.invited = invited + [key]
+        ConferenceInvites.tell(key, conference: conference.name, session: session)
+    }
+
+    private func decline(_ request: Board.ConferenceRequest) {
+        declined.insert(request.id)
+        UserDefaults.standard.set(declined.sorted().joined(separator: "\n"), forKey: Self.declinedKey)
+    }
+
+    private static var declinedIDs: Set<String> {
+        Set((UserDefaults.standard.string(forKey: declinedKey) ?? "").split(separator: "\n").map(String.init))
+    }
+
+    /// A sealed message from the Sysop (Messages, amber 100 / 275), so it lands in their Inbox with a notification.
+    @MainActor static func tell(_ key: String, conference: String, session: Session) {
+        guard let me = session.myKey else { return }
+        Task { _ = await MessageCenter().send("You're in \(conference) now. Find it under Conferences.", to: key, myKey: me) }
+    }
+}
+
+/// Everyone on the board who isn't in the conference yet; tap to invite.
+private struct InvitePeopleScreen: View {
+    @EnvironmentObject private var session: Session
+    @Binding var conference: Conference
+    let roster: BoardRoster?
+    @State private var search = ""
+
+    private var candidates: [BoardRoster.Person] {
+        guard let roster else { return [] }
+        let inIt = Set(roster.members(of: conference).map(\.id))
+        let words = search.trimmingCharacters(in: .whitespaces)
+        return roster.people.filter { !inIt.contains($0.id) && $0.id != session.myKey }
+            .filter { words.isEmpty || $0.caller.handle.localizedCaseInsensitiveContains(words) }
+    }
+
+    var body: some View {
+        MenuFrame(page: "Invite People") {
+            Section {
+                if roster == nil { ProgressView() }
+                if roster != nil && candidates.isEmpty { EmptyLine("Everyone is in it already.", icon: "person.3") }
+                ForEach(candidates) { person in
+                    Button {
+                        conference.invited = (conference.invited ?? []) + [person.id]
+                        ConferenceInvites.tell(person.id, conference: conference.name, session: session)
+                    } label: {
+                        Label("Invite \(person.caller.handle)", systemImage: "person.badge.plus").font(AppFont.body)
+                    }
+                }
+            } footer: {
+                Text("Saves with the Conference Menu.").font(AppFont.body)
+            }
+        }
+        .searchable(text: $search, prompt: "Handle")
     }
 }

@@ -797,6 +797,41 @@ enum Board {
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
+    // MARK: Asking to join a conference (amber 281 part 2)
+    // REM: Rep Crew's "both invite and ask to join" (2026-10-29) on Legend's Conferences. A request is a SysopMail of kind
+    // REM: "join" (existing type and fields, no schema change): the conference's ID in its text, the asker is whoever made
+    // REM: it. Sysop Mail's own list reads only its two kinds, so requests don't crowd it; the Conference Menu shows them.
+
+    struct ConferenceRequest: Identifiable, Equatable {
+        let id: String
+        let conferenceID: String
+        let fromKey: String
+        let handle: String
+        let sent: Date?
+    }
+
+    static func askToJoin(_ conferenceID: UUID, handle: String) async throws {
+        let record = CKRecord(recordType: "SysopMail", recordID: CKRecord.ID(recordName: "join-\(UUID().uuidString)"))
+        record["kind"] = "join"
+        record["fromHandle"] = handle
+        record["replyTo"] = ""
+        record["text"] = conferenceID.uuidString
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Every request to join a conference, newest first, each with who really made it.
+    static func conferenceRequests(myKey: String) async throws -> [ConferenceRequest] {
+        let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind == %@", "join"))
+        let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+        return results.compactMap { id, result -> ConferenceRequest? in
+            guard let record = try? result.get(), let from = creator(of: record, myKey: myKey),
+                  let conference = record["text"] as? String else { return nil }
+            return ConferenceRequest(id: id.recordName, conferenceID: conference, fromKey: from,
+                                     handle: record["fromHandle"] as? String ?? "", sent: record.creationDate)
+        }
+        .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
+    }
+
     // MARK: Media (public; the Sysop's System Media and Clip Art, each user's own My Media)
 
     /// One library's pictures, newest first, without the pictures themselves (those load one at a time).
