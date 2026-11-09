@@ -21,6 +21,7 @@
 import CloudKit
 import Foundation
 import SwiftData
+import SwiftUI
 
 extension Challenge {
     /// Archived before its last day (this device knows: you archived it, or its leader did).
@@ -30,9 +31,29 @@ extension Challenge {
 enum ArchivedChallenges {
     private static let key = "archivedChallenges"
     static var ids: Set<String> { Set((UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",").map(String.init)) }
-    static func add(_ crewID: String) {
+    static func add(_ crewID: String, at date: Date = .now) {
         guard !crewID.isEmpty else { return }
         UserDefaults.standard.set((ids.union([crewID])).sorted().joined(separator: ","), forKey: key)
+        if closedAt(crewID) == nil { setClosedAt(date, for: crewID) }
+    }
+
+    // REM: amber 230 (Rep Crew 83a1c22): when it was closed, for "Closed Nov 8" on the challenge. "crewID\tseconds" lines,
+    // REM: this device only (Rep Crew's way, closedChallengeDates); a joined challenge takes the date of the leader's notice.
+    private static let datesKey = "closedChallengeDates"
+
+    static func closedAt(_ crewID: String) -> Date? {
+        for line in (UserDefaults.standard.string(forKey: datesKey) ?? "").split(separator: "\n") {
+            let parts = line.split(separator: "\t").map(String.init)
+            if parts.count == 2, parts[0] == crewID, let seconds = Double(parts[1]) { return Date(timeIntervalSince1970: seconds) }
+        }
+        return nil
+    }
+
+    static func setClosedAt(_ date: Date, for crewID: String) {
+        var lines = (UserDefaults.standard.string(forKey: datesKey) ?? "").split(separator: "\n").map(String.init)
+            .filter { !$0.hasPrefix(crewID + "\t") }
+        lines.append("\(crewID)\t\(date.timeIntervalSince1970)")
+        UserDefaults.standard.set(lines.joined(separator: "\n"), forKey: datesKey)
     }
 }
 
@@ -65,8 +86,47 @@ extension SharedChallenges {
         for challenge in joined {
             if case .success(let record)? = found[CKRecord.ID(recordName: "closed.\(challenge.crewID)")],
                creator(of: record, crewKey: crewKey) == challenge.leaderID {
-                ArchivedChallenges.add(challenge.crewID)
+                ArchivedChallenges.add(challenge.crewID, at: record.creationDate ?? .now)
             }
+        }
+    }
+}
+
+/// Who started a challenge and when, and when it closed.
+/// REM: amber 230 (checklist #20, Rep Crew 83a1c22). His word 2026-10-25: "it should [show] who is sponsoring or created the
+/// REM: challenge and the date started and date closed if closed". Rep Crew showed it on its Crew Boards; Legend has no
+/// REM: per-challenge board page, so it sits under the challenge's status. The leader's handle comes from the challenge's
+/// REM: shared record (leaderName) in Rep Crew's container; nothing new is stored there.
+struct ChallengeByline: View {
+    let challenge: Challenge
+    @AppStorage("crewKey") private var crewKey = ""
+    @State private var leaderName = ""
+
+    private var mine: Bool { challenge.leaderID.isEmpty || challenge.leaderID == crewKey }
+
+    private var leader: String {
+        if mine { return "you" }
+        return leaderName.isEmpty ? "a leader" : leaderName
+    }
+
+    private var closed: Date? {
+        if challenge.isArchived { return ArchivedChallenges.closedAt(challenge.crewID) }
+        return challenge.isFinished ? challenge.lastDay : nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Started by \(leader) · \(challenge.startDate.formatted(.dateTime.month(.abbreviated).day()))")
+            if challenge.isFinished {
+                Text("Closed" + (closed.map { " " + $0.formatted(.dateTime.month(.abbreviated).day()) } ?? ""))
+            }
+        }
+        .font(AppFont.body).foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .task(id: challenge.crewID) {
+            guard !mine, !challenge.crewID.isEmpty,
+                  let record = try? await SharedChallenges.space.record(for: CKRecord.ID(recordName: challenge.crewID)) else { return }
+            leaderName = record["leaderName"] as? String ?? ""
         }
     }
 }

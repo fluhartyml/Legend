@@ -205,6 +205,8 @@ struct ChallengeDetail: View {
         List {
             Section {
                 Text(status).font(AppFont.body)
+                // REM: amber 230: who started it, when, and when it closed (ArchiveChallenge.swift).
+                ChallengeByline(challenge: challenge)
             }
             // REM: amber 219: Start Routine — each exercise in order, a timed set at a time (Routine.swift).
             if challenge.isActive && !challenge.allGoals.isEmpty && !challenge.isComplete(on: .now) {
