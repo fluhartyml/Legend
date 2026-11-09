@@ -76,6 +76,17 @@ struct ConferencesScreen: View {
             } footer: {
                 Text("The Sysop sets who's in each one.").font(AppFont.body)
             }
+            // REM: amber 160 / 160.1 (Rep Crew 220: "Why isnt there a plus? How do you make a group?"): a + on this list for
+            // REM: whoever may make one. In Legend that's the Sysop (Conferences = Groups, his word 2026-11-08), so the Sysop
+            // REM: sees New Conference here; everyone else sees the footer above.
+            if session.isSysop {
+                Section {
+                    NavigationLink { ConferenceEditor() } label: {
+                        Label("New Conference", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                    }
+                    .accessibilityIdentifier("newConference")
+                }
+            }
         }
     }
 }
