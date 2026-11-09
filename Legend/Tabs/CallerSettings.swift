@@ -182,6 +182,10 @@ struct CallerSettings: View {
                         .font(AppFont.body)
                 }
 
+                #if !os(tvOS)
+                OutsideLinksSection()   // amber 289
+                #endif
+
                 if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
             }
         }

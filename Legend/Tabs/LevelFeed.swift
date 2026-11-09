@@ -270,9 +270,11 @@ struct LevelFeed: View {
             if !words.isEmpty { Text(words).font(AppFont.body) }
             #if !os(tvOS)
             if let url = post.youtubeURL {
-                Link(destination: url) {
+                // REM: amber 289: leaving Legend asks once, then follows your choice (OutsideLinks.swift).
+                OutsideLink(url: url) {
                     Label("Watch on YouTube", systemImage: "play.rectangle.fill").font(AppFont.bodyBold)
                 }
+                .buttonStyle(.borderless)
             }
             #endif
             Text("\(mine ? "You" : post.senderName) · \(post.sentAt.formatted(date: .abbreviated, time: .shortened))")

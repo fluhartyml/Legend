@@ -299,7 +299,8 @@ struct LinkRows: View {
             }
             #else
             if let url = URL(string: link.url) {
-                Link(destination: url) {
+                // REM: amber 289: leaving Legend asks once, then follows your choice (OutsideLinks.swift).
+                OutsideLink(url: url) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(link.title).font(AppFont.bodyBold).foregroundStyle(.primary)
                         Text(link.url).font(AppFont.body).foregroundStyle(.secondary)
