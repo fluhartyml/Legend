@@ -8,8 +8,8 @@
 //  REM: amber 277 (checklist #67, Rep Crew 63134f1). Settled 2026-11-08: Rep Crew's features merge into Legend ("legend bbs
 //  REM: is the tie breaker"). Rep Crew's words, 2026-10-23: "the team leader toggles on and off only ones they are a member
 //  REM: of, same for crew members". A challenge's switch is the same one as Notify Me on its page (one setting, two places).
-//  REM: Rep Crew's "Coach only" section (who finished today on challenges you're not in) is left out until Legend has the
-//  REM: finished-today alert itself (amber 279); a switch with nothing behind it would be a placeholder.
+//  REM: Rep Crew's "Coach only" section (who finished today on public challenges you're not in) arrived with amber 279's
+//  REM: finished-today alert. Legend's Head Coach is the Sysop, so the section shows only for the Sysop. Off by default.
 //  REM: Not on Apple TV: tvOS has no notification alerts.
 //
 
@@ -43,6 +43,8 @@ struct NotificationChoicesScreen: View {
     @State private var crewKey: String?
     /// Bumped on every switch so the bindings re-read UserDefaults.
     @State private var tick = 0
+    /// Public challenges you're not in (Head Coach section).
+    @State private var others: [SharedChallenge] = []
 
     private var leadsOne: Bool { challenges.contains { $0.leaderID == crewKey } }
 
@@ -70,11 +72,37 @@ struct NotificationChoicesScreen: View {
                     Toggle(isOn: generalBinding(LegendAlerts.joinRequests)) { Text("Join requests").font(AppFont.body) }
                 }
             } header: { header("General") }
+
+            if session.isSysop {
+                Section {
+                    if others.isEmpty {
+                        EmptyLine("No other public challenges right now.", icon: "flag.checkered")
+                    }
+                    ForEach(others) { listing in
+                        Toggle(isOn: Binding(get: { _ = tick; return SharedChallenges.coachFollows(listing.id) }, set: { on in
+                            tick += 1
+                            Task { await SharedChallenges.setCoachAlerts(on, crewID: listing.id) }
+                        })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(listing.title).font(AppFont.body)
+                                Text(listing.leaderName).font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } header: { header("Head Coach") } footer: {
+                    Text("Who finished today on public challenges you're not in.").font(AppFont.body)
+                }
+            }
         }
         .task {
             crewKey = await SharedChallenges.crewKey()
             let all = (try? ChallengeStore.container.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
             challenges = all.filter { !$0.crewID.isEmpty && !$0.isFinished }.sorted { $0.title < $1.title }
+            if session.isSysop, let crewKey {
+                let mine = Set(all.map(\.crewID))
+                others = await SharedChallenges.publicChallenges(crewKey: crewKey)
+                    .filter { $0.isPublic && !mine.contains($0.id) }.sorted { $0.title < $1.title }
+            }
         }
     }
 

@@ -165,6 +165,20 @@ enum SharedChallenges {
         record["reps"] = reps
         record["complete"] = challenge.isComplete(on: .now) ? 1 : 0
         _ = try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        await announceFinished(challenge, day: day, crewKey: crewKey, handle: handle)
+    }
+
+    /// REM: amber 279 (checklist #69, Rep Crew 2a27eb1), from the original call: "James completed his daily challenge" goes
+    /// REM: to the crew. Once per challenge day, the first time every goal is met; an undo and redo doesn't resend.
+    @MainActor private static func announceFinished(_ challenge: Challenge, day: Int, crewKey: String, handle: String) async {
+        guard challenge.isComplete(on: .now) else { return }
+        let key = "legend-finished.\(challenge.crewID).\(day)"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let goals = challenge.sortedGoals.map { "\($0.dailyTarget) \($0.name.lowercased())" }.joined(separator: " and ")
+        if await sendMessage("Finished today: \(goals). Day \(day) of \(challenge.days).", crewID: challenge.crewID,
+                             kind: .finished, senderName: handle.isEmpty ? "A member" : handle, crewKey: crewKey) {
+            UserDefaults.standard.set(true, forKey: key)
+        }
     }
 
     // MARK: Everyone's

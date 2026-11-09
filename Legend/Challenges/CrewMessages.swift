@@ -22,7 +22,8 @@ import SwiftUI
 import UserNotifications
 
 struct CrewMessage: Identifiable, Equatable {
-    enum Kind: String { case announcement, announcementOneWay, message, reply }
+    /// REM: amber 279 (Rep Crew 2a27eb1): "finished" is the same kind Rep Crew writes, so both apps see each other's 🏁.
+    enum Kind: String { case announcement, announcementOneWay, message, reply, finished }
 
     let id: String
     let crewID: String
@@ -52,6 +53,7 @@ extension SharedChallenges {
         case .announcement, .announcementOneWay: record["title"] = "📣 \(senderName)"
         case .message: record["title"] = senderName
         case .reply: record["title"] = "\(senderName) replied"
+        case .finished: record["title"] = "🏁 \(senderName)"
         }
         return (try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)) != nil
     }
@@ -119,6 +121,27 @@ extension SharedChallenges {
             await subscribeToMessages(crewID: crewID, crewKey: crewKey, on: notifies(crewID))
         }
         await subscribeToJoins(crewKey: crewKey)
+    }
+
+    /// REM: amber 279 + 277's Coach-only switch: the Head Coach (Legend's Sysop) can hear who finished today on a public
+    /// REM: challenge they're not in. Off by default, one subscription per challenge.
+    static func coachKey(_ crewID: String) -> String { "legend-coach-\(crewID)" }
+    static func coachFollows(_ crewID: String) -> Bool { UserDefaults.standard.bool(forKey: coachKey(crewID)) }
+
+    static func setCoachAlerts(_ on: Bool, crewID: String) async {
+        UserDefaults.standard.set(on, forKey: coachKey(crewID))
+        #if !os(tvOS)
+        let id = coachKey(crewID)
+        guard on else {
+            _ = try? await space.modifySubscriptions(saving: [], deleting: [id])
+            return
+        }
+        let finished = CKQuerySubscription(recordType: "CrewMessage",
+                                           predicate: NSPredicate(format: "crewID == %@ AND kind == %@", crewID, CrewMessage.Kind.finished.rawValue),
+                                           subscriptionID: id, options: [.firesOnRecordCreation])
+        finished.notificationInfo = messageInfo()
+        _ = try? await space.modifySubscriptions(saving: [finished], deleting: [])
+        #endif
     }
 
     /// Settings → Notifications → Replies to you (amber 277).
@@ -242,6 +265,7 @@ struct CrewMessagesSection: View {
                         }
                         Text(message.senderID == crewKey ? "You" : message.senderName).font(AppFont.bodyBold)
                         if message.kind == .reply { Text("· reply").font(AppFont.body).foregroundStyle(.secondary) }
+                        if message.kind == .finished { Text("🏁").accessibilityLabel("Finished today") }
                         Spacer()
                         Text(message.sentAt, style: .relative).font(AppFont.body).foregroundStyle(.secondary)
                     }
