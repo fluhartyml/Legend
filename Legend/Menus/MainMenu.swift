@@ -11,6 +11,7 @@ import SwiftUI
 
 struct MainMenu: View {
     @EnvironmentObject private var session: Session
+    @State private var creating = false
 
     var body: some View {
         // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
@@ -44,6 +45,25 @@ struct MainMenu: View {
             }
         }
         .refreshable { try? await session.refreshAccess() }
+        // REM: amber 171 (Rep Crew's top bar: ⓘ About, ⚙ Settings, Leaderboards, + New challenge). Legend already shows the
+        // REM: board name as the parent title on every screen and has Leaderboard as a tab, so the bar adds About,
+        // REM: Settings and + New Challenge on Home. Each is its own button (no "…" menu, his rule 11-05).
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { AboutLegend() } label: { Label("About", systemImage: "info.circle") }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { CallerSettings() } label: { Label("Settings", systemImage: "gearshape") }
+            }
+            #if !os(tvOS)
+            ToolbarItem(placement: .primaryAction) {
+                Button { creating = true } label: { Label("New Challenge", systemImage: "plus") }
+            }
+            #endif
+        }
+        #if !os(tvOS)
+        .sheet(isPresented: $creating) { NewChallenge() }
+        #endif
     }
 }
 
