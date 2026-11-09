@@ -94,6 +94,19 @@ struct PermissionSetupView: View {
                     healthRow
                 }
 
+                // REM: amber 003: pick what you do. Changeable in Settings → Exercises.
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("What do you do?").font(AppFont.heading)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("New Challenge offers one-tap exercises from what you pick. You can still type any exercise.")
+                        .font(AppFont.body)
+                    ExerciseKindsChecklist()
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityElement(children: .contain)
+
                 Button { done = true } label: {
                     Text("Continue").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
                 }

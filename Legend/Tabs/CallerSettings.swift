@@ -118,6 +118,15 @@ struct CallerSettings: View {
                 }
                 #endif
 
+                #if !os(tvOS)
+                Section {
+                    // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).
+                    ExerciseKindsChecklist()
+                } header: { header("Exercises") } footer: {
+                    Text("New Challenge offers one-tap exercises from what's on, on this device.").font(AppFont.body)
+                }
+                #endif
+
                 Section {
                     if session.can(.incognito) || me.incognito {
                         Toggle(isOn: Binding(get: { me.incognito },

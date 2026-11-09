@@ -315,6 +315,13 @@ struct NewChallenge: View {
     @State private var start = Date.now
     @State private var days = 30
     @State private var exercises: [Draft] = [Draft()]
+    @AppStorage(ExerciseKind.storageKey) private var kinds = ""
+
+    /// One-tap exercises from the kinds you picked, in checklist order.
+    private var oneTap: [(name: String, unit: ExerciseUnit)] {
+        let picked = ExerciseKind.picked(from: kinds)
+        return ExerciseKind.allCases.filter(picked.contains).flatMap(\.exercises)
+    }
 
     struct Draft: Identifiable {
         let id = UUID()
@@ -341,6 +348,22 @@ struct NewChallenge: View {
                 ForEach($exercises) { $draft in
                     Section {
                         TextField("Exercise, like Push-ups", text: $draft.name).font(AppFont.body)
+                        // REM: amber 003: one-tap exercises from the kinds you picked (ExerciseKinds.swift).
+                        if draft.name.trimmingCharacters(in: .whitespaces).isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(oneTap, id: \.name) { item in
+                                        Button {
+                                            draft.name = item.name
+                                            draft.unit = item.unit
+                                            draft.target = item.unit.startingTarget
+                                        } label: { Text(item.name).font(AppFont.body) }
+                                        .buttonStyle(.bordered)
+                                        .tint(ButtonBlue.text)
+                                    }
+                                }
+                            }
+                        }
                         // REM: amber 220: what it counts. Changing it resets the goal to that unit's starting goal.
                         Picker(selection: $draft.unit) {
                             ForEach(ExerciseUnit.allCases) { Text($0.title).font(AppFont.body).tag($0) }
