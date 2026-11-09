@@ -3,7 +3,7 @@
 //  Legend
 //
 //  REM: amber 240 (checklist #30, Rep Crew 285c872), brought over by the merge ruling 2026-11-08. iPhone and iPad only:
-//  REM: the Mac and Apple TV have no Health store. Settings → Body Stats.
+//  REM: the Mac and Apple TV have no Health store. Settings → Body Metrics (amber 299, his word on Rep Crew 220: "Body metrics instead of body stats").
 //
 //  Your body stats, private. His word, 2026-10-25: "ask the crew member to track body statistics in
 //  their profile privately by default and not shown to other crew members" — and on the plan (weight,
@@ -21,7 +21,7 @@ import HealthKit
 import SwiftUI
 
 enum BodyStatsKeys {
-    /// True once you've tapped "Read Body Stats from Health" (Health never says whether read access was given).
+    /// True once you've tapped "Read Body Metrics from Health" (Health never says whether read access was given).
     static let asked = "bodyStatsAsked"
 }
 
@@ -135,7 +135,7 @@ struct BodyStatsSection: View {
     var body: some View {
         Section {
             NavigationLink { BodyStatsView() } label: {
-                Label("Body Stats", systemImage: "figure").font(AppFont.bodyBold)
+                Label("Body Metrics", systemImage: "figure").font(AppFont.bodyBold)
             }
         } footer: {
             Text("Weight, height, body fat and resting heart rate from Health, with their history. Private: only you see them, on this device.")
@@ -160,7 +160,7 @@ struct BodyStatsView: View {
                             await load()
                         }
                     } label: {
-                        Label("Read Body Stats from Health", systemImage: "heart.text.square.fill").font(AppFont.bodyBold)
+                        Label("Read Body Metrics from Health", systemImage: "heart.text.square.fill").font(AppFont.bodyBold)
                     }
                 } footer: {
                     Text("Health asks which stats Legend may read. Nothing is saved to iCloud or shown to anyone.")
@@ -182,7 +182,7 @@ struct BodyStatsView: View {
                 }
             }
         }
-        .navigationTitle("Body Stats")
+        .navigationTitle("Body Metrics")
         .navigationBarTitleDisplayMode(.inline)
         .task { if asked { await load() } }
         .refreshable { await load() }
