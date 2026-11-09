@@ -40,6 +40,8 @@ struct SharedBoardScreen: View {
     @State private var loaded = false
     /// Finished-challenge counts by member, for the seals (amber 231).
     @State private var seals: [String: Int] = [:]
+    /// Yours in Rep Crew's container, so the leader's board offers Ban from Challenge (amber 267).
+    @State private var myCrewKey: String?
 
     var body: some View {
         List {
@@ -77,6 +79,12 @@ struct SharedBoardScreen: View {
                             Text("\(row.reps)\(row.complete ? " ✓" : "")").font(AppFont.body).monospacedDigit()
                         }
                         .accessibilityElement(children: .combine)
+                        .modifier(BanFromChallenge(challenge: challenge, row: row, myCrewKey: myCrewKey) {
+                            if let index = rows.firstIndex(where: { $0.id == row.id }) {
+                                rows[index].name = "Disqualified"
+                                rows[index].disqualified = true
+                            }
+                        })
                     }
                 } header: {
                     Text("Day \(day) of \(challenge.days) · \(rows.filter(\.complete).count) of \(rows.count) done")
@@ -86,6 +94,7 @@ struct SharedBoardScreen: View {
                 .task(id: day) {
                     while !Task.isCancelled {
                         if let key = await SharedChallenges.crewKey() {
+                            myCrewKey = key
                             rows = await SharedChallenges.standings(challenge, day: day, crewKey: key)
                             for row in rows where seals[row.id] == nil {
                                 seals[row.id] = await SharedChallenges.finishedChallenges(row.id, crewKey: key)

@@ -29,7 +29,7 @@ struct JoinRequest: Identifiable {
 }
 
 /// Where you stand on someone else's challenge.
-enum JoinStanding { case loading, canAsk, asked, approved, declined }
+enum JoinStanding { case loading, canAsk, asked, approved, declined, banned }
 
 extension SharedChallenges {
     /// Sends the leader your request. Asking twice replaces the first one.
@@ -46,6 +46,8 @@ extension SharedChallenges {
     }
 
     static func joinStanding(_ challenge: SharedChallenge, crewKey: String) async -> JoinStanding {
+        // REM: amber 267: someone the leader banned can't rejoin.
+        if await banned(crewID: challenge.id, leaderID: challenge.leaderID, crewKey: crewKey).contains(crewKey) { return .banned }
         if let record = try? await space.record(for: CKRecord.ID(recordName: challenge.id)) {
             if (record["memberIDs"] as? [String] ?? []).contains(crewKey) { return .approved }
             if (record["declinedIDs"] as? [String] ?? []).contains(crewKey) { return .declined }
@@ -190,6 +192,8 @@ struct AskToJoinSection: View {
                 }
             case .declined:
                 Text("\(leader) declined your request to join.").font(AppFont.body)
+            case .banned:
+                Text("\(leader) removed you from this challenge.").font(AppFont.body)
             }
         }
         .task {

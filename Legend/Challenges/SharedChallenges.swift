@@ -87,6 +87,8 @@ struct Standing: Identifiable {
     var name: String
     var reps = 0
     var complete = false
+    /// The leader banned them (amber 267, ChallengeBans.swift): the board shows "Disqualified".
+    var disqualified = false
 }
 
 enum SharedChallenges {
@@ -205,6 +207,12 @@ enum SharedChallenges {
                 row.complete = (record["complete"] as? Int ?? 0) == 1
                 board[member] = row
             }
+        }
+        // REM: amber 267, his Rep Crew word: "if a crew member is banned their name is replaced on leaderboards as
+        // REM: 'Disqualified'".
+        for id in await banned(crewID: challenge.id, leaderID: challenge.leaderID, crewKey: crewKey) where board[id] != nil {
+            board[id]?.name = "Disqualified"
+            board[id]?.disqualified = true
         }
         return board.values
             .sorted { $0.reps != $1.reps ? $0.reps > $1.reps : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
