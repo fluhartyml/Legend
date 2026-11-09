@@ -38,6 +38,8 @@ struct SharedBoardScreen: View {
     var showsJoin = true
     @State private var rows: [Standing] = []
     @State private var loaded = false
+    /// Finished-challenge counts by member, for the seals (amber 231).
+    @State private var seals: [String: Int] = [:]
 
     var body: some View {
         List {
@@ -70,6 +72,8 @@ struct SharedBoardScreen: View {
                                 }
                             }
                             Spacer()
+                            // REM: amber 231: one seal and ×count (ChallengeSeal.swift).
+                            ChallengeSeal(count: seals[row.id] ?? 0)
                             Text("\(row.reps)\(row.complete ? " ✓" : "")").font(AppFont.body).monospacedDigit()
                         }
                         .accessibilityElement(children: .combine)
@@ -83,6 +87,9 @@ struct SharedBoardScreen: View {
                     while !Task.isCancelled {
                         if let key = await SharedChallenges.crewKey() {
                             rows = await SharedChallenges.standings(challenge, day: day, crewKey: key)
+                            for row in rows where seals[row.id] == nil {
+                                seals[row.id] = await SharedChallenges.finishedChallenges(row.id, crewKey: key)
+                            }
                         }
                         loaded = true
                         try? await Task.sleep(for: .seconds(60))
