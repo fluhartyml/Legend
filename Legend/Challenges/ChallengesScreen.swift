@@ -35,6 +35,11 @@ struct ChallengesScreen: View {
     private var active: [Challenge] { challenges.filter(\.isActive) }
     private var upcoming: [Challenge] { challenges.filter { !$0.hasStarted } }
     private var finished: [Challenge] { challenges.filter(\.isFinished) }
+    /// Changes whenever a rep is logged or a challenge changes, so the reps-to-go reminders follow (amber 228).
+    private var remindersKey: String {
+        challenges.map { c in "\(c.title).\(c.isArchived).\(c.allGoals.map { "\($0.dailyTarget)/\($0.total(on: .now))" })" }
+            .joined(separator: "|") + ".\(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)"
+    }
 
     var body: some View {
         List {
@@ -112,6 +117,10 @@ struct ChallengesScreen: View {
         }
         .navigationTitle("Challenges")
         .task { await share() }
+        #if !os(tvOS)
+        // REM: amber 228 (Rep Crew df5bcd6): the reps-to-go reminders follow every logged rep (RepReminders.swift).
+        .task(id: remindersKey) { await RepReminders.reschedule(challenges) }
+        #endif
         .refreshable { await share() }
         // REM: amber 023: a pop-up the moment you earn a badge.
         .modifier(BadgeWatcher(challenges: challenges))

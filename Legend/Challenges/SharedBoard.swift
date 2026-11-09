@@ -61,7 +61,14 @@ struct SharedBoardScreen: View {
                     }
                     ForEach(rows) { row in
                         HStack {
-                            Text(row.name.isEmpty ? "A member" : row.name).font(AppFont.bodyBold)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.name.isEmpty ? "A member" : row.name).font(AppFont.bodyBold)
+                                // REM: amber 228 (Rep Crew df5bcd6), his ask 2026-10-29: "crew leader board that shows
+                                // REM: how many reps you have to go".
+                                if let toGo = toGo(row) {
+                                    Text(toGo).font(AppFont.body).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                            }
                             Spacer()
                             Text("\(row.reps)\(row.complete ? " ✓" : "")").font(AppFont.body).monospacedDigit()
                         }
@@ -84,5 +91,15 @@ struct SharedBoardScreen: View {
             }
         }
         .navigationTitle(challenge.title)
+    }
+
+    /// "50 reps to go", or "Goal met". Nil for a challenge whose exercises count in different units.
+    /// REM: the board only knows the day's total, so someone who did extra of one exercise but not the other reads
+    /// REM: "Not done yet" rather than a number that would be wrong (Rep Crew's rule).
+    private func toGo(_ row: Standing) -> String? {
+        guard let target = challenge.dailyTotal, target > 0 else { return nil }
+        if row.complete { return "Goal met" }
+        let left = target - row.reps
+        return left > 0 ? "\(challenge.sharedUnit.label(left)) to go" : "Not done yet"
     }
 }

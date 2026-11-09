@@ -68,6 +68,17 @@ struct SharedChallenge: Identifiable, Hashable {
             return "\(unit.label(goal.target)) of \(goal.name)"
         }.joined(separator: " and ") + " a day for \(days) days"
     }
+    /// REM: amber 228 (Rep Crew df5bcd6): what the board counts in — the one unit, or reps when they differ.
+    var sharedUnit: ExerciseUnit {
+        let units = Set(goals.map { ExerciseUnit(stored: $0.unit) })
+        return units.count == 1 ? units.first! : .reps
+    }
+
+    /// Every exercise's daily goal added up, for "50 reps to go" on each board row. Nil when the exercises count in
+    /// different units: 10,000 steps plus 50 push-ups isn't a number anyone can use.
+    var dailyTotal: Int? {
+        Set(goals.map { ExerciseUnit(stored: $0.unit) }).count == 1 ? goals.reduce(0) { $0 + $1.target } : nil
+    }
 }
 
 /// One person's line on a challenge's board today.

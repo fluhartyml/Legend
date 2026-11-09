@@ -133,6 +133,8 @@ struct CallerSettings: View {
 
                 // REM: amber 032: daily reminders (Reminders.swift).
                 RemindersSection()
+                // REM: amber 228: reminders of what's left today, as often as you choose (RepReminders.swift).
+                RepRemindersSection()
 
                 Section {
                     // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).
