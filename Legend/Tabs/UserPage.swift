@@ -75,13 +75,18 @@ struct ProfileFrame: View {
                 AutosaveStatus(working: working, dirty: edited)
             }
             if isMe {
-                Picker(selection: Binding(get: { shown.feedPrivate }, set: { on in Task { await setPrivate(on) } })) {
-                    Text("Public").tag(false)
-                    Text("Friends only").tag(true)
-                } label: {
-                    Text("Your feed").font(AppFont.body)
+                // REM: amber 150 / 150.1, Legend 65 (Nov 2): "The friends only or public needs to be more obvious oy a
+                // REM: toggle?" — a big two-way switch with icons, not a menu row.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Who sees your feed").font(AppFont.bodyBold)
+                    Picker("Who sees your feed", selection: Binding(get: { shown.feedPrivate }, set: { on in Task { await setPrivate(on) } })) {
+                        Label("Public", systemImage: "globe").tag(false)
+                        Label("Friends only", systemImage: "person.2.fill").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .accessibilityIdentifier("feedPrivacy")
                 }
-                .font(AppFont.body)
             }
             if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
         } header: {
@@ -245,14 +250,17 @@ struct FeedFrame: View {
                 }
                 .font(AppFont.body)
                 .lineLimit(3...10)
-                Button { Task { await post() } } label: {
-                    HStack {
-                        Text("Post").font(AppFont.bodyBold)
-                        Spacer()
-                        if working { ProgressView() }
+                // REM: amber 150, Legend 65: "the post button should be half that size" — a compact button at the right.
+                HStack {
+                    Spacer()
+                    if working { ProgressView() }
+                    Button { Task { await post() } } label: {
+                        Label("Post", systemImage: "paperplane.fill").font(AppFont.bodyBold)
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || working)
                 }
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || working)
             } header: {
                 Text("New post").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
