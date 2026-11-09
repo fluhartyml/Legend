@@ -181,3 +181,57 @@ private struct TrendCard: View {
         .accessibilityIdentifier("trend-\(unit.rawValue)")
     }
 }
+
+/// Amber 021 / 021.1, his word 2026-11-06: "our apps are supposed to be 'one stop shops'" — "By hour of day: a 0–24 chart
+/// of when it happens, with the busiest hour starred" (ActivityTracker, IMG_0783). Rep Crew's part: when you work out.
+/// Counts the sets you logged in each hour, across every challenge, all time.
+struct HourOfDayCard: View {
+    let challenges: [Challenge]
+
+    private struct Hour: Identifiable {
+        let hour: Int
+        let sets: Int
+        var id: Int { hour }
+    }
+
+    var body: some View {
+        let entries = challenges.flatMap(\.allGoals).flatMap(\.allEntries)
+        let cal = Calendar.current
+        let hours = (0..<24).map { h in Hour(hour: h, sets: entries.filter { cal.component(.hour, from: $0.loggedAt) == h }.count) }
+        let busiest = hours.max { $0.sets < $1.sets }
+        if let busiest, busiest.sets > 0 {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("By Hour of Day").font(AppFont.heading)
+                    Spacer()
+                    Label(hourName(busiest.hour), systemImage: "star.fill").font(AppFont.bodyBold).monospacedDigit()
+                }
+                Text("When you log your sets. The star is your busiest hour.").font(AppFont.body).foregroundStyle(.secondary)
+                Chart(hours) { h in
+                    BarMark(x: .value("Hour", h.hour), y: .value("Sets", h.sets))
+                        .foregroundStyle(h.hour == busiest.hour ? Color.yellow : ButtonBlue.filled)
+                        .annotation(position: .top) {
+                            if h.hour == busiest.hour { Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityHidden(true) }
+                        }
+                }
+                .chartXScale(domain: 0...23)
+                .chartXAxis { AxisMarks(values: [0, 6, 12, 18, 23]) { v in AxisValueLabel { Text(hourName(v.as(Int.self) ?? 0)) } } }
+                .frame(height: 140)
+                .accessibilityLabel("Sets by hour of day")
+                .accessibilityValue("Busiest hour \(hourName(busiest.hour)), \(busiest.sets) sets")
+            }
+            .padding(16)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("hourOfDay")
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+        }
+    }
+
+    /// "6 AM", "12 PM" in the device's own clock style.
+    private func hourName(_ hour: Int) -> String {
+        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        return date.formatted(.dateTime.hour())
+    }
+}

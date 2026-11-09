@@ -41,6 +41,8 @@ struct ChallengesScreen: View {
                 Section { DayHeader(challenges: challenges, day: $day) }
                 Section {
                     TrendCards(challenges: challenges, day: day)
+                    // REM: amber 021: when you work out, busiest hour starred.
+                    HourOfDayCard(challenges: challenges)
                     #if os(iOS)
                     // REM: amber 001.6: Exercise Minutes, Flights Climbed and VO₂ max from Apple Health.
                     HealthCards(day: day)
