@@ -49,5 +49,6 @@ struct RootTabs: View {
                 NavigationStack { SearchTab() }
             }
         }
+        .modifier(MustReadCover())   // amber 273
     }
 }

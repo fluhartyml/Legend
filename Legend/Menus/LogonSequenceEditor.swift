@@ -13,6 +13,9 @@ struct LogonSequenceEditor: View {
     @EnvironmentObject private var session: Session
     @State private var settings = LogonSettings()
     @State private var newAnnouncement = ""
+    /// amber 273: Must Read and how long it lasts.
+    @State private var newMustRead = false
+    @State private var newLength = MustReadLength.never
     @State private var newRule = ""
     @State private var working = false
     @State private var note: String?
@@ -40,12 +43,23 @@ struct LogonSequenceEditor: View {
                         .font(AppFont.body)
                         .lineLimit(2...6)
                     RuleField(title: "Who sees it (empty = everyone)", rule: $newRule)
+                    Toggle(isOn: $newMustRead) { Text("Must Read").font(AppFont.bodyBold) }
+                        .accessibilityIdentifier("mustReadSwitch")
+                    if newMustRead {
+                        Picker("Expires", selection: $newLength) {
+                            ForEach(MustReadLength.allCases) { Text($0.label).tag($0) }
+                        }
+                        .font(AppFont.body)
+                    }
                     Button("Post Announcement") {
                         let text = newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines)
                         let rule = newRule.trimmingCharacters(in: .whitespaces)
-                        settings.announcements.insert(Announcement(text: text, rule: rule.isEmpty ? nil : rule), at: 0)
+                        settings.announcements.insert(Announcement(text: text, rule: rule.isEmpty ? nil : rule, mustRead: newMustRead,
+                                                                   expires: newMustRead ? newLength.expires : nil), at: 0)
                         newAnnouncement = ""
                         newRule = ""
+                        newMustRead = false
+                        newLength = .never
                     }
                     .font(AppFont.bodyBold)
                     .disabled(newAnnouncement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || AccessRule.problem(newRule) != nil)
@@ -53,6 +67,10 @@ struct LogonSequenceEditor: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.posted.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
                             Text(item.text).font(AppFont.body)
+                            if item.mustRead {
+                                Text(item.isExpired ? "Must Read · Expired" : item.expires.map { "Must Read · until \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Must Read")
+                                    .font(AppFont.bodyBold)
+                            }
                             if let rule = item.rule, !rule.isEmpty {
                                 Text("Who sees it: \(rule)").font(AppFont.body).monospaced().foregroundStyle(.secondary)
                             }
@@ -62,7 +80,7 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Announcements").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Each user sees the ones posted since their last visit.").font(AppFont.body)
+                    Text("Each user sees the ones posted since their last visit. A Must Read one covers the screen on each user's next open until they scroll to the end and accept it; new users get every one still running.").font(AppFont.body)
                 }
                 Section {
                     TextField("Title", text: $settings.screenTitle).font(AppFont.body)

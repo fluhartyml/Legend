@@ -94,6 +94,25 @@ struct Announcement: Codable, Equatable, Identifiable {
     var text = ""
     /// Who sees it (AccessRule), e.g. "not X" for mature subject matter; nil or empty = everyone.
     var rule: String? = nil
+    /// Covers the screen until each caller accepts it (amber 273, MustRead.swift).
+    var mustRead = false
+    /// Past this, it shows to no one. Nil = never.
+    var expires: Date? = nil
+}
+
+extension Announcement {
+    // REM: amber 273: read every key as optional, so announcements saved before mustRead / expires existed still read.
+    // REM: (A failed read would put the whole logon sequence back to its starting steps.)
+    private enum CodingKeys: String, CodingKey { case id, posted, text, rule, mustRead, expires }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        posted = try c.decodeIfPresent(Date.self, forKey: .posted) ?? Date()
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        rule = try c.decodeIfPresent(String.self, forKey: .rule)
+        mustRead = try c.decodeIfPresent(Bool.self, forKey: .mustRead) ?? false
+        expires = try c.decodeIfPresent(Date.self, forKey: .expires)
+    }
 }
 
 /// The Sysop's logon sequence, kept on the System record.
