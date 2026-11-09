@@ -263,7 +263,35 @@ struct AboutLegend: View {
             } header: { header("Legend") } footer: {
                 Text("A bulletin board system in the spirit of Renegade and Telegard.").font(AppFont.body)
             }
+            // REM: amber 290 (checklist #80, Rep Crew 7d3ca92, 9e4fea5): About → Need help?, the build number above it.
+            // REM: Rep Crew links its support page (fluharty.me/support/repcrew, his pick) and email. Legend has no support
+            // REM: page yet; making one is a change to his website, so it's asked in OVERNIGHT-QUESTIONS and the email
+            // REM: comes first. The subject carries the build and commit so nobody has to type them.
+            // REM: Help with this board (rules, access) goes to its Sysop through Feedback to Sysop; this is help with the app.
+            Section {
+                #if os(tvOS)
+                row("Email", Self.supportEmail)
+                #else
+                Link(destination: supportMail) {
+                    Label("Email Support", systemImage: "envelope").font(AppFont.bodyBold)
+                }
+                .accessibilityIdentifier("emailSupport")
+                #endif
+            } header: { header("Need help?") } footer: {
+                Text("For help with the app. The build number goes with your email. For help with this board, use Feedback to Sysop.")
+                    .font(AppFont.body)
+            }
         }
+    }
+
+    static let supportEmail = "michael@fluharty.com"
+
+    private var supportMail: URL {
+        var parts = URLComponents()
+        parts.scheme = "mailto"
+        parts.path = Self.supportEmail
+        parts.queryItems = [URLQueryItem(name: "subject", value: "Legend build \(BuildStamp.number) (\(BuildStamp.commit))")]
+        return parts.url ?? URL(string: "mailto:\(Self.supportEmail)")!
     }
 
     private func header(_ text: String) -> some View {
