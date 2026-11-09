@@ -10,25 +10,22 @@
 
 import SwiftUI
 
-/// Everyone else's public challenges, each opening to its board.
+/// Everyone else's public challenges, each opening to its board (rows for the Available drop-down, amber 223).
 struct EveryonesChallenges: View {
     let listings: [SharedChallenge]
 
     var body: some View {
-        if !listings.isEmpty {
-            Section {
-                ForEach(listings) { listing in
-                    NavigationLink { SharedBoardScreen(challenge: listing) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(listing.title).font(AppFont.bodyBold)
-                            Text("\(listing.leaderName.isEmpty ? "A member" : listing.leaderName) · \(listing.status)")
-                                .font(AppFont.body).foregroundStyle(.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    }
+        if listings.isEmpty {
+            EmptyLine("No one else's public challenges right now.", icon: "person.3")
+        }
+        ForEach(listings) { listing in
+            NavigationLink { SharedBoardScreen(challenge: listing) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(listing.title).font(AppFont.bodyBold)
+                    Text("\(listing.leaderName.isEmpty ? "A member" : listing.leaderName) · \(listing.status)")
+                        .font(AppFont.body).foregroundStyle(.secondary)
                 }
-            } header: {
-                Text("Everyone's Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                .padding(.vertical, 4)
             }
         }
     }

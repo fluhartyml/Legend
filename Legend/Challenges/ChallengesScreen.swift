@@ -18,6 +18,9 @@ struct ChallengesScreen: View {
     @State private var day = Calendar.current.startOfDay(for: .now)
     @EnvironmentObject private var session: Session
     @Environment(\.modelContext) private var context
+    @AppStorage("challenges.showActive") private var showActive = true
+    @AppStorage("challenges.showAvailable") private var showAvailable = false
+    @AppStorage("challenges.showFinished") private var showFinished = false
     /// REM: amber 214: everyone's public challenges (SharedChallenges.swift), from Rep Crew's iCloud container.
     @State private var listings: [SharedChallenge] = []
 
@@ -82,13 +85,24 @@ struct ChallengesScreen: View {
                     EmptyLine("No challenges yet. A challenge is a set of exercises with a daily goal, for as many days as you choose.", icon: "figure.strengthtraining.traditional")
                 }
             }
-            section("Active", active)
-            section("Starting Soon", upcoming)
-            // REM: amber 218 (checklist #8, Rep Crew 58ad607): past challenges stay listed, with Start Again on each.
-            section("Past Challenges", finished)
-            EveryonesChallenges(listings: others)
-            // REM: amber 222: every public challenge ever made, with Start Again (ChallengeLibrary.swift).
-            Section {
+            // REM: amber 223 (checklist #13, Rep Crew c39d8ca + 9ce17c9). Smitty's ask, 2026-10-26, his "yes build it": "one
+            // REM: thing that says finished challenges active challenges available challenges … then you click on those and it
+            // REM: would … just open up the next page" — three drop-downs, remembered on this device: Active open, Available
+            // REM: and Finished closed until tapped. Starting Soon rides with Active, as in Rep Crew.
+            reveal("Active", count: active.count + upcoming.count, isOpen: $showActive) {
+                ForEach(active + upcoming.reversed()) { challenge in
+                    NavigationLink { ChallengeDetail(challenge: challenge) } label: { ChallengeRow(challenge: challenge) }
+                }
+            }
+            // REM: amber 214: everyone's public challenges you can ask to join.
+            reveal("Available", count: others.count, isOpen: $showAvailable) {
+                EveryonesChallenges(listings: others)
+            }
+            // REM: amber 218 past challenges with Start Again; amber 222's Library link sits here, as in Rep Crew.
+            reveal("Finished", count: finished.count, isOpen: $showFinished) {
+                ForEach(finished) { challenge in
+                    NavigationLink { ChallengeDetail(challenge: challenge) } label: { ChallengeRow(challenge: challenge) }
+                }
                 NavigationLink { ChallengeLibraryScreen() } label: {
                     Label("Library", systemImage: "books.vertical").font(AppFont.bodyBold)
                 }
@@ -118,16 +132,24 @@ struct ChallengesScreen: View {
         listings = await SharedChallenges.publicChallenges(crewKey: key)
     }
 
-    @ViewBuilder
-    private func section(_ title: String, _ list: [Challenge]) -> some View {
-        if !list.isEmpty {
-            Section {
-                ForEach(list) { challenge in
-                    NavigationLink { ChallengeDetail(challenge: challenge) } label: { ChallengeRow(challenge: challenge) }
+    private func reveal<Content: View>(_ title: String, count: Int, isOpen: Binding<Bool>,
+                                       @ViewBuilder content: () -> Content) -> some View {
+        Section(isExpanded: isOpen) {
+            content()
+        } header: {
+            Button { withAnimation { isOpen.wrappedValue.toggle() } } label: {
+                HStack {
+                    Text(title).font(AppFont.bodyBold).foregroundStyle(.primary)
+                    Spacer()
+                    Text("\(count)").font(AppFont.body).foregroundStyle(.secondary)
+                    Image(systemName: isOpen.wrappedValue ? "chevron.down" : "chevron.right").font(AppFont.body)
                 }
-            } header: {
-                Text(title).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .textCase(nil)
+            .accessibilityLabel("\(title), \(count)")
+            .accessibilityHint(isOpen.wrappedValue ? "Closes the list" : "Opens the list")
         }
     }
 }
