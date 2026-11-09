@@ -15,6 +15,16 @@ struct MainMenu: View {
     var body: some View {
         // REM: the rows (and their order, names, icons and rules) come from the Menu Editor; see MenuSystem.swift.
         ConfiguredMenu(menu: .home) {
+            // REM: amber 002 / 002.1, his word 2026-11-06: "yes for both apps" — the app greets you by name (Daylio,
+            // REM: IMG_0787–0788). From Rep Crew build 226 ("Hello, name" on Home). Legend already asks your handle at
+            // REM: sign-up and lets you change it in Settings, so it never asks again. No handle, no greeting.
+            if let name = session.me?.handle.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                Section {
+                    Text("Hello, \(name)").font(AppFont.heading)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("greeting")
+                }
+            }
             if !session.isValidated && !session.isSysop {
                 Section {
                     Text(session.me?.zipVerified == true
