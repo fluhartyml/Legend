@@ -17,6 +17,7 @@ struct ChallengesScreen: View {
     @State private var creating = false
     @State private var day = Calendar.current.startOfDay(for: .now)
     @EnvironmentObject private var session: Session
+    @Environment(\.modelContext) private var context
     /// REM: amber 214: everyone's public challenges (SharedChallenges.swift), from Rep Crew's iCloud container.
     @State private var listings: [SharedChallenge] = []
 
@@ -101,6 +102,8 @@ struct ChallengesScreen: View {
     private func share() async {
         guard let key = await SharedChallenges.crewKey() else { return }
         let handle = session.me?.handle ?? ""
+        // REM: amber 217: challenges this device lost come back from the shared copy.
+        await SharedChallenges.restore(context: context, crewKey: key)
         for challenge in challenges where !challenge.isFinished {
             await SharedChallenges.publish(challenge, crewKey: key, handle: handle)
         }
@@ -236,8 +239,13 @@ struct ChallengeDetail: View {
         .confirmationDialog("Delete \(challenge.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 // REM: amber 214: a deleted challenge leaves everyone's list too.
-                let crewID = challenge.crewID
-                Task { await SharedChallenges.unpublish(crewID: crewID) }
+                // REM: amber 217: leaving one you joined removes your Membership, so it isn't rebuilt.
+                let crewID = challenge.crewID, leader = challenge.leaderID
+                Task {
+                    guard let key = await SharedChallenges.crewKey() else { return }
+                    if leader == key { await SharedChallenges.unpublish(crewID: crewID) }
+                    else { await SharedChallenges.leave(crewID: crewID, crewKey: key) }
+                }
                 context.delete(challenge)
                 try? context.save()
                 dismiss()

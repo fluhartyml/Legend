@@ -139,6 +139,8 @@ enum SharedChallenges {
     @MainActor static func postProgress(_ challenge: Challenge, crewKey: String, handle: String) async {
         guard !challenge.crewID.isEmpty, let day = challenge.dayNumber() else { return }
         let reps = challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }
+        // REM: amber 217: a rebuilt challenge may not know today's split; never post lower than the board already has.
+        guard !(day == challenge.restoredDay && reps < challenge.restoredRepsToday) else { return }
         let record = CKRecord(recordType: "Progress", recordID: CKRecord.ID(recordName: "\(challenge.crewID).\(crewKey).\(day)"))
         record["crewID"] = challenge.crewID
         record["memberID"] = crewKey
