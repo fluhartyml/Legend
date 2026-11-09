@@ -9,6 +9,10 @@
 //  REM: are quick one or two line messages probably less than 255 characters but i dont want to limit them".
 //  REM: Renegade's MM (read) and ME (enter) — the two planned rows on Comms become this one screen.
 //  REM: Blocked both ways stays hidden here too (his word 2026-11-02: "dead to me").
+//  REM: amber 275 (Rep Crew 130d486, "direct messages to a member's Inbox"): settled 2026-11-08, Rep Crew's features merge
+//  REM: into Legend, "legend bbs is the tie breaker". Legend's sealed Messages ARE the direct messages, open to any member
+//  REM: (not only coaches, as in Rep Crew). What 275 adds: each one also lands in the Inbox (Inbox.swift), and a
+//  REM: notification with Reply. No schema change: same MemberNote records.
 //
 
 import SwiftUI
@@ -26,8 +30,33 @@ final class MessageCenter: ObservableObject {
     @Published var problem: String?
     private var keys: [String: Data] = [:]
 
+    // MARK: Alerts (amber 275)
+
+    static let category = "LEGEND_MEMBER_NOTE"
+    /// Who I am, for a Reply typed on a notification (the app may not be logged on then).
+    static let myKeyKey = "legend-message-my-key"
+    private static let alertsKey = "legend-message-alerts"
+    private static var subscribedThisLaunch = false
+    /// On unless turned off on the Messages screen (the same default as crew messages, amber 271).
+    static var alertsOn: Bool { UserDefaults.standard.object(forKey: alertsKey) as? Bool ?? true }
+
+    static func setAlerts(_ on: Bool, myKey: String) async {
+        UserDefaults.standard.set(on, forKey: alertsKey)
+        await Board.setMessageAlerts(on, myKey: myKey)
+    }
+
+    /// Reply from the notification: sealed here, sent like any other message.
+    static func replyFromAlert(_ text: String, to other: String, myKey: String) async {
+        _ = await MessageCenter().send(text, to: other, myKey: myKey)
+    }
+
     /// Publish my key (first time) and read every message to or from me.
     func load(myKey: String) async {
+        UserDefaults.standard.set(myKey, forKey: Self.myKeyKey)
+        if !Self.subscribedThisLaunch {
+            Self.subscribedThisLaunch = true
+            await Board.setMessageAlerts(Self.alertsOn, myKey: myKey)
+        }
         do {
             let mine = try MessageLock.myKey().publicKey.rawRepresentation
             if try await Board.messageKey(of: myKey) != mine { try await Board.saveMessageKey(mine, myKey: myKey) }
@@ -76,6 +105,7 @@ struct MessagesScreen: View {
     @StateObject private var center = MessageCenter()
     @State private var handles: [String: Caller] = [:]
     @State private var loaded = false
+    @State private var alerts = MessageCenter.alertsOn
 
     private var people: [String] {
         center.byPerson.keys.filter { !session.hidden.contains($0) }
@@ -104,6 +134,17 @@ struct MessagesScreen: View {
             } footer: {
                 Text("Only you and the other person can read these. Real email goes through Apple Mail.").font(AppFont.body)
             }
+            #if !os(tvOS)
+            // REM: amber 275: a notification when someone messages you, with Reply on it.
+            Section {
+                Toggle(isOn: Binding(get: { alerts }, set: { on in
+                    alerts = on
+                    if let me = session.myKey { Task { await MessageCenter.setAlerts(on, myKey: me) } }
+                })) {
+                    Text("Notify me of new messages").font(AppFont.body)
+                }
+            }
+            #endif
             if let problem = center.problem {
                 Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }

@@ -133,8 +133,13 @@ final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
                                                   textInputButtonTitle: "Send", textInputPlaceholder: "Reply to the sender")
         let replyAll = UNTextInputNotificationAction(identifier: "replyAll", title: "Reply All", options: [],
                                                      textInputButtonTitle: "Send", textInputPlaceholder: "Reply to the crew")
-        center.setNotificationCategories([UNNotificationCategory(identifier: Self.category, actions: [reply, replyAll],
-                                                                 intentIdentifiers: [], options: [])])
+        // REM: amber 275: a member's direct message (Messages) gets Reply too; the answer is sealed on this device.
+        let replyToNote = UNTextInputNotificationAction(identifier: "reply", title: "Reply", options: [],
+                                                        textInputButtonTitle: "Send", textInputPlaceholder: "Reply")
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.category, actions: [reply, replyAll], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: MessageCenter.category, actions: [replyToNote], intentIdentifiers: [], options: []),
+        ])
         #endif
     }
 
@@ -148,10 +153,17 @@ final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
         guard let typed = response as? UNTextInputNotificationResponse,
               let note = CKNotification(fromRemoteNotificationDictionary: response.notification.request.content.userInfo)
                 as? CKQueryNotification,
-              let fields = note.recordFields,
-              let crewID = fields["crewID"] as? String, let senderID = fields["senderID"] as? String else { return }
+              let fields = note.recordFields else { return }
         let text = typed.userText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, let me = await SharedChallenges.crewKey() else { return }
+        guard !text.isEmpty else { return }
+        if response.notification.request.content.categoryIdentifier == MessageCenter.category {
+            guard let from = fields["fromKey"] as? String,
+                  let me = UserDefaults.standard.string(forKey: MessageCenter.myKeyKey) else { return }
+            await MessageCenter.replyFromAlert(text, to: from, myKey: me)
+            return
+        }
+        guard let crewID = fields["crewID"] as? String, let senderID = fields["senderID"] as? String,
+              let me = await SharedChallenges.crewKey() else { return }
         let name = UserDefaults.standard.string(forKey: Self.senderNameKey) ?? "A member"
         let toAll = response.actionIdentifier == "replyAll"
         _ = await SharedChallenges.sendMessage(text, crewID: crewID, kind: toAll ? .message : .reply,

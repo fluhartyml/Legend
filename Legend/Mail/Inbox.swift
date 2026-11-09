@@ -10,18 +10,22 @@
 //  REM: iCloud schema change. What's been seen is remembered on this device. Legend's own Messages (amber 100) keep their
 //  REM: own screen beside it (the tie breaker). Rep Crew's invites aren't records in Legend (Invite One Person goes by
 //  REM: Messages), so there's nothing to list for them.
+//  REM: amber 275 (Rep Crew 130d486): a message someone sends you lands here too, and opens your conversation with them.
+//  REM: Legend's Messages screen keeps the whole thread; this is the arrival. Hidden (blocked) people are left out.
 
 import CloudKit
 import SwiftData
 import SwiftUI
 
 struct InboxItem: Identifiable, Equatable {
-    enum Kind { case reply, announcement, joinAnswer, joinRequest, application }
+    enum Kind { case reply, announcement, joinAnswer, joinRequest, application, message }
     let id: String
     let kind: Kind
     let title: String
     let detail: String
     let date: Date?
+    /// A message's sender (amber 275): the row opens your conversation with them.
+    var personKey: String = ""
 
     var icon: String {
         switch kind {
@@ -30,6 +34,7 @@ struct InboxItem: Identifiable, Equatable {
         case .joinAnswer: return "checkmark.seal.fill"
         case .joinRequest: return "hand.raised.fill"
         case .application: return "person.badge.clock.fill"
+        case .message: return "bubble.left.fill"
         }
     }
 }
@@ -39,6 +44,9 @@ final class InboxStore: ObservableObject {
     static let shared = InboxStore()
     @Published private(set) var items: [InboxItem] = []
     @Published private(set) var unread = 0
+    /// Members by key, and the messages a message row opens into (amber 275).
+    @Published private(set) var callers: [String: Caller] = [:]
+    let messages = MessageCenter()
     private static let seenKey = "legend-inbox-seen"
 
     private var seen: Set<String> {
@@ -58,9 +66,22 @@ final class InboxStore: ObservableObject {
         if let crewKey = await SharedChallenges.crewKey() {
             found += await crewItems(crewKey: crewKey, handle: session.me?.handle ?? "")
         }
-        if session.isSysop, let me = session.myKey, let callers = try? await Board.allCallers().filter({ $0.id != me }),
-           let done = try? await Board.validated(callers.map(\.id), sysop: me, myKey: me) {
-            for caller in callers where !done.contains(caller.id) {
+        if let all = try? await Board.allCallers() {
+            callers = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        }
+        if let me = session.myKey {
+            await messages.load(myKey: me)
+            for (person, lines) in messages.byPerson where !session.hidden.contains(person) {
+                let name = callers[person]?.handle ?? "Someone"
+                for line in lines where !line.fromMe {
+                    found.append(InboxItem(id: "note-\(line.id)", kind: .message, title: "Message from \(name)",
+                                           detail: line.text, date: line.sent, personKey: person))
+                }
+            }
+        }
+        if session.isSysop, let me = session.myKey, case let others = callers.values.filter({ $0.id != me }), !others.isEmpty,
+           let done = try? await Board.validated(others.map(\.id), sysop: me, myKey: me) {
+            for caller in others where !done.contains(caller.id) {
                 found.append(InboxItem(id: "application-\(caller.id)", kind: .application, title: "\(caller.handle) applied",
                                        detail: "Waiting for you in Validation.", date: caller.applied))
             }
@@ -121,6 +142,8 @@ struct InboxScreen: View {
                 ForEach(inbox.items) { item in
                     if item.kind == .application {
                         NavigationLink { ValidationScreen() } label: { row(item) }
+                    } else if item.kind == .message, let caller = inbox.callers[item.personKey] {
+                        NavigationLink { ConversationView(caller: caller, center: inbox.messages) } label: { row(item) }
                     } else {
                         row(item)
                     }

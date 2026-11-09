@@ -1460,6 +1460,30 @@ extension Board {
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
+    /// REM: amber 275 (Rep Crew 130d486, direct messages to a member's Inbox): iCloud tells this device when a message
+    /// REM: names me. The words are sealed, so the alert can't show them (Legend wins: messages stay sealed); it opens to
+    /// REM: Legend, and Reply on it seals the answer on this device (CrewReplies). Uses the existing MemberNote type.
+    static func setMessageAlerts(_ on: Bool, myKey: String) async {
+        #if !os(tvOS)
+        let id = "legend-notes-\(myKey)"
+        guard on else {
+            _ = try? await board.modifySubscriptions(saving: [], deleting: [id])
+            return
+        }
+        let subscription = CKQuerySubscription(recordType: "MemberNote", predicate: NSPredicate(format: "toKey == %@", myKey),
+                                               subscriptionID: id, options: [.firesOnRecordCreation])
+        let info = CKSubscription.NotificationInfo()
+        info.title = "Legend"
+        info.alertBody = "You have a new message."
+        info.soundName = "default"
+        info.category = MessageCenter.category
+        // Who to answer when Reply is used on the notification.
+        info.desiredKeys = ["fromKey"]
+        subscription.notificationInfo = info
+        _ = try? await board.modifySubscriptions(saving: [subscription], deleting: [])
+        #endif
+    }
+
     /// Notes to me and from me, newest first. The sender is checked against who really wrote the record.
     static func notes(myKey: String) async throws -> [SealedNote] {
         var all: [SealedNote] = []
