@@ -1,0 +1,166 @@
+//
+//  Routine.swift
+//  Legend
+//
+//  Start Routine: the challenge's exercises one after another, each a timed set that asks how many were done.
+//
+//  REM: amber 219 (checklist #9, Rep Crew 37490da), settled 2026-11-08 by the merge ruling. His word in Rep Crew,
+//  REM: 2026-10-25: "1 set of situps 1 set of pushups 1 set of pullups each set would have the exercise timer that asks
+//  REM: for how many were done so they could record indivitual chunks of a set within a routine".
+//  REM: No new data: each set is a RepEntry on its exercise (startedAt = when the set began). Saving a set to Apple
+//  REM: Health is line 225, not this one, so this timer records the set in Legend only.
+//
+
+import SwiftData
+import SwiftUI
+
+struct RoutineView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    let challenge: Challenge
+
+    @State private var index = 0
+    @State private var setStart = Date.now
+    /// A set was just timed: ask how many.
+    @State private var asking = false
+    /// A set was just saved: Another Set or Next.
+    @State private var between = false
+    @State private var typed = ""
+    @State private var started = false
+
+    private var goals: [ExerciseGoal] { challenge.sortedGoals }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    if goals.indices.contains(index) {
+                        let goal = goals[index]
+                        Text("Exercise \(index + 1) of \(goals.count)").font(AppFont.body).foregroundStyle(.secondary)
+                        Text(goal.name).font(AppFont.heading)
+                        Text("\(goal.total(on: .now)) / \(goal.dailyTarget)").font(AppFont.title).monospacedDigit()
+                        if between {
+                            afterSet(goal)
+                        } else if asking {
+                            howMany(goal)
+                        } else {
+                            timer
+                        }
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle(challenge.title)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(between ? "End Routine" : "Cancel") { dismiss() }.font(AppFont.bodyBold)
+                }
+            }
+        }
+        #if !os(macOS)
+        .interactiveDismissDisabled(!between)
+        #endif
+        .onAppear {
+            guard !started else { return }
+            started = true
+            // Start at the first exercise not met yet today.
+            index = goals.firstIndex { $0.remaining(on: .now) > 0 } ?? 0
+            setStart = .now
+        }
+    }
+
+    private var timer: some View {
+        VStack(spacing: 20) {
+            TimelineView(.periodic(from: setStart, by: 1)) { context in
+                Text(Duration.seconds(max(context.date.timeIntervalSince(setStart), 0).rounded(.down))
+                    .formatted(.time(pattern: .minuteSecond)))
+                    .font(AppFont.title).monospacedDigit()
+                    .accessibilityLabel("Set time")
+            }
+            Button { asking = true } label: {
+                Text("Finish Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(ButtonBlue.filled)
+        }
+    }
+
+    private func howMany(_ goal: ExerciseGoal) -> some View {
+        VStack(spacing: 16) {
+            Text("How many \(goal.name.lowercased()) in that set?").font(AppFont.bodyBold).multilineTextAlignment(.center)
+            TextField("Reps", text: $typed)
+                .font(AppFont.title).multilineTextAlignment(.center)
+                #if os(iOS)
+                .keyboardType(.numberPad)
+                #endif
+                .onSubmit { save(goal) }
+            Button { save(goal) } label: {
+                Text("Save Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(ButtonBlue.filled)
+            .disabled(count == nil)
+        }
+    }
+
+    @ViewBuilder
+    private func afterSet(_ goal: ExerciseGoal) -> some View {
+        let left = goal.remaining(on: .now)
+        VStack(spacing: 16) {
+            Text(left == 0 ? "Done for today." : "\(left) to go.").font(AppFont.bodyBold)
+                .foregroundStyle(left == 0 ? Color.green : Color.primary)
+            Button { newSet() } label: {
+                Text("Another Set").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .tint(ButtonBlue.text)
+            if let next = nextIndex {
+                Button { index = next; newSet() } label: {
+                    Text("Next: \(goals[next].name)").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(ButtonBlue.filled)
+            } else {
+                Button { dismiss() } label: {
+                    Text("Finish Routine").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(ButtonBlue.filled)
+            }
+        }
+    }
+
+    /// The next exercise after this one that isn't met yet today; nil when every one is met.
+    private var nextIndex: Int? {
+        guard goals.count > 1 else { return nil }
+        for step in 1..<goals.count {
+            let i = (index + step) % goals.count
+            if goals[i].remaining(on: .now) > 0 { return i }
+        }
+        return nil
+    }
+
+    private var count: Int? {
+        guard let n = Int(typed.trimmingCharacters(in: .whitespaces)), n > 0, n <= 100_000 else { return nil }
+        return n
+    }
+
+    private func save(_ goal: ExerciseGoal) {
+        guard let count else { return }
+        let entry = RepEntry(count: count)
+        entry.startedAt = setStart
+        entry.goal = goal
+        context.insert(entry)
+        try? context.save()
+        typed = ""
+        asking = false
+        between = true
+    }
+
+    private func newSet() {
+        between = false
+        asking = false
+        setStart = .now
+    }
+}

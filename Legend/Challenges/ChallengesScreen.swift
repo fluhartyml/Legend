@@ -72,6 +72,7 @@ private struct ChallengeRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(challenge.title).font(AppFont.bodyBold)
             Text(detail).font(AppFont.body).foregroundStyle(.secondary)
+            Text(challenge.activityLine).font(AppFont.body).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
     }
@@ -81,7 +82,7 @@ private struct ChallengeRow: View {
             let done = challenge.isComplete(on: .now) ? " · done today" : ""
             return "Day \(day) of \(challenge.days)\(done)"
         }
-        return challenge.dateRange
+        return challenge.hasStarted ? "Finished" : "Starts \(challenge.startDate.formatted(.dateTime.month(.abbreviated).day()))"
     }
 }
 
@@ -92,11 +93,24 @@ struct ChallengeDetail: View {
     @Environment(\.dismiss) private var dismiss
     let challenge: Challenge
     @State private var confirmDelete = false
+    @State private var routine = false
 
     var body: some View {
         List {
             Section {
                 Text(status).font(AppFont.body)
+            }
+            // REM: amber 219: Start Routine — each exercise in order, a timed set at a time (Routine.swift).
+            if challenge.isActive && !challenge.allGoals.isEmpty && !challenge.isComplete(on: .now) {
+                Section {
+                    Button { routine = true } label: {
+                        Label("Start Routine", systemImage: "play.fill").font(AppFont.bodyBold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
+                    .listRowBackground(Color.clear)
+                }
             }
             ForEach(challenge.sortedGoals) { goal in
                 GoalSection(goal: goal, today: challenge.isActive)
@@ -129,6 +143,7 @@ struct ChallengeDetail: View {
             #endif
         }
         .navigationTitle(challenge.title)
+        .sheet(isPresented: $routine) { RoutineView(challenge: challenge) }
         .confirmationDialog("Delete \(challenge.title)?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 context.delete(challenge)

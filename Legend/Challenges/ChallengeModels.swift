@@ -64,6 +64,15 @@ final class Challenge {
 
     func isComplete(on date: Date) -> Bool { !allGoals.isEmpty && allGoals.allSatisfy { $0.isMet(on: date) } }
 
+    /// When reps were last logged on any of its exercises.
+    var lastLogged: Date? { allGoals.flatMap(\.allEntries).map(\.loggedAt).max() }
+
+    /// REM: amber 219 (Rep Crew 37490da): "Oct 25 – Nov 7 · active 2 hours ago", so new and stale challenges look different.
+    var activityLine: String {
+        let activity = lastLogged.map { "active \($0.formatted(.relative(presentation: .named)))" } ?? "no reps yet"
+        return "\(dateRange) · \(activity)"
+    }
+
     /// Days from the start through today (or the last day) on which every exercise met its goal.
     var completedDays: Int {
         let cal = Calendar.current
