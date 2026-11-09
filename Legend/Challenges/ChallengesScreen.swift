@@ -118,7 +118,7 @@ struct ChallengesScreen: View {
         .navigationTitle("Challenges")
         .task { await share() }
         // REM: amber 232: your points card follows your challenges (Rewards.swift), as Rep Crew's does on each return.
-        .task(id: remindersKey) { await Rewards.sync(challenges, handle: session.me?.handle ?? "") }
+        .task(id: remindersKey) { await Rewards.sync(challenges, handle: session.me?.handle ?? "", locationVerified: session.me?.zipVerified == true) }
         #if !os(tvOS)
         // REM: amber 228 (Rep Crew df5bcd6): the reps-to-go reminders follow every logged rep (RepReminders.swift).
         .task(id: remindersKey) { await RepReminders.reschedule(challenges) }

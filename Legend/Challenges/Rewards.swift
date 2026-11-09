@@ -208,7 +208,7 @@ enum Rewards {
 
     /// Every point this device knows you earned, each with the day it was earned.
     @MainActor
-    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = []) -> [Event] {
+    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = [], locatedOn: Date? = nil) -> [Event] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         var events: [Event] = []
@@ -239,6 +239,14 @@ enum Rewards {
         }
         // Rep Crew's 5 points each day you share to the Lobby (amber 283).
         events += lobbyDays.map { Event(date: $0, points: 5) }
+        // REM: amber 294 (checklist #84), his word 2026-11-02: "maybe they get 5 xp points for each or 10 xp for location
+        // REM: verification 10xp for email verification and 50 xp if you do them all and 100xp bonus if you sign up for the
+        // REM: mailing list", and 2026-11-08: "its a bonus if you do them all then you get more than if you do one at a
+        // REM: time" → 10 location, 10 email, +50 for both (70), 100 mailing list. XP = these points (Rep Level).
+        // REM: Built: 10 for location, once, on the day your ZIP was first read from your location. Email (10) and the
+        // REM: +50 for both come with email verification (amber 118, held for the end of the sheet). There is no
+        // REM: mailing list yet, so its 100 waits for one.
+        if let locatedOn { events.append(Event(date: locatedOn, points: 10)) }
         return events
     }
 
@@ -365,9 +373,13 @@ enum Rewards {
         var points: Int
     }
 
+    /// The day you first verified your ZIP from your location, kept so the 10 points are counted once (amber 294).
+    static let locatedOnKey = "pointsLocatedOn"
+
     /// Works out your points, moves you up or down at the start of a new week, and saves your card.
     @MainActor
-    static func sync(_ challenges: [Challenge], handle: String) async {
+    static func sync(_ challenges: [Challenge], handle: String, locationVerified: Bool = false) async {
+        if locationVerified, defaults.object(forKey: locatedOnKey) == nil { defaults.set(Date.now, forKey: locatedOnKey) }
         guard let myID = await SharedChallenges.crewKey() else { return }
         for challenge in challenges where challenge.isFinished && !challenge.crewID.isEmpty && cachedAwards(challenge.crewID) == nil {
             if let won = await workOutAwards(for: challenge, myID: myID) {
@@ -376,7 +388,8 @@ enum Rewards {
         }
         let lobby = await SharedChallenges.lobbyPosts(crewKey: myID, moderators: SharedChallenges.headCoachIDs) ?? []
         let lobbyDays = Set(lobby.filter { $0.senderID == myID }.map { Calendar.current.startOfDay(for: $0.sentAt) })
-        let events = events(challenges, lobbyDays: lobbyDays)
+        let locatedOn = UserDefaults.standard.object(forKey: locatedOnKey) as? Date
+        let events = events(challenges, lobbyDays: lobbyDays, locatedOn: locatedOn)
         let cal = Calendar.current
         let now = Date.now
         let thisWeek = weekKey(now)
@@ -526,7 +539,7 @@ struct HighScoresView: View {
     }
 
     private func load() async {
-        await Rewards.sync(challenges, handle: session.me?.handle ?? "")
+        await Rewards.sync(challenges, handle: session.me?.handle ?? "", locationVerified: session.me?.zipVerified == true)
         myID = await SharedChallenges.crewKey() ?? ""
         entries = await Rewards.loadCards(crewKey: myID)
         loaded = true
