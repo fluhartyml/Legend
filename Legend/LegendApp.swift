@@ -11,6 +11,9 @@ import SwiftUI
 
 @main
 struct LegendApp: App {
+    // REM: amber 271: Reply / Reply All from a crew message's notification (CrewMessages.swift).
+    init() { CrewReplies.shared.install() }
+
     var body: some Scene {
         WindowGroup {
             // REM: the logon sequence comes first (Shuttle, then the Application for new callers), then the five tabs.

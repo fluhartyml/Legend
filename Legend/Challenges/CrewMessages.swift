@@ -1,0 +1,270 @@
+//
+//  CrewMessages.swift
+//  Legend
+//
+//  Short messages on a shared challenge: the leader's announcements, anyone's message to the crew, and Reply (the
+//  sender only) or Reply All (the whole crew) — in the app, or typed right into the notification on iPhone and iPad.
+//
+//  REM: amber 271 (checklist #61, Rep Crew 88e220b, 63134f1). Settled 2026-11-08: Rep Crew's features merge into Legend.
+//  REM: His Rep Crew design, 2026-10-22: short motivational messages, not a chat; the leader sends announcements, anyone
+//  REM: can message the whole crew, and a notification can be answered from the lock screen with Reply or Reply All.
+//  REM: Rep Crew's own record type in its container (his 21:1x "keep using the rep crew icloud container"), so a crew
+//  REM: talks across both apps and nothing new goes into iCloud's schema:
+//    CrewMessage  crewID, text, senderID, senderName, kind, toID ("all" or one person), sentAt, title
+//  REM: Legend's own subscription IDs ("legend-crew-<id>", "legend-replies"), so Rep Crew's in the same container are
+//  REM: left alone. Notify Me is a switch per challenge, right here (on by default, like Rep Crew's).
+//  REM: Apple TV has no typed notification replies, and Legend on the Mac has no push yet: both answer in the app.
+//  REM: Someone the leader banned (amber 267) is hidden. Removing messages and must-read come with lines 272–273.
+
+import CloudKit
+import SwiftUI
+import UserNotifications
+
+struct CrewMessage: Identifiable, Equatable {
+    enum Kind: String { case announcement, announcementOneWay, message, reply }
+
+    let id: String
+    let crewID: String
+    let text: String
+    let senderID: String
+    let senderName: String
+    let kind: Kind
+    let toID: String
+    let sentAt: Date
+
+    static let everyone = "all"
+    var canReply: Bool { kind != .announcementOneWay }
+}
+
+extension SharedChallenges {
+    static func sendMessage(_ text: String, crewID: String, kind: CrewMessage.Kind, to toID: String = CrewMessage.everyone,
+                            senderName: String, crewKey: String) async -> Bool {
+        let record = CKRecord(recordType: "CrewMessage")
+        record["crewID"] = crewID
+        record["text"] = text
+        record["senderID"] = crewKey
+        record["senderName"] = senderName
+        record["kind"] = kind.rawValue
+        record["toID"] = toID
+        record["sentAt"] = Date.now
+        switch kind {
+        case .announcement, .announcementOneWay: record["title"] = "📣 \(senderName)"
+        case .message: record["title"] = senderName
+        case .reply: record["title"] = "\(senderName) replied"
+        }
+        return (try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)) != nil
+    }
+
+    /// The crew's last ten messages that are yours to see: everything to all, plus replies to or from you.
+    /// A message counts only when its sender made it.
+    static func crewMessages(crewID: String, leaderID: String, crewKey: String) async -> [CrewMessage] {
+        let query = CKQuery(recordType: "CrewMessage", predicate: NSPredicate(format: "crewID == %@", crewID))
+        guard let (results, _) = try? await space.records(matching: query, resultsLimit: 100) else { return [] }
+        let banned = await banned(crewID: crewID, leaderID: leaderID, crewKey: crewKey)
+        return results.compactMap { id, result -> CrewMessage? in
+            guard let record = try? result.get(), let kind = (record["kind"] as? String).flatMap(CrewMessage.Kind.init),
+                  let sender = record["senderID"] as? String, creator(of: record, crewKey: crewKey) == sender,
+                  !banned.contains(sender) else { return nil }
+            return CrewMessage(id: id.recordName, crewID: crewID, text: record["text"] as? String ?? "",
+                               senderID: sender, senderName: record["senderName"] as? String ?? "",
+                               kind: kind, toID: record["toID"] as? String ?? CrewMessage.everyone,
+                               sentAt: record["sentAt"] as? Date ?? record.creationDate ?? .distantPast)
+        }
+        .filter { $0.toID == CrewMessage.everyone || $0.toID == crewKey || $0.senderID == crewKey }
+        .sorted { $0.sentAt > $1.sentAt }
+        .prefix(10).map { $0 }
+    }
+
+    // MARK: Notifications
+
+    static func notifyKey(_ crewID: String) -> String { "legend-crew-notify-\(crewID)" }
+    static func notifies(_ crewID: String) -> Bool { UserDefaults.standard.object(forKey: notifyKey(crewID)) as? Bool ?? true }
+
+    /// This challenge's messages to everyone, and replies to you, as notifications (or not). Safe to run every time.
+    static func subscribeToMessages(crewID: String, crewKey: String, on: Bool) async {
+        #if !os(tvOS)
+        let crewSub = "legend-crew-\(crewID)"
+        guard on else {
+            _ = try? await space.modifySubscriptions(saving: [], deleting: [crewSub])
+            return
+        }
+        let toAll = CKQuerySubscription(recordType: "CrewMessage",
+                                        predicate: NSPredicate(format: "crewID == %@ AND toID == %@", crewID, CrewMessage.everyone),
+                                        subscriptionID: crewSub, options: [.firesOnRecordCreation])
+        toAll.notificationInfo = messageInfo()
+        let replies = CKQuerySubscription(recordType: "CrewMessage",
+                                          predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, CrewMessage.Kind.reply.rawValue),
+                                          subscriptionID: "legend-replies", options: [.firesOnRecordCreation])
+        replies.notificationInfo = messageInfo()
+        _ = try? await space.modifySubscriptions(saving: [toAll, replies], deleting: [])
+        #endif
+    }
+
+    #if !os(tvOS)
+    private static func messageInfo() -> CKSubscription.NotificationInfo {
+        let info = CKSubscription.NotificationInfo()
+        info.titleLocalizationKey = "%1$@"
+        info.titleLocalizationArgs = ["title"]
+        info.alertLocalizationKey = "%1$@"
+        info.alertLocalizationArgs = ["text"]
+        info.soundName = "default"
+        info.category = CrewReplies.category
+        // What a Reply / Reply All from the notification needs to know.
+        info.desiredKeys = ["crewID", "senderID", "senderName", "kind"]
+        return info
+    }
+    #endif
+}
+
+// MARK: - Reply / Reply All from the notification
+
+/// REM: a delegate also lets notifications show while Legend is open (without one, iOS keeps them quiet in front).
+final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = CrewReplies()
+    static let category = "LEGEND_CREW_MESSAGE"
+    static let senderNameKey = "legend-crew-sender-name"
+
+    /// Called once at launch (LegendApp).
+    func install() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        #if !os(tvOS)
+        let reply = UNTextInputNotificationAction(identifier: "reply", title: "Reply", options: [],
+                                                  textInputButtonTitle: "Send", textInputPlaceholder: "Reply to the sender")
+        let replyAll = UNTextInputNotificationAction(identifier: "replyAll", title: "Reply All", options: [],
+                                                     textInputButtonTitle: "Send", textInputPlaceholder: "Reply to the crew")
+        center.setNotificationCategories([UNNotificationCategory(identifier: Self.category, actions: [reply, replyAll],
+                                                                 intentIdentifiers: [], options: [])])
+        #endif
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
+        -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    #if !os(tvOS)
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let typed = response as? UNTextInputNotificationResponse,
+              let note = CKNotification(fromRemoteNotificationDictionary: response.notification.request.content.userInfo)
+                as? CKQueryNotification,
+              let fields = note.recordFields,
+              let crewID = fields["crewID"] as? String, let senderID = fields["senderID"] as? String else { return }
+        let text = typed.userText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let me = await SharedChallenges.crewKey() else { return }
+        let name = UserDefaults.standard.string(forKey: Self.senderNameKey) ?? "A member"
+        let toAll = response.actionIdentifier == "replyAll"
+        _ = await SharedChallenges.sendMessage(text, crewID: crewID, kind: toAll ? .message : .reply,
+                                               to: toAll ? CrewMessage.everyone : senderID, senderName: name, crewKey: me)
+    }
+    #endif
+}
+
+// MARK: - On a challenge's page
+
+struct CrewMessagesSection: View {
+    let challenge: SharedChallenge
+    let crewKey: String
+    @EnvironmentObject private var session: Session
+    @State private var messages: [CrewMessage] = []
+    @State private var draft = ""
+    /// Who the draft goes to: nil = everyone; a message = Reply to its sender only.
+    @State private var replyingTo: CrewMessage?
+    /// Reply All: a message to everyone, never an announcement, even from the leader.
+    @State private var replyAll = false
+    @State private var sending = false
+    @State private var problem: String?
+    @State private var notify = true
+
+    private var isLeader: Bool { challenge.leaderID == crewKey }
+    private var handle: String { session.me?.handle ?? "A member" }
+
+    var body: some View {
+        Section {
+            if messages.isEmpty {
+                EmptyLine("No messages yet.", icon: "bubble.left")
+            }
+            ForEach(messages) { message in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        if message.kind == .announcement || message.kind == .announcementOneWay {
+                            Image(systemName: "megaphone.fill").accessibilityLabel("Announcement")
+                        }
+                        Text(message.senderID == crewKey ? "You" : message.senderName).font(AppFont.bodyBold)
+                        if message.kind == .reply { Text("· reply").font(AppFont.body).foregroundStyle(.secondary) }
+                        Spacer()
+                        Text(message.sentAt, style: .relative).font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    Text(message.text).font(AppFont.body)
+                    if message.canReply && message.senderID != crewKey {
+                        HStack(spacing: 20) {
+                            Button("Reply") { replyingTo = message; replyAll = false }.font(AppFont.bodyBold)
+                            Button("Reply All") { replyingTo = nil; replyAll = true }.font(AppFont.bodyBold)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if replyingTo != nil || replyAll {
+                    HStack {
+                        Text(replyingTo.map { "Reply to \($0.senderName)" } ?? "Reply All").font(AppFont.body).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Cancel Reply") { replyingTo = nil; replyAll = false }.font(AppFont.body).buttonStyle(.borderless)
+                    }
+                }
+                TextField(replyingTo != nil || replyAll ? "Your reply" : isLeader ? "Your announcement" : "Your message to the crew",
+                          text: $draft, axis: .vertical)
+                    .font(AppFont.body)
+                    .accessibilityIdentifier("crewMessageDraft")
+                Button { Task { await send() } } label: {
+                    Label(replyingTo != nil || replyAll ? "Send Reply" : isLeader ? "Send an Announcement" : "Message the Crew",
+                          systemImage: isLeader && replyingTo == nil && !replyAll ? "megaphone.fill" : "paperplane.fill")
+                        .font(AppFont.bodyBold)
+                }
+                .buttonStyle(.borderless)
+                .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityIdentifier("crewMessageSend")
+            }
+            #if !os(tvOS)
+            Toggle(isOn: $notify) { Text("Notify Me").font(AppFont.bodyBold) }
+                .onChange(of: notify) { _, on in
+                    UserDefaults.standard.set(on, forKey: SharedChallenges.notifyKey(challenge.id))
+                    Task { await SharedChallenges.subscribeToMessages(crewID: challenge.id, crewKey: crewKey, on: on) }
+                }
+            #endif
+            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+        } header: {
+            Text("Crew Messages").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        .task(id: challenge.id) {
+            UserDefaults.standard.set(handle, forKey: CrewReplies.senderNameKey)
+            notify = SharedChallenges.notifies(challenge.id)
+            await SharedChallenges.subscribeToMessages(crewID: challenge.id, crewKey: crewKey, on: notify)
+            await load()
+        }
+    }
+
+    private func load() async {
+        messages = await SharedChallenges.crewMessages(crewID: challenge.id, leaderID: challenge.leaderID, crewKey: crewKey)
+    }
+
+    private func send() async {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        sending = true
+        problem = nil
+        let kind: CrewMessage.Kind = replyingTo != nil ? .reply : isLeader && !replyAll ? .announcement : .message
+        if await SharedChallenges.sendMessage(text, crewID: challenge.id, kind: kind,
+                                              to: replyingTo?.senderID ?? CrewMessage.everyone, senderName: handle, crewKey: crewKey) {
+            draft = ""
+            replyingTo = nil
+            replyAll = false
+            await load()
+        } else {
+            problem = "That didn't send. Check iCloud in Settings and try again."
+        }
+        sending = false
+    }
+}

@@ -58,6 +58,10 @@ struct SharedBoardScreen: View {
             }
             // REM: amber 215: Ask to Join, on a challenge that isn't yours.
             if showsJoin { AskToJoinSection(challenge: challenge) }
+            // REM: amber 271: the leader and the crew's members talk here (CrewMessages.swift).
+            if let myCrewKey, challenge.leaderID == myCrewKey || rows.contains(where: { $0.id == myCrewKey && !$0.disqualified }) {
+                CrewMessagesSection(challenge: challenge, crewKey: myCrewKey)
+            }
             if let day = challenge.dayNumber {
                 Section {
                     if rows.isEmpty {
