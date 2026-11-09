@@ -18,6 +18,8 @@ import SwiftUI
 
 struct TrendCards: View {
     let challenges: [Challenge]
+    /// The day the header (DayHeader, amber 007) has chosen. The cards show it and the six days before.
+    var day: Date = .now
 
     /// The units your challenges count, in the units' own order.
     private var units: [ExerciseUnit] {
@@ -27,7 +29,7 @@ struct TrendCards: View {
 
     var body: some View {
         ForEach(units) { unit in
-            TrendCard(unit: unit, entries: challenges.flatMap(\.allGoals).filter { $0.unit == unit }.flatMap(\.allEntries))
+            TrendCard(unit: unit, day: day, entries: challenges.flatMap(\.allGoals).filter { $0.unit == unit }.flatMap(\.allEntries))
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
         }
@@ -36,6 +38,7 @@ struct TrendCards: View {
 
 private struct TrendCard: View {
     let unit: ExerciseUnit
+    let day: Date
     let entries: [RepEntry]
 
     private struct Day: Identifiable {
@@ -44,10 +47,10 @@ private struct TrendCard: View {
         var id: Date { date }
     }
 
-    /// The last seven days, oldest first, today last.
+    /// The chosen day and the six before it, oldest first.
     private var days: [Day] {
         let cal = Calendar.current
-        let today = cal.startOfDay(for: .now)
+        let today = cal.startOfDay(for: day)
         return (0..<7).reversed().compactMap { back in
             guard let day = cal.date(byAdding: .day, value: -back, to: today) else { return nil }
             let count = entries.filter { cal.isDate($0.loggedAt, inSameDayAs: day) }.reduce(0) { $0 + $1.count }
@@ -64,7 +67,8 @@ private struct TrendCard: View {
                 Spacer()
                 Text(unit.amount(today)).font(AppFont.title).monospacedDigit()
             }
-            Text("Today").font(AppFont.body).foregroundStyle(.secondary)
+            Text(Calendar.current.isDateInToday(day) ? "Today" : day.formatted(.dateTime.weekday(.wide).month().day()))
+                .font(AppFont.body).foregroundStyle(.secondary)
             Chart(week) { day in
                 BarMark(x: .value("Day", day.date, unit: .day),
                         y: .value(unit.title, Double(day.count) / Double(unit.scale)))
@@ -76,7 +80,7 @@ private struct TrendCard: View {
                 }
             }
             .frame(height: 120)
-            .accessibilityLabel("Last seven days")
+            .accessibilityLabel("Seven days")
             .accessibilityValue(week.map { "\($0.date.formatted(.dateTime.weekday(.wide))) \(unit.label($0.count))" }
                 .joined(separator: ", "))
         }

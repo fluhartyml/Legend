@@ -15,6 +15,7 @@ import SwiftUI
 struct ChallengesScreen: View {
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     @State private var creating = false
+    @State private var day = Calendar.current.startOfDay(for: .now)
 
     private var active: [Challenge] { challenges.filter(\.isActive) }
     private var upcoming: [Challenge] { challenges.filter { !$0.hasStarted } }
@@ -35,8 +36,10 @@ struct ChallengesScreen: View {
             }
             #endif
             // REM: amber 005: the card stack — today's number and the last seven days for each thing you count.
+            // REM: amber 007: the day-by-day header above the cards; the cards follow the chosen day.
             if !challenges.isEmpty {
-                Section { TrendCards(challenges: challenges) }
+                Section { DayHeader(challenges: challenges, day: $day) }
+                Section { TrendCards(challenges: challenges, day: day) }
             }
             if challenges.isEmpty {
                 Section {
