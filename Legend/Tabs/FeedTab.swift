@@ -20,7 +20,8 @@ struct FeedTab: View {
     var body: some View {
         MenuFrame(page: "Feed") {
             if session.me != nil {
-                NewPostButton(posted: $posted)
+                // REM: amber 153 / 153.1, Legend 65 (Nov 2): "Tabs at top feed in middle and text box to compose a message
+                // REM: and post button below. Use highlight color." The New Post button moved to the compose bar below.
                 Section {
                     Picker("Feed", selection: $following) {
                         Text("Everything").tag(false)
@@ -43,8 +44,66 @@ struct FeedTab: View {
             }
         }
         .refreshable { await session.loadFriends() }
+        #if !os(tvOS)
+        .safeAreaInset(edge: .bottom) {
+            if session.me != nil { FeedComposeBar(posted: $posted) }
+        }
+        #endif
     }
 }
+
+#if !os(tvOS)
+/// Amber 153: the compose box along the bottom of the Feed, with Post below it in the highlight color.
+/// A picture still goes through the full New Post sheet (the photo button opens it).
+struct FeedComposeBar: View {
+    @EnvironmentObject private var session: Session
+    @Binding var posted: Int
+    @State private var draft = ""
+    @State private var working = false
+    @State private var composing = false
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("What's new?", text: $draft, axis: .vertical)
+                .font(AppFont.body).lineLimit(1...5)
+                .padding(10)
+                .background(.background, in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityIdentifier("feedCompose")
+            HStack {
+                Button { composing = true } label: { Label("Picture", systemImage: "photo").font(AppFont.body) }
+                    .buttonStyle(.bordered).tint(ButtonBlue.text)
+                Spacer()
+                if working { ProgressView() }
+                Button { Task { await post() } } label: {
+                    Label("Post", systemImage: "paperplane.fill").font(AppFont.bodyBold)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(ButtonBlue.filled)
+                .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+        }
+        .padding(12)
+        .background(.bar)
+        .sheet(isPresented: $composing) { ComposePost { posted += 1 } }
+    }
+
+    private func post() async {
+        guard let me = session.me, let key = session.myKey else { return }
+        working = true
+        do {
+            try await Board.post(draft.trimmingCharacters(in: .whitespacesAndNewlines), handle: me.handle, myKey: key)
+            draft = ""
+            posted += 1
+            problem = nil
+        } catch {
+            problem = Board.explain(error)
+        }
+        working = false
+    }
+}
+#endif
 
 /// A big New Post button and its compose sheet, at the top of the Feed and Profile tabs.
 /// REM: his feedback, build 57 (2026-11-02, as navyd1ver): "This post is burried and not conspicuous. It should be on the
