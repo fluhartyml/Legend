@@ -135,6 +135,8 @@ struct CallerSettings: View {
                 RemindersSection()
                 // REM: amber 228: reminders of what's left today, as often as you choose (RepReminders.swift).
                 RepRemindersSection()
+                // REM: amber 234: Beginner, Intermediate, Advanced — your starting league (Rewards.swift).
+                FitnessLevelSection()
 
                 Section {
                     // REM: amber 003.1: the setup checklist, changeable here (ExerciseKinds.swift).

@@ -15,7 +15,7 @@
 //  REM: 50 finishing a challenge with the goal met on at least half its days · awards when a shared challenge ends: Most
 //  REM: Reps 100 · Iron Streak 75 · Early Bird 75 · Every Day 50. Rep Level = 1 + every 100 points.
 //  REM: NOT IN LEGEND (yet): Rep Crew's widget (25) and Lobby share (5) points — Legend has neither; each joins with its
-//  REM: screen. League start from Rep Crew's Lobby fitness level — Legend has none, so everyone starts in Beginner.
+//  REM: screen. The starting league comes from Settings → Your Level (amber 234).
 //  REM: Rep Crew's banned list and blocks — Legend's blocks are Legend member keys, which Rep Crew's container doesn't
 //  REM: know (same gap as 214); they come with the move back to Rep Crew.
 //  REM: NO SERVER, NO NEW iCLOUD TYPE (his word 21:3x). Each device works out its own points and saves one card in Rep
@@ -36,6 +36,77 @@ enum League: String, CaseIterable, Codable, Identifiable {
     var title: String { rawValue.capitalized }
     var up: League? { self == .beginner ? .intermediate : self == .intermediate ? .advanced : nil }
     var down: League? { self == .advanced ? .intermediate : self == .intermediate ? .beginner : nil }
+}
+
+/// How hard you train: Beginner, Intermediate, Advanced. It sets the league you start in.
+/// REM: amber 234 (checklist #24, Rep Crew e706105), his word 2026-10-29: "beginner intermediate and advanced" — the same
+/// REM: three as the leagues. Same raw values and key ("fitnessLevel") as Rep Crew; Rep Crew's old four still read
+/// REM: (Starter → Beginner, Steady → Intermediate, Strong or Elite → Advanced). Rep Crew picks it in the Lobby; Legend
+/// REM: has no Lobby, so it's in Settings. Your league moves on its own after your first week.
+enum FitnessLevel: CaseIterable, Identifiable, RawRepresentable {
+    case beginner, intermediate, advanced
+
+    static let key = "fitnessLevel"
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "beginner", "starter": self = .beginner
+        case "intermediate", "steady": self = .intermediate
+        case "advanced", "strong", "elite": self = .advanced
+        default: return nil
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .beginner: "beginner"
+        case .intermediate: "intermediate"
+        case .advanced: "advanced"
+        }
+    }
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+
+    var blurb: String {
+        switch self {
+        case .beginner: "Just getting going: walks, light moves"
+        case .intermediate: "Working out most weeks"
+        case .advanced: "Training hard and often"
+        }
+    }
+
+    var league: League {
+        switch self {
+        case .beginner: .beginner
+        case .intermediate: .intermediate
+        case .advanced: .advanced
+        }
+    }
+}
+
+/// Settings → Your Level.
+struct FitnessLevelSection: View {
+    @AppStorage(FitnessLevel.key) private var stored = FitnessLevel.beginner.rawValue
+    private var level: FitnessLevel { FitnessLevel(rawValue: stored) ?? .beginner }
+
+    var body: some View {
+        Section {
+            Picker(selection: $stored) {
+                ForEach(FitnessLevel.allCases) { Text($0.title).font(AppFont.body).tag($0.rawValue) }
+            } label: {
+                Text("Level").font(AppFont.body)
+            }
+            .accessibilityIdentifier("fitnessLevel")
+            Text(level.blurb).font(AppFont.body).foregroundStyle(.secondary)
+        } header: {
+            Text("Your Level").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            Text("Sets the league you start in on High Scores. After your first week, the league moves with your points.").font(AppFont.body)
+        }
+        // An old saved level ("steady") matches no picker tag; rewrite it once as its new name.
+        .onAppear { if stored != level.rawValue { stored = level.rawValue } }
+    }
 }
 
 enum Award: String, CaseIterable, Codable, Identifiable {
@@ -122,7 +193,11 @@ enum Rewards {
         return "\(cal.component(.yearForWeekOfYear, from: date))-W\(cal.component(.weekOfYear, from: date))"
     }
 
-    static var league: League { League(rawValue: defaults.string(forKey: leagueKey) ?? "") ?? .beginner }
+    /// Your league; before your first week it's where your level puts you (amber 234).
+    static var league: League {
+        if let saved = defaults.string(forKey: leagueKey), let league = League(rawValue: saved) { return league }
+        return (FitnessLevel(rawValue: defaults.string(forKey: FitnessLevel.key) ?? "") ?? .beginner).league
+    }
 
     // MARK: Points
 
@@ -361,7 +436,7 @@ struct HighScoresView: View {
     @State private var myID = ""
     @State private var loaded = false
 
-    private var league: League { League(rawValue: leagueRaw) ?? .beginner }
+    private var league: League { League(rawValue: leagueRaw) ?? Rewards.league }
     private var me: RewardCard? { entries.first { $0.id == myID }?.card }
     private var thisWeek: String { Rewards.weekKey(.now) }
 
