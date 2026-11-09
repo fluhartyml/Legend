@@ -15,7 +15,10 @@
 import Foundation
 
 enum ExerciseUnit: String, CaseIterable, Identifiable {
-    case reps, steps, minutes, miles, laps, calories
+    // REM: amber 226 (Rep Crew 423a539): SKIPS — Smitty's idea, his word 2026-11-01: the "i didn't eat. . . " challenge, "it
+    // REM: can be infinite in possibilities for i didnt eat" · "yes build the i didn't eat challenge". One skip = one time you
+    // REM: passed on something. Same raw value as Rep Crew's, stored in the existing unitName field: nothing to deploy.
+    case reps, steps, minutes, miles, laps, calories, skips
 
     var id: String { rawValue }
 
@@ -39,6 +42,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .miles: one ? "mile" : "miles"
         case .laps: one ? "lap" : "laps"
         case .calories: one ? "calorie" : "calories"
+        case .skips: one ? "skip" : "skips"
         }
         return "\(amount(count)) \(word)"
     }
@@ -59,6 +63,7 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .miles: [5, 10]   // half a mile, one mile
         case .laps: [1, 5]
         case .calories: [10, 100]
+        case .skips: [1]
         }
     }
 
@@ -81,10 +86,14 @@ enum ExerciseUnit: String, CaseIterable, Identifiable {
         case .miles: 20
         case .laps: 10
         case .calories: 100
+        case .skips: 1
         }
     }
 
     var takesDecimal: Bool { scale > 1 }
+
+    /// Counted by tapping, never timed: Start Routine skips it.
+    var isTimed: Bool { self != .skips }
 }
 
 extension ExerciseGoal {

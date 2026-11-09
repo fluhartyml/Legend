@@ -546,6 +546,21 @@ struct NewChallenge: View {
                     Button { exercises.append(Draft()) } label: {
                         Label("Add Exercise", systemImage: "plus").font(AppFont.bodyBold)
                     }
+                    // REM: amber 226 (Rep Crew 423a539): Smitty's "I didn't eat…" challenge (his word 2026-11-01). Finish
+                    // REM: the sentence; add as many as you like. Counts skips; switch Counts to Calories for the calorie race.
+                    Button {
+                        var draft = Draft()
+                        draft.name = "I didn't eat "
+                        draft.unit = .skips
+                        draft.target = 1
+                        if exercises.count == 1, exercises[0].name.trimmingCharacters(in: .whitespaces).isEmpty {
+                            exercises[0] = draft
+                        } else {
+                            exercises.append(draft)
+                        }
+                    } label: {
+                        Label("I Didn't Eat…", systemImage: "fork.knife").font(AppFont.bodyBold)
+                    }
                 }
             }
             .navigationTitle("New Challenge")

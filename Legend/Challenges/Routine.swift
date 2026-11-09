@@ -31,7 +31,8 @@ struct RoutineView: View {
     /// Health said no to saving the last set (iPhone and iPad). The set is still logged.
     @State private var healthNote: String?
 
-    private var goals: [ExerciseGoal] { challenge.sortedGoals }
+    // REM: amber 226: a skips exercise ("I didn't eat…") has nothing to time.
+    private var goals: [ExerciseGoal] { challenge.sortedGoals.filter(\.unit.isTimed) }
 
     var body: some View {
         NavigationStack {
