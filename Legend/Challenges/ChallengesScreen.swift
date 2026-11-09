@@ -203,6 +203,10 @@ struct ChallengeDetail: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            #if !os(tvOS)
+            // REM: amber 224: Every day, or the weekdays you pick (MyWeek.swift).
+            if !challenge.isFinished { MyWeekSection(challenge: challenge) }
+            #endif
             // REM: amber 215: requests to join, for the leader to Approve or Decline.
             JoinRequestsSection(challenge: challenge)
             ForEach(challenge.sortedGoals) { goal in

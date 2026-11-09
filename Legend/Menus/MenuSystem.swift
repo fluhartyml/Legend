@@ -119,7 +119,7 @@ enum MenuID: String, CaseIterable, Identifiable {
             return [
                 MenuItemSpec(key: "doors", title: "Doors", icon: "flag.checkered", renegade: "DD", group: "Doors"),
                 MenuItemSpec(key: "newDoor", title: "New Door", icon: "plus.circle.fill", group: "Doors"),
-                MenuItemSpec(key: "myWeek", title: "My Week", icon: "calendar", group: "Plans"),
+                MenuItemSpec(key: "myWeek", title: "My Week", icon: "calendar", group: "Plans") { AnyView(MyWeekScreen()) },  // amber 224
                 MenuItemSpec(key: "quests", title: "Quests", icon: "rosette", group: "Plans"),
             ]
         case .files:

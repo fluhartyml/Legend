@@ -80,7 +80,12 @@ enum Badge: String, CaseIterable, Identifiable {
         var day = cal.startOfDay(for: first), run = 0, best = 0
         let today = cal.startOfDay(for: .now)
         while day <= today {
-            if challenges.contains(where: { $0.dayNumber(on: day) != nil && $0.isComplete(on: day) }) {
+            // REM: amber 224, his Rep Crew streak rule: a day none of your running challenges is on (My Week) is
+            // REM: skipped — it neither counts nor breaks the streak.
+            let due = challenges.filter { $0.dayNumber(on: day) != nil && $0.isScheduled(on: day) }
+            if due.isEmpty {
+                // rest day
+            } else if due.contains(where: { $0.isComplete(on: day) }) {
                 run += 1; best = max(best, run)
             } else if day < today {
                 run = 0
