@@ -8,6 +8,7 @@
 //  REM: merge ruling. Line 192, his word 2026-11-08: challenges are their own menu, not Doors, and any user can make one.
 //  REM: Line 212: the rep buttons (+5, +10, Other, + daily goal) and undo on the to-go line.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftData
 import SwiftUI
@@ -589,7 +590,7 @@ struct NewChallenge: View {
                 Section {
                     Toggle(isOn: $isPublic) { Text("Public").font(AppFont.body) }
                 } header: { header("Who can see it") } footer: {
-                    Text(isPublic ? "Everyone on the board sees this challenge and its board of today's reps."
+                    Text(isPublic ? "Everyone in the crew sees this challenge and its leaderboard of today's reps."
                                   : "Only you see this challenge.")
                         .font(AppFont.body)
                 }

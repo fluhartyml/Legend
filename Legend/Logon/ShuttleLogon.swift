@@ -6,6 +6,7 @@
 //  of Renegade's choices at once, O1 "sign in" for a known caller and O2 "new user" for everyone else.
 //  REM: his word, 2026-10-30: Sign in with Apple must ask for an email address, Share My Email or Hide My Email,
 //  "but an email address".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import AuthenticationServices
 import SwiftUI
@@ -39,7 +40,7 @@ struct ShuttleLogon: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(systemName.name).font(AppFont.title)
                     BuildLine()
-                    Text("Shuttle Logon").font(AppFont.heading).foregroundStyle(.secondary)
+                    Text("Welcome Screen").font(AppFont.heading).foregroundStyle(.secondary)
                 }
                 if background { Spacer(minLength: 0) }
             }
@@ -91,7 +92,7 @@ struct ShuttleLogon: View {
             VStack(spacing: 16) {
                 // REM: his word, 2026-10-30: the Shuttle needs a way to reach the Sysop, for someone banned or locked out.
                 Button { contacting = true } label: {
-                    Label("Contact the Sysop", systemImage: "envelope.fill").font(AppFont.bodyBold)
+                    Label("Contact the Head Coach", systemImage: "envelope.fill").font(AppFont.bodyBold)
                 }
                 .frame(maxWidth: .infinity)
                 // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").

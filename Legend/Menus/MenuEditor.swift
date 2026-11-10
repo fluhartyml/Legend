@@ -7,6 +7,7 @@
 //  REM: his words, 2026-11-01: "one swift page per menu and every menu is configurable by the sysop" · "we will need a
 //  graphical user interface" · "yes build the menu editor". The Menu Editor wears his monitor picture (Image Playground,
 //  byte for byte), swappable like every picture.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -16,7 +17,7 @@ struct MenuEditor: View {
     var body: some View {
         MenuFrame(page: "Menu Editor", image: .menuEditor, placeholder: true) {
             if !session.isSysop {
-                Section { Text("Only the Sysop edits the menus.").font(AppFont.body) }
+                Section { Text("Only the head coach edits the menus.").font(AppFont.body) }
             } else {
                 Section {
                     ForEach(MenuID.allCases) { menu in
@@ -248,7 +249,7 @@ private struct ItemEditor: View {
                 .autocorrectionDisabled()
             if let command = spec.command {
                 if command.isSysopOnly {
-                    Text("Who sees it: the Sysop only").font(AppFont.body).foregroundStyle(.secondary)
+                    Text("Who sees it: the head coach only").font(AppFont.body).foregroundStyle(.secondary)
                 } else {
                     // REM: a command's rule lives in Security Levels; editing it here edits it there (one place).
                     RuleField(title: "Who sees it (empty = everyone)", rule: Binding(

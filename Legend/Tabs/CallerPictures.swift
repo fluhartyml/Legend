@@ -5,6 +5,7 @@
 //  A caller's banner with their profile picture on it, at the top of every profile (yours and theirs).
 //  REM: his feedback, build 56 (2026-11-02): "Why isn't there a banner image or an avatar profile picture here?"
 //  Your own: tap Change Picture / Change Banner under it. Kept in memory once seen, so lists don't refetch.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import CoreGraphics
 import PhotosUI
@@ -150,8 +151,8 @@ struct SysopPictureButtons: View {
     var body: some View {
         Group {
             Text(isSet ? "You set this picture. Everyone sees it in place of theirs, them included."
-                 : pictures.hasOwnAvatar(key) ? "As Sysop you can show a picture in place of theirs, everywhere on the system."
-                 : "They have no picture. As Sysop you can give them one.")
+                 : pictures.hasOwnAvatar(key) ? "As head coach you can show a picture in place of theirs, everywhere on the system."
+                 : "They have no picture. As head coach you can give them one.")
                 .font(AppFont.body).foregroundStyle(.secondary)
             Button { choosingMedia = true } label: {
                 Label("Their Picture from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
@@ -219,7 +220,7 @@ struct SysopPictureButtons: View {
             try await Board.saveSysopAvatar(data, for: key)
             pictures.setSysopAvatar(data.flatMap(BoardImages.cgImage(from:)), for: key)
             note = data == nil ? "Their own picture shows again." : "Saved. Everyone on the system sees it."
-            session.log(data == nil ? "%UN took off a caller's profile picture" : "%UN set a caller's profile picture")
+            session.log(data == nil ? "%UN took off a user's profile picture" : "%UN set a user's profile picture")
         } catch {
             note = Board.explain(error)
         }
@@ -279,7 +280,7 @@ struct CallerPictureButtons: View {
     @ViewBuilder
     private func pickers(_ key: String) -> some View {
         #if os(tvOS)
-        Text("Upload new pictures from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+        Text("Upload new pictures from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
         #else
         PhotosPicker(selection: $avatarPick, matching: .images) {
             Label(pictures.avatars[key] == nil ? "Choose Profile Picture" : "Change Profile Picture", systemImage: "person.crop.circle")

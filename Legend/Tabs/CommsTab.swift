@@ -7,6 +7,7 @@
 //  never jump to the sender's profile.
 //  REM: his feedback, build 56 (2026-11-02): "Can legend app have an IRC or realtime chat feature? I want FaceTime user
 //  directories of something here" → "build both and include imessage".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -30,7 +31,7 @@ struct CommsTab: View {
             Section {
                 if session.can(.teleconference) {
                     NavigationLink { Teleconference() } label: {
-                        MenuRow(title: "Teleconference", icon: "bubble.left.and.bubble.right.fill")
+                        MenuRow(title: "Live Chat", icon: "bubble.left.and.bubble.right.fill")
                     }
                 }
                 NavigationLink { FaceTimeDirectory() } label: {
@@ -90,7 +91,7 @@ struct Teleconference: View {
             .padding()
             #endif
         }
-        .navigationTitle("Teleconference")
+        .navigationTitle("Live Chat")
         .task {
             while !Task.isCancelled {
                 await load()
@@ -116,7 +117,7 @@ struct Teleconference: View {
         sending = true
         do {
             try await Board.sayInChat(String(text.prefix(500)), handle: me.handle, myKey: key)
-            session.log("%UN in Teleconference: \"\(String(text.prefix(120)))\"")
+            session.log("%UN in Live Chat: \"\(String(text.prefix(120)))\"")
             draft = ""
             session.touchPresence()
             await load()

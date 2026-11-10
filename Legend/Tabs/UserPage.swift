@@ -11,6 +11,7 @@
 //  REM: his words, 2026-11-02: "the profile being in two frames the top frame being the actual profile being editable in
 //  place and the feed underneath. i want that feed to be that users \"personal\" feed of only her and her friends she
 //  follows. i want the feed tab to be the public feed of everyone" · "yes build it in legend first".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -65,9 +66,9 @@ struct ProfileFrame: View {
                     if !shown.realName.isEmpty { Text(shown.realName).font(AppFont.body).foregroundStyle(.secondary) }
                 }
                 if session.system?.sysop == caller.id {
-                    Text("Sysop").font(AppFont.bodyBold)
+                    Text("Head Coach").font(AppFont.bodyBold)
                 } else if session.system?.coSysops.contains(caller.id) == true {
-                    Text("Co-Sysop").font(AppFont.bodyBold)
+                    Text("Coach").font(AppFont.bodyBold)
                 }
                 #if !os(tvOS)
                 // REM: amber A-251: their phone — shared, or unlocked for them and the Sysop (LegendProfile.swift).
@@ -393,10 +394,10 @@ struct FeedFrame: View {
         .task(id: reloadKey) { await load() }
         .alert("Report this post", isPresented: Binding(get: { reportFor != nil }, set: { if !$0 { reportFor = nil } })) {
             TextField("What's wrong with it?", text: $reportReason)
-            Button("Send to the Sysop") { if let post = reportFor { Task { await report(post) } }; reportFor = nil }
+            Button("Send to the Head Coach") { if let post = reportFor { Task { await report(post) } }; reportFor = nil }
             Button("Cancel", role: .cancel) { reportFor = nil }
         } message: {
-            Text("Only the Sysop reads reports. The writer isn't told who sent it.")
+            Text("Only the head coach reads reports. The writer isn't told who sent it.")
         }
         .sheet(item: $notesFor, onDismiss: { Task { await loadNotes() } }) { post in
             PostNotes(post: post, notes: notes[post.id] ?? [])

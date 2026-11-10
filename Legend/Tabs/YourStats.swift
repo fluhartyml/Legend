@@ -5,6 +5,7 @@
 //  Profile → Your Stats (Renegade's OB). REM: his feedback, build 56 (2026-11-02): "What is 'your stats' OB? What is OB?
 //  What is it's source?" · "build your stats and keep the codes". Everything here is read from what Legend already
 //  keeps; logons and last logon are counted on this device only (Legend has no server to count calls).
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -23,13 +24,13 @@ struct YourStats: View {
                     if !me.realName.isEmpty { row("Real name", me.realName) }
                     row("Level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }
-                    row("Status", session.isSysop ? "Sysop" : session.isValidated ? "Member" : "Verified with Apple\(session.me?.zipVerified == true ? " and location" : "")")
+                    row("Status", session.isSysop ? "Head Coach" : session.isValidated ? "Member" : "Verified with Apple\(session.me?.zipVerified == true ? " and location" : "")")
                     if let since = me.applied { row("On the system since", since.formatted(date: .long, time: .omitted)) }
                 } header: { header("You") }
                 Section {
                     row("Logons", "\(session.logonCount)")
                     if let last = session.lastLogon { row("Last logon", last.formatted(date: .abbreviated, time: .shortened)) }
-                } header: { header("Calls") } footer: {
+                } header: { header("Logons") } footer: {
                     Text("Counted on this device.").font(AppFont.body)
                 }
                 Section {

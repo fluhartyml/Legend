@@ -4,6 +4,7 @@
 //
 //  Where you are in the logon sequence (Renegade's LOGON.PAS): Shuttle → Application (new callers) → on the board.
 //  REM: the plan is Workshop/Rep-Crew-Menu-Tree-DRAFT-2026-10-30.html, lines 001–009, "BEFORE YOU'RE IN".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import AuthenticationServices
 import Foundation
@@ -281,7 +282,7 @@ final class Session: ObservableObject {
                 if let key = myKey, let sysop = system?.sysop, await Board.takeStartOver(myKey: key, sysop: sysop) {
                     UserDefaults.standard.set(true, forKey: StartOverKeys.startingOver)
                     UserDefaults.standard.set(0, forKey: UserAgreement.storageKey)
-                    log("%UN started over at the Sysop's request")
+                    log("%UN started over at the head coach's request")
                     stage = .shuttle
                     return
                 }

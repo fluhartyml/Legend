@@ -14,6 +14,7 @@
 //  crew. Health stays the record; Legend never writes a body stat here (Log Weight, 174, is its own screen). Asked for only when you tap the
 //  button here, in its own prompt, so Start Set never asks for body stats.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 #if os(iOS)
 import Charts
@@ -163,7 +164,7 @@ struct BodyStatsView: View {
                         Label("Read Body Metrics from Health", systemImage: "heart.text.square.fill").font(AppFont.bodyBold)
                     }
                 } footer: {
-                    Text("Health asks which stats Legend may read. Nothing is saved to iCloud or shown to anyone.")
+                    Text("Health asks which stats Rep Crew Accountability may read. Nothing is saved to iCloud or shown to anyone.")
                         .font(AppFont.body)
                 }
             } else {
@@ -177,7 +178,7 @@ struct BodyStatsView: View {
                         }
                     }
                 } footer: {
-                    Text("Only you see these, on this device. To add a reading or change what Legend may read, use the Health app.")
+                    Text("Only you see these, on this device. To add a reading or change what Rep Crew Accountability may read, use the Health app.")
                         .font(AppFont.body)
                 }
             }

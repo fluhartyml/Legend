@@ -10,6 +10,7 @@
 //  · "take the legend logo and relocate it to the left of legend app shuttle logo and make this shuttle login image
 //  almost as big as it is if not larger" · "if we make that whole section configurable yes it probably will be".
 //  REM: this device keeps the last picture it saw for each slot, so the Shuttle shows them before anyone signs in.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import Combine
 import Foundation
@@ -48,15 +49,15 @@ enum BoardImageSlot: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .logo: return "Logo"
-        case .hero: return "Shuttle Picture"
+        case .hero: return "Welcome Picture"
         default: return "Menu Picture"
         }
     }
 
     var footer: String {
         switch self {
-        case .logo: return "Shown left of the system name on the Shuttle Logon."
-        case .hero: return "Shown big on the Shuttle Logon."
+        case .logo: return "Shown left of the crew name on the Welcome Screen."
+        case .hero: return "Shown big on the Welcome Screen."
         default: return "Shown left of the system name at the top of this menu."
         }
     }

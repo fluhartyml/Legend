@@ -8,6 +8,7 @@
 //  with emails that open and are replied to". So: an inbox (unread dot, sender, preview, date) → a reader (From, date,
 //  the whole letter, Reply / Delete / Previous / Next), the same shape as his 2026-10-30 mail reader rule.
 //  Read and Deleted are kept on the Sysop's device: CloudKit lets only a letter's writer delete it.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -19,11 +20,11 @@ extension MailAccount {
     /// Every Contact the Sysop letter and Suggestion Box idea. The Sysop's alone.
     static let sysop = MailAccount(
         key: "sysop",
-        name: "Sysop Mail",
+        name: "Head Coach Mail",
         load: {
             try await Board.sysopMail().map {
                 MailMessage(id: $0.id, from: $0.from, replyTo: $0.replyTo, text: $0.text, sent: $0.sent,
-                            tag: $0.isSuggestion ? "Suggestion" : "Contact the Sysop", fromKey: $0.fromKey)
+                            tag: $0.isSuggestion ? "Suggestion" : "Contact the Head Coach", fromKey: $0.fromKey)
             }
         },
         smart: [SmartMailbox(id: "suggestions", name: "Suggestions", icon: "lightbulb.fill") { $0.tag == "Suggestion" }],
@@ -50,9 +51,9 @@ struct SysopMailScreen: View {
     @EnvironmentObject private var session: Session
 
     var body: some View {
-        MenuFrame(page: "Sysop Mail") {
+        MenuFrame(page: "Head Coach Mail") {
             if !session.isSysop {
-                Section { Text("Only the Sysop reads Sysop Mail.").font(AppFont.body) }
+                Section { Text("Only the head coach reads Head Coach Mail.").font(AppFont.body) }
             } else {
                 MailboxesSections(account: .sysop)
             }

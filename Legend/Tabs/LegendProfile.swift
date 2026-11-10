@@ -27,6 +27,7 @@
 //                   (named by the Legend key so a user page finds it directly — no query, so no index to deploy)
 //    LegendKey      `legendkey.<Rep Crew ID>`: publicKey (BYTES)
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 #if !os(tvOS)
 import CloudKit
@@ -146,7 +147,7 @@ struct LegendPhoneSection: View {
                 .accessibilityLabel("Your phone number")
                 .accessibilityIdentifier("legendPhone")
             Toggle(isOn: Binding(get: { sysopOnly }, set: { sysopOnly = $0; Task { await save() } })) {
-                Text("Sysop only").font(AppFont.body)
+                Text("Head coach only").font(AppFont.body)
             }
             .accessibilityIdentifier("legendPhoneSysopOnly")
             if phone.trimmingCharacters(in: .whitespaces) != saved {
@@ -157,7 +158,7 @@ struct LegendPhoneSection: View {
         } header: {
             Text("Phone").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text(sysopOnly ? "Locked so only you and the Sysop can read it." : "Any user can see it on your page.").font(AppFont.body)
+            Text(sysopOnly ? "Locked so only you and the head coach can read it." : "Any user can see it on your page.").font(AppFont.body)
         }
         .task { await load() }
     }

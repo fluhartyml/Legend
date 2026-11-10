@@ -13,6 +13,7 @@
 //  A caller's level is the HIGHER of what they earned and what the Sysop set, so setting a title never holds anyone back.
 //  ⚠️ The phone checks levels before showing a command. CloudKit's public database can't enforce them on its own, so,
 //  as in Rep Crew, this keeps honest people on the right side.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import Foundation
 
@@ -86,24 +87,24 @@ enum Command: String, CaseIterable, Identifiable {
         case .linkTreeMenu: return "Link Tree Menu"
         case .network: return "Network"
         case .usersMenu: return "Users Menu"
-        case .sysopMenu: return "Sysop Menu"
+        case .sysopMenu: return "Coach Mode"
         case .userEditor: return "User Editor"
         case .surveyMenu: return "Survey Menu"
         case .validation: return "Validation"
-        case .sysopMail: return "Sysop Mail"
+        case .sysopMail: return "Head Coach Mail"
         case .systemInfo: return "System Settings"
         case .reports: return "Reports"
         case .securityLevels: return "Security Levels"
-        case .coSysops: return "Co-Sysops"
+        case .coSysops: return "Coaches"
         case .logonSequence: return "Logon Sequence"
         case .menuEditor: return "Menu Editor"
-        case .conferences: return "Conferences"
-        case .conferenceMenu: return "Conference Menu"
+        case .conferences: return "Groups"
+        case .conferenceMenu: return "Group Setup"
         case .myMedia: return "My Media"
         case .mediaLibrary: return "Media Library"
         case .incognito: return "Incognito"
         case .seeIncognito: return "See Incognito"
-        case .teleconference: return "Teleconference"
+        case .teleconference: return "Live Chat"
         case .writeNotes: return "Write Community Notes"
         case .moderateNotes: return "Moderate Community Notes"
         case .moderateMedia: return "Moderate Content"
@@ -156,8 +157,8 @@ struct AccessTable: Codable, Equatable {
         AccessBand(low: 16, high: 49, name: "Member"),
         AccessBand(low: 50, high: 54, name: "Message base member"),
         AccessBand(low: 55, high: 249, name: "Moderator"),
-        AccessBand(low: 250, high: 254, name: "Co-Sysop"),
-        AccessBand(low: 255, high: 255, name: "Sysop"),
+        AccessBand(low: 250, high: 254, name: "Coach"),
+        AccessBand(low: 255, high: 255, name: "Head Coach"),
     ])
 
     func band(for level: Int) -> AccessBand? { bands.first { $0.range.contains(level) } }

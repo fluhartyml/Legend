@@ -9,6 +9,7 @@
 //  REM: his: "mac is not dependable … the user can type their zip code on the mac" · "the plus 4 is too precise anyways"
 //  · "the 4 digit extended number is optional probably never asked with the exception of offering a dash with four
 //  spaces". So: five digits, then an optional dash and four blanks nobody is asked to fill.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import CoreLocation
 import SwiftUI
@@ -62,10 +63,10 @@ struct ZipCodeScreen: View {
                 Text("Your ZIP code").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
                 #if os(iOS)
-                Text("Type it, or tap Current Location once to fill it in. Legend keeps only the ZIP, never where you are. The four after the dash are optional.")
+                Text("Type it, or tap Current Location once to fill it in. Rep Crew Accountability keeps only the ZIP, never where you are. The four after the dash are optional.")
                     .font(AppFont.body)
                 #else
-                Text("Legend keeps only the ZIP. The four after the dash are optional.").font(AppFont.body)
+                Text("Rep Crew Accountability keeps only the ZIP. The four after the dash are optional.").font(AppFont.body)
                 #endif
             }
             Section {
@@ -84,7 +85,7 @@ struct ZipCodeScreen: View {
                     .disabled(working)
                 }
             } footer: {
-                Text(finder.problem ?? note ?? "The Sysop can group users by ZIP into conferences.").font(AppFont.body)
+                Text(finder.problem ?? note ?? "The head coach can put users in groups by ZIP.").font(AppFont.body)
             }
         }
         .onAppear {

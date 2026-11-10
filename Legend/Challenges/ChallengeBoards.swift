@@ -10,6 +10,7 @@
 //  REM: Rewards.swift). Each sheet is the same board as a challenge's Today's Board
 //  REM: (SharedBoard.swift), from Rep Crew's iCloud container: no new data.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 import SwiftData
@@ -44,7 +45,7 @@ struct ChallengeBoards: View {
                 #endif
             }
         }
-        .navigationTitle("Challenge Boards")
+        .navigationTitle("Crew Boards")
     }
 }
 

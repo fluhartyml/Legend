@@ -11,6 +11,7 @@
 //  REM: the Link Tree). Buttons that open your own Settings, Health, Mail, FaceTime or another BBS app are things you
 //  REM: tapped to do on purpose, so they don't ask.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -52,19 +53,19 @@ struct OutsideLink<Label: View>: View {
             case .ask: asking = true
             }
         } label: { label }
-        .alert("Leave Legend?", isPresented: $asking) {
+        .alert("Leave Rep Crew Accountability?", isPresented: $asking) {
             Button("Don't Open", role: .cancel) { OutsideLinks.rule = .never }
             Button("Open") {
                 OutsideLinks.rule = .open
                 openURL(url)
             }
         } message: {
-            Text("This opens \(url.host ?? "a website") outside the app. Legend remembers your answer; change it in Settings.")
+            Text("This opens \(url.host ?? "a website") outside the app. Rep Crew Accountability remembers your answer; change it in Settings.")
         }
-        .alert("Links outside Legend are off", isPresented: $blocked) {
+        .alert("Links outside Rep Crew Accountability are off", isPresented: $blocked) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Turn them on in Settings → Links Outside Legend.")
+            Text("Turn them on in Settings → Links Outside Rep Crew Accountability.")
         }
     }
 }
@@ -78,13 +79,13 @@ struct OutsideLinksSection: View {
             Picker(selection: $rule) {
                 ForEach(OutsideLinks.Rule.allCases) { Text($0.title).font(AppFont.body).tag($0.rawValue) }
             } label: {
-                Text("Links Outside Legend").font(AppFont.bodyBold)
+                Text("Links Outside Rep Crew Accountability").font(AppFont.bodyBold)
             }
             .accessibilityIdentifier("outsideLinks")
         } header: {
             Text("Leaving the App").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("What happens when a link would open a website or YouTube outside Legend. Your first answer sets it.")
+            Text("What happens when a link would open a website or YouTube outside Rep Crew Accountability. Your first answer sets it.")
                 .font(AppFont.body)
         }
     }

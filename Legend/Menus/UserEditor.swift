@@ -5,6 +5,7 @@
 //  Renegade's *U: every caller, their level, flags, title and bans. The Sysop sets levels, flags and titles and makes
 //  Co-Sysops; a Co-Sysop can ban, and lift their own bans. The Sysop lifts anyone's ban with a pardon.
 //  REM: his word, 2026-10-30: "yes build bans and co-sysops next can you use the acs levels we had in the rep crew app?"
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -30,7 +31,7 @@ struct UserEditor: View {
     }
 
     var body: some View {
-        MenuFrame(page: coSysopsOnly ? "Co-Sysops" : "User Editor") {
+        MenuFrame(page: coSysopsOnly ? "Coaches" : "User Editor") {
             if !session.can(.userEditor) {
                 Section { Text("Your security level doesn't open the User Editor.").font(AppFont.body) }
             } else if loading {
@@ -38,7 +39,7 @@ struct UserEditor: View {
             } else {
                 Section {
                     if shown.isEmpty {
-                        Text(coSysopsOnly ? "No Co-Sysops yet. Make one from the User Editor." : "No users yet.")
+                        Text(coSysopsOnly ? "No coaches yet. Make one from the User Editor." : "No users yet.")
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                     ForEach(shown) { row in
@@ -198,7 +199,7 @@ struct CallerEditor: View {
                     // REM: autosaves like every editor (his "yes make them all autosave shake to undo", 2026-11-02).
                     AutosaveStatus(working: working, dirty: accessEdited, ready: levelReads, notReady: "Not saved: the level must be 0 to 255.")
                 } header: {
-                    Text("Set by the Sysop").font(AppFont.body)
+                    Text("Set by the head coach").font(AppFont.body)
                 } footer: {
                     Text("Their level is the higher of this and what they've earned. Survey flags are kept too.")
                         .font(AppFont.body)
@@ -206,11 +207,11 @@ struct CallerEditor: View {
                 if !isSysopRow {
                     Section {
                         Toggle(isOn: Binding(get: { isCoSysopRow }, set: { on in Task { await setCoSysop(on) } })) {
-                            Text("Co-Sysop").font(AppFont.bodyBold)
+                            Text("Coach").font(AppFont.bodyBold)
                         }
                         .disabled(working)
                     } footer: {
-                        Text("Co-Sysops open the Sysop Menu and the User Editor, and can ban users.").font(AppFont.body)
+                        Text("Coaches open Coach Mode and the User Editor, and can ban users.").font(AppFont.body)
                     }
                 }
             }
@@ -219,7 +220,7 @@ struct CallerEditor: View {
                 Section {
                     ForEach(row.bans) { ban in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Banned by \(ban.by == session.system?.sysop ? "the Sysop" : ban.by == me ? "you" : "a Co-Sysop")")
+                            Text("Banned by \(ban.by == session.system?.sysop ? "the head coach" : ban.by == me ? "you" : "a coach")")
                                 .font(AppFont.bodyBold)
                             if !ban.reason.isEmpty { Text(ban.reason).font(AppFont.body) }
                         }
@@ -319,7 +320,7 @@ struct CallerEditor: View {
         await run({
             try await Board.saveSystemInfo(info)
             session.systemChanged(info)
-        }, done: on ? "\(row.caller.handle) is a Co-Sysop." : "\(row.caller.handle) is no longer a Co-Sysop.")
+        }, done: on ? "\(row.caller.handle) is a coach." : "\(row.caller.handle) is no longer a coach.")
     }
 
     private func ban() async {

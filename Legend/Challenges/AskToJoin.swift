@@ -16,6 +16,7 @@
 //    Membership    name = <crewID>.<memberID>           written by whoever joins, so the board lists them
 //    CrewMessage   kind "welcome", toID = requester     the answer, which notifies them
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import CloudKit
 import SwiftData
@@ -88,7 +89,7 @@ extension SharedChallenges {
         }
         let note = CKRecord(recordType: "CrewMessage")
         note["crewID"] = request.crewID
-        note["text"] = approve ? "You're in \(title). Open Legend → Challenges to join it." : "Your request to join \(title) was declined."
+        note["text"] = approve ? "You're in \(title). Open Rep Crew Accountability → Challenges to join it." : "Your request to join \(title) was declined."
         note["senderID"] = crewKey
         note["senderName"] = handle
         note["kind"] = "welcome"

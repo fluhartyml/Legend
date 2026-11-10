@@ -11,6 +11,7 @@
 //  REM: The photo is picked from Photos (no camera prompt); the voice memo asks for the microphone the first time you tap
 //  REM: Record, which is when the reason is plain (line 001.5). iPhone, iPad and Mac. Apple TV has no microphone or Photos.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 #if !os(tvOS)
 import AVFoundation
@@ -112,7 +113,7 @@ struct DayEntrySection: View {
     private func record() async {
         problem = nil
         guard await AVAudioApplication.requestRecordPermission() else {
-            problem = "The microphone is off for Legend. Turn it on in the Settings app, Privacy & Security, Microphone."
+            problem = "The microphone is off for Rep Crew Accountability. Turn it on in the Settings app, Privacy & Security, Microphone."
             return
         }
         #if os(iOS)

@@ -6,6 +6,7 @@
 //  REM: his TestFlight note, 2026-10-30 06:59: "Parent frame should be bbs name then the page name."
 //  REM: his word, 2026-10-30: the title "should be two lines" instead of being cut off ("The S…").
 //  REM: his word, 2026-10-30: "the main font should be black so its readable on the white background".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -76,7 +77,7 @@ struct MenuFrame<Rows: View>: View {
         }
         .inlineTitleOnPhone()
         // The Sysop's own log pages aren't logged, so watching doesn't fill the log with itself.
-        .onAppear { if !["Reports", "Sysop Log"].contains(page) { Movements.opened?(page) } }
+        .onAppear { if !["Reports", "Head Coach Log"].contains(page) { Movements.opened?(page) } }
     }
 }
 

@@ -7,6 +7,7 @@
 //  REM: his feedback, build 56 (2026-11-02): "Is this where the sysop can see user's personal media like avatars and
 //  banners or anything uploaded so the sysop can remove objectionable media?" The Media Library row is the board's own
 //  pictures; this is the callers'. Who may use it: Security Levels → Moderate Callers' Media (starts at 55).
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -58,7 +59,7 @@ struct CallersMediaSections: View {
                 }
                 ForEach(uploads, id: \.item.id) { upload in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(handles[upload.owner] ?? "A caller") · \(upload.item.added?.formatted(date: .abbreviated, time: .omitted) ?? "")")
+                        Text("\(handles[upload.owner] ?? "A user") · \(upload.item.added?.formatted(date: .abbreviated, time: .omitted) ?? "")")
                             .font(AppFont.bodyBold)
                         reviewRow(upload.item.title.isEmpty ? "Upload" : upload.item.title, data: uploadData[upload.item.id], target: upload.item.id)
                     }
@@ -160,7 +161,7 @@ struct ComplaintsScreen: View {
                     Section {
                         Text(c.excerpt).font(AppFont.body)
                         Text(c.what).font(AppFont.body).foregroundStyle(.secondary)
-                        Text("Reported by \(handles[c.by] ?? "a caller") · \(c.made?.formatted(date: .abbreviated, time: .shortened) ?? "")")
+                        Text("Reported by \(handles[c.by] ?? "a user") · \(c.made?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         let isDown = down.contains(c.target)
                         Button(isDown ? "Restore" : "Take Down", role: isDown ? nil : .destructive) { Task { await setDown(c.target, !isDown) } }

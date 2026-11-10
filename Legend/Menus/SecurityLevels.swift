@@ -5,6 +5,7 @@
 //  The Sysop's security level table (Renegade's *P system configuration): the bands of levels and their names, and
 //  each menu command's ACS (lowest level, flags it needs, flags that keep you out).
 //  REM: Rep Crew's Access Levels screen, brought over with his word, 2026-10-30.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -18,7 +19,7 @@ struct SecurityLevels: View {
     var body: some View {
         MenuFrame(page: "Security Levels") {
             if !session.isSysop {
-                Section { Text("Only the Sysop sets the security levels.").font(AppFont.body) }
+                Section { Text("Only the head coach sets the security levels.").font(AppFont.body) }
             } else {
                 Section {
                     ForEach($table.bands) { $band in
@@ -41,7 +42,7 @@ struct SecurityLevels: View {
                 } header: {
                     Text("Levels 0–255").font(AppFont.body)
                 } footer: {
-                    Text("Earned on their own: 6 application in, 11 validated, 250 Co-Sysop, 255 Sysop.").font(AppFont.body)
+                    Text("Earned on their own: 6 application in, 11 validated, 250 Coach, 255 Head Coach.").font(AppFont.body)
                 }
 
                 Section {
@@ -64,9 +65,9 @@ struct SecurityLevels: View {
                         Text(command.label).font(AppFont.body)
                     }
                 } header: {
-                    Text("Sysop only").font(AppFont.body)
+                    Text("Head coach only").font(AppFont.body)
                 } footer: {
-                    Text("These save to the system only when the Sysop makes the change, so no rule can open them to anyone else.")
+                    Text("These save to the system only when the head coach makes the change, so no rule can open them to anyone else.")
                         .font(AppFont.body)
                 }
 
@@ -80,7 +81,7 @@ struct SecurityLevels: View {
                     }
                     .disabled(saving || table == session.table || hasBadRule)
                 } footer: {
-                    Text(hasBadRule ? "Fix the rule marked in red first." : note ?? "The Sysop always has every command.").font(AppFont.body)
+                    Text(hasBadRule ? "Fix the rule marked in red first." : note ?? "The head coach always has every command.").font(AppFont.body)
                 }
             }
         }

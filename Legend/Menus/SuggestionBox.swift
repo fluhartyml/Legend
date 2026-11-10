@@ -4,6 +4,7 @@
 //
 //  The Suggestion Box: any user sends the Sysop an idea for the board. It lands in Sysop Mail, marked "Suggestion".
 //  REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -20,7 +21,7 @@ struct SuggestionBox: View {
                 Section {
                     // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "This should say suggestion sent to the sysop. Thank
                     // you and the sysop may contact you if more information is needed".
-                    Text("Suggestion sent to the Sysop. Thank you! The Sysop may contact you if more information is needed.")
+                    Text("Suggestion sent to the head coach. Thank you! The head coach may contact you if more information is needed.")
                         .font(AppFont.bodyBold).fixedSize(horizontal: false, vertical: true)
                     Button("Write another") {
                         text = ""
@@ -38,14 +39,14 @@ struct SuggestionBox: View {
                 } header: {
                     Text("Suggestion").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Only the Sysop reads this. It's sent with your handle.").font(AppFont.body).foregroundStyle(.primary)
+                    Text("Only the head coach reads this. It's sent with your handle.").font(AppFont.body).foregroundStyle(.primary)
                 }
                 Section {
                     Button {
                         Task { await send() }
                     } label: {
                         HStack {
-                            Text("Send to the Sysop").font(AppFont.bodyBold)
+                            Text("Send to the Head Coach").font(AppFont.bodyBold)
                             Spacer()
                             if sending { ProgressView() }
                         }

@@ -5,6 +5,7 @@
 //  Reports: every user report, newest first, each with a way into the User Editor. The Sysop's alone.
 //  REM: his word, 2026-10-31: "add report and block for users". Reports reach the Sysop only, like Sysop Mail, so a
 //  Co-Sysop who is reported can't stand in the way (Claude's call, same reasoning as his Contact the Sysop rule).
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -21,19 +22,19 @@ struct ReportsScreen: View {
     @State private var watching = false
 
     var body: some View {
-        MenuFrame(page: showLog ? "Sysop Log" : "Reports") {
+        MenuFrame(page: showLog ? "Head Coach Log" : "Reports") {
             if session.isSysop {
                 Section {
                     Picker("Show", selection: $showLog) {
                         Text("Reports").tag(false)
-                        Text("Sysop Log").tag(true)
+                        Text("Head Coach Log").tag(true)
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
                 }
             }
             if !session.isSysop {
-                Section { Text("Only the Sysop reads reports.").font(AppFont.body) }
+                Section { Text("Only the head coach reads reports.").font(AppFont.body) }
             } else if showLog {
                 Section {
                     Picker("Since", selection: $logDays) {

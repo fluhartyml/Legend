@@ -2,7 +2,7 @@
 //  Conferences.swift
 //  Legend
 //
-//  Conferences: groups of users, each with its own rule. Everyone whose level and flags pass a conference's rule is in it.
+//  Conferences: groups of users, each with its own rule. Everyone whose level and flags pass a group's rule is in it.
 //  Sysop Menu → Conference Menu makes them; Users Menu → Conferences shows the ones you're in and who's there.
 //  REM: his words, 2026-11-01: "'conferences' are the thing we were looking for to metephorically group the church groups
 //  from the mall walkers to the exercise junkies" · "we should add a conference system so we can group users perhaps by
@@ -10,12 +10,13 @@
 //  REM: interests and places arrive as flags (a survey answer sets G for gym, TX for Texas), so a rule like "G and TX"
 //  groups them. His word: location is a ZIP asked once, never tracking ("i dont want to 'follow' them").
 //  REM: Renegade's conferences were joined by ACS too (CONFRENC.DAT); Legend has no "join" step: pass the rule, you're in.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
 struct Conference: Codable, Equatable, Identifiable {
     var id = UUID()
-    var name = "New Conference"
+    var name = "New Group"
     var about = ""
     var icon = "person.3.sequence.fill"
     /// Who's in it (AccessRule). Empty = everyone on the board.
@@ -74,12 +75,12 @@ struct ConferencesScreen: View {
     private var mine: [Conference] { (session.system?.conferences ?? []).filter { session.isIn($0) } }
 
     var body: some View {
-        MenuFrame(page: "Conferences") {
+        MenuFrame(page: "Groups") {
             // REM: amber 281: swipe between your conferences (ConferenceHome.swift). Amber 282: the board is the parent, no card.
             ConferencePager(conferences: mine)
             Section {
                 if mine.isEmpty {
-                    Text("You're not in a conference yet.").font(AppFont.body).foregroundStyle(.secondary)
+                    Text("You're not in a group yet.").font(AppFont.body).foregroundStyle(.secondary)
                 }
                 ForEach(mine) { conference in
                     NavigationLink { ConferenceScreen(conference: conference) } label: {
@@ -87,11 +88,11 @@ struct ConferencesScreen: View {
                     }
                 }
                 NavigationLink { FindConferencesScreen() } label: {
-                    Label("Find a Conference", systemImage: "magnifyingglass").font(AppFont.bodyBold)
+                    Label("Find a Group", systemImage: "magnifyingglass").font(AppFont.bodyBold)
                 }
                 .accessibilityIdentifier("findConference")
             } footer: {
-                Text("The Sysop sets who's in each one.").font(AppFont.body)
+                Text("The head coach sets who's in each one.").font(AppFont.body)
             }
             // REM: amber 160 / 160.1 (Rep Crew 220: "Why isnt there a plus? How do you make a group?"): a + on this list for
             // REM: whoever may make one. In Legend that's the Sysop (Conferences = Groups, his word 2026-11-08), so the Sysop
@@ -99,7 +100,7 @@ struct ConferencesScreen: View {
             if session.isSysop {
                 Section {
                     NavigationLink { ConferenceEditor() } label: {
-                        Label("New Conference", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                        Label("New Group", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
                     }
                     .accessibilityIdentifier("newConference")
                 }
@@ -174,9 +175,9 @@ struct ConferenceEditor: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "Conference Menu") {
+        MenuFrame(page: "Group Setup") {
             if !session.isSysop {
-                Section { Text("Only the Sysop makes conferences.").font(AppFont.body) }
+                Section { Text("Only the head coach makes groups.").font(AppFont.body) }
             } else {
                 Section {
                     ForEach($conferences) { $conference in
@@ -192,12 +193,12 @@ struct ConferenceEditor: View {
                     Button {
                         conferences.append(Conference())
                     } label: {
-                        Label("Add Conference", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                        Label("Add Group", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
                     }
                 } header: {
-                    Text("Conferences, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                    Text("Groups, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Everyone whose level, ZIP and flags pass a conference's rule is in it. Example: zip 775 and G (ZIP codes starting 775, with the G flag). The number is how many are in it now.")
+                    Text("Everyone whose level, ZIP and flags pass a group's rule is in it. Example: zip 775 and G (ZIP codes starting 775, with the G flag). The number is how many are in it now.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -252,7 +253,7 @@ private struct ConferencePage: View {
                 TextField("Icon (SF Symbol name)", text: $conference.icon)
                     .font(AppFont.body).monospaced().capitalizeOnPhone(.never).autocorrectionDisabled()
             } header: {
-                Text("Conference").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                Text("Group").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
             ConferenceLookSection(conference: $conference)   // amber 281
             Section {
@@ -260,7 +261,7 @@ private struct ConferencePage: View {
             } header: {
                 Text("Rule").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text("Interests and places come from survey answers as flags. Save on the Conference Menu.").font(AppFont.body)
+                Text("Interests and places come from survey answers as flags. Save on Group Setup.").font(AppFont.body)
             }
             // REM: an unreadable rule takes in nobody, same as everywhere else.
             ConferenceInvites(conference: $conference, roster: roster)   // amber 281 part 2

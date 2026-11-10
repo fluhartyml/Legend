@@ -3,6 +3,7 @@
 //  Legend
 //
 //  The Sysop's validation (Renegade's *S): new callers waiting, one tap to validate each.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -29,7 +30,7 @@ struct ValidationScreen: View {
     var body: some View {
         MenuFrame(page: "Validation") {
             if !session.isSysop {
-                Section { Text("Only the Sysop can validate users.").font(AppFont.body) }
+                Section { Text("Only the head coach can validate users.").font(AppFont.body) }
             } else if loading {
                 Section { ProgressView() }
             } else if waiting.isEmpty && problem == nil {

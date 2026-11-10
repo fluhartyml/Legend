@@ -9,6 +9,7 @@
 //  that is 70's this is the 20's maybe 'system'" · "yes change it everywhere". On screen it's "system" and the list
 //  is "Legend Affiliates". Code names and stored keys (NetworkBoard, kind "board", LinkSide .board) stay: they're
 //  deployed in CloudKit and can't be renamed there.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -69,7 +70,7 @@ struct NetworkScreen: View {
                         }
                         if !board.tagline.isEmpty { Text(board.tagline).font(AppFont.body) }
                         if !board.sysopHandle.isEmpty {
-                            Text("Sysop: \(board.sysopHandle)").font(AppFont.body).foregroundStyle(.secondary)
+                            Text("Head Coach: \(board.sysopHandle)").font(AppFont.body).foregroundStyle(.secondary)
                         }
                     }
                 }

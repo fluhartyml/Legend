@@ -10,6 +10,7 @@
 //  opporunity to create a survey engine and have the sysop configure a new user survey to ask 'interview' type questions".
 //  REM: his complaint, 2026-10-30 ~09:5x: seven photo buttons stuffed into the old application was wrong. The picture and
 //  banner come later in the profile popup, never here.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -88,7 +89,7 @@ struct NewUserApplication: View {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
                 } else {
-                    Text("The Sysop reads every application and validates new users.").font(AppFont.body)
+                    Text("The head coach reads every application and validates new users.").font(AppFont.body)
                 }
             }
         }
@@ -173,7 +174,7 @@ struct YourApplication: View {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
                     } else {
-                        Text("Not Now closes it without saving. The Sysop reads every application and validates new users.").font(AppFont.body)
+                        Text("Not Now closes it without saving. The head coach reads every application and validates new users.").font(AppFont.body)
                     }
                 }
             }

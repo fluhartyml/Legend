@@ -10,6 +10,7 @@
 //  REM: build 13 crashed (2026-10-30 20:51): coming back from a question re-ran the load and replaced the unsaved survey
 //  under its text box. So the library loads ONCE, into a store that outlives every screen under this menu, and every
 //  change saves itself a second later; there's no unsaved copy to lose.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -121,7 +122,7 @@ struct SurveyScreen: View {
                 }
                 Section {
                     HStack {
-                        Text(!session.isSysop ? "Changes here aren't saved; only the Sysop's are."
+                        Text(!session.isSysop ? "Changes here aren't saved; only the head coach's are."
                              : store.saving ? "Saving…" : store.allSaved ? "All changes saved" : "Saving soon…")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         Spacer()

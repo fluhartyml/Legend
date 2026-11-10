@@ -12,6 +12,7 @@
 //  PDFs; no video or full audio files. The other kinds join as their own steps.
 //  REM: every System Media and Clip Art item can carry a "who sees it" rule (his 2026-11-01 ruling: content and
 //  commands both), e.g. "not X" on mature clip art.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import PhotosUI
 import SwiftUI
@@ -31,8 +32,8 @@ enum MediaLibrary: String, Codable, CaseIterable, Identifiable {
 
     var footer: String {
         switch self {
-        case .system: return "The system's own pictures. Only the Sysop sees and uses these."
-        case .clipArt: return "Pictures the Sysop shares. The Sysop and users can both use them."
+        case .system: return "The system's own pictures. Only the head coach sees and uses these."
+        case .clipArt: return "Pictures the head coach shares. The head coach and users can both use them."
         case .user: return "Your own pictures."
         }
     }
@@ -186,7 +187,7 @@ private struct MediaAddButtons: View {
 
     var body: some View {
         #if os(tvOS)
-        Text("Add pictures from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+        Text("Add pictures from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
         #else
         PhotosPicker(selection: $photo, matching: .images) {
             Label("Add from Photos", systemImage: "photo.badge.plus").font(AppFont.bodyBold)
@@ -218,7 +219,7 @@ private struct MediaAddButtons: View {
 
     private func add(_ picked: Data?, title: String) async {
         guard let picked, let data = BoardImages.prepared(picked) else {
-            note = "That file isn't a picture Legend can read."
+            note = "That file isn't a picture Rep Crew Accountability can read."
             return
         }
         working = true

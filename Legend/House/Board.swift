@@ -15,6 +15,7 @@
 //
 //  REM: CloudKit lets only a record's creator change it, so the Sysop can't flip a flag on someone else's Caller.
 //  Validation is the Sysop's own record instead, and "who made it" is the proof.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import CloudKit
 import Foundation
@@ -377,7 +378,7 @@ enum Board {
                                                    subscriptionID: id, options: [.firesOnRecordCreation])
             let info = CKSubscription.NotificationInfo()
             #if !os(tvOS)
-            info.title = "Legend"
+            info.title = "Rep Crew Accountability"
             info.alertBody = "Someone new is following you."
             info.soundName = "default"
             #endif
@@ -1535,7 +1536,7 @@ extension Board {
         let subscription = CKQuerySubscription(recordType: "MemberNote", predicate: NSPredicate(format: "toKey == %@", myKey),
                                                subscriptionID: id, options: [.firesOnRecordCreation])
         let info = CKSubscription.NotificationInfo()
-        info.title = "Legend"
+        info.title = "Rep Crew Accountability"
         info.alertBody = "You have a new message."
         info.soundName = "default"
         info.category = MessageCenter.category

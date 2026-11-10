@@ -5,6 +5,7 @@
 //  Contact the Sysop: a letter that reaches the Sysop from anywhere, even the Shuttle or a ban.
 //  REM: his word, 2026-10-30: "shuttle login needs a send an email to the sysop or a contact sysop form incase the user
 //  has been banned by a co sysop or a 'team leader'". It goes to the Sysop alone; Co-Sysops never see it.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -21,10 +22,10 @@ struct ContactSysop: View {
 
     var body: some View {
         NavigationStack {
-            MenuFrame(page: "Contact the Sysop") {
+            MenuFrame(page: "Contact the Head Coach") {
                 if sent {
                     Section {
-                        Text(system.sysopName.isEmpty ? "Sent. The Sysop will read it." : "Sent. \(system.sysopName) will read it.").font(AppFont.bodyBold)
+                        Text(system.sysopName.isEmpty ? "Sent. The head coach will read it." : "Sent. \(system.sysopName) will read it.").font(AppFont.bodyBold)
                         Button("Done") { dismiss() }.font(AppFont.bodyBold)
                     }
                 } else {
@@ -48,20 +49,20 @@ struct ContactSysop: View {
                         label("Email for a reply (optional)")
                     }
                     Section {
-                        TextField(text: $text, prompt: hint("Write to the Sysop"), axis: .vertical) { Text("Message") }
+                        TextField(text: $text, prompt: hint("Write to the head coach"), axis: .vertical) { Text("Message") }
                             .font(AppFont.body)
                             .lineLimit(5...12)
                     } header: {
                         label("Message")
                     } footer: {
-                        Text(system.sysopName.isEmpty ? "Only the Sysop reads this." : "Only \(system.sysopName), the Sysop, reads this.").font(AppFont.body).foregroundStyle(.primary)
+                        Text(system.sysopName.isEmpty ? "Only the head coach reads this." : "Only \(system.sysopName), the head coach, reads this.").font(AppFont.body).foregroundStyle(.primary)
                     }
                     Section {
                         Button {
                             Task { await send() }
                         } label: {
                             HStack {
-                                Text("Send to the Sysop").font(AppFont.bodyBold)
+                                Text("Send to the Head Coach").font(AppFont.bodyBold)
                                 Spacer()
                                 if sending { ProgressView() }
                             }
@@ -130,13 +131,13 @@ struct BannedScreen: View {
             }
             Section {
                 Button { contacting = true } label: {
-                    MenuRow(title: "Contact the Sysop", icon: "envelope.fill")
+                    MenuRow(title: "Contact the Head Coach", icon: "envelope.fill")
                 }
                 Button { session.logoff() } label: {
                     MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right")
                 }
             } footer: {
-                Text("The Sysop can lift any ban.").font(AppFont.body)
+                Text("The head coach can lift any ban.").font(AppFont.body)
             }
         }
         .sheet(isPresented: $contacting) { ContactSysop(handle: session.me?.handle ?? "") }

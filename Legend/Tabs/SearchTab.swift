@@ -11,6 +11,7 @@
 //  REM: search role becomes the separate round button beside it — Apple's way, so no custom bar. Five tabs never make a
 //  REM: "More" tab. Search is the main action that fits a board (New Challenge stays on the Challenges screen).
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -33,7 +34,7 @@ struct SearchTab: View {
         MenuFrame(page: "Search") {
             Section {
                 if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Label("Type a handle or a real name to find someone on the board.", systemImage: "magnifyingglass")
+                    Label("Type a handle or a real name to find someone in the crew.", systemImage: "magnifyingglass")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 } else if loaded && matches.isEmpty {
                     Label("No one matches “\(query)”.", systemImage: "person.fill.questionmark")

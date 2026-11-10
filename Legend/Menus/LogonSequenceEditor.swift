@@ -6,6 +6,7 @@
 //  each switched on or off; the announcements; and the Sysop's own screen.
 //  REM: his words, 2026-11-01: "a panel of toggle switches set by the sysop" · "they should also have grabbers to
 //  rearrange the sequence order".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -25,7 +26,7 @@ struct LogonSequenceEditor: View {
     var body: some View {
         MenuFrame(page: "Logon Sequence") {
             if !session.isSysop {
-                Section { Text("Only the Sysop sets the logon sequence.").font(AppFont.body) }
+                Section { Text("Only the head coach sets the logon sequence.").font(AppFont.body) }
             } else {
                 Section {
                     ForEach($settings.steps) { $setting in
@@ -35,7 +36,7 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Steps, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Runs each time a user starts Legend fresh (after swiping it closed), not when it comes back from the background. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
+                    Text("Runs each time a user starts Rep Crew Accountability fresh (after swiping it closed), not when it comes back from the background. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -181,7 +182,7 @@ struct LogonSequenceEditor: View {
                 info.logon = settings
                 session.systemChanged(info)
             }
-            note = "Saved. Users see it the next time they start Legend fresh."
+            note = "Saved. Users see it the next time they start Rep Crew Accountability fresh."
         } catch {
             problem = Board.explain(error)
         }

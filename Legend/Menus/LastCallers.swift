@@ -7,6 +7,7 @@
 //  list" · "the sysop however sees anyone wether in incognito mode or not" · "co sysops can see incognito too" · "acs 200
 //  and above or a flag permission can see incognito users" (Security Levels → See Incognito) · "build last callers and
 //  online now". A call is counted when the logon sequence finishes; one line per caller, their latest call.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -102,7 +103,7 @@ struct OnlineNow: View {
                     if on.isEmpty { EmptyLine("Nobody else is on right now.", icon: "person.wave.2") }
                     ForEach(on) { row in callerRow(row, seen: nil) }
                 } header: { header("On now") } footer: {
-                    Text("Legend open in the last 5 minutes.").font(AppFont.body)
+                    Text("Rep Crew Accountability open in the last 5 minutes.").font(AppFont.body)
                 }
                 Section {
                     if recent.isEmpty { EmptyLine("Nobody in the last hour.", icon: "clock") }

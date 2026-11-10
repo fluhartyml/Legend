@@ -12,6 +12,7 @@
 //  REM: comes over is View Home As. While it's on, every level check (Session.can / passes) answers for that level with no
 //  REM: flags, and the Sysop Menu drops away; the bar at the top of the Main Menu ends it. Memory only: logging off or
 //  REM: quitting ends it too.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -37,7 +38,7 @@ struct ViewHomeAsScreen: View {
                     .accessibilityLabel(band.name)
                 }
             } footer: {
-                Text("The board acts as if you were at that level, with no flags, until you stop. The bar at the top of the Main Menu stops it, and so does logging off.")
+                Text("The app acts as if you were at that level, with no flags, until you stop. The bar at the top of the Main Menu stops it, and so does logging off.")
                     .font(AppFont.body)
             }
         }

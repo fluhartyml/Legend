@@ -11,6 +11,7 @@
 //  then the user doesnt post to the link tree" · "yes build the link tree".
 //  REM: Legend has no web page yet, so sharing sends the links themselves as text: they open for anyone, with or
 //  without Legend. Only Public branches and the trunk are ever shared; a Board branch never leaves the board.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -68,7 +69,7 @@ struct LinkTreeMenu: View {
                     if let trunk, !trunk.links.isEmpty {
                         LinkRows(links: trunk.links)
                     } else {
-                        Text("The Sysop hasn't added any links yet.").font(AppFont.body).foregroundStyle(.secondary)
+                        Text("The head coach hasn't added any links yet.").font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: {
                     heading("Trunk · \(SystemName.shared.name)")

@@ -19,6 +19,7 @@
 //  REM: into, they ask the Sysop (Contact the Sysop), as with every other Sysop setting.
 //  REM: Swipe = a paging horizontal scroll, so it works the same on iPhone, iPad, Mac (trackpad) and Apple TV (focus).
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import CoreGraphics
 import PhotosUI
@@ -181,7 +182,7 @@ struct ConferencePager: View {
                 .frame(height: 230)
                 .listRowInsets(EdgeInsets())
             } header: {
-                Text(conferences.count > 1 ? "Your conferences: swipe" : "Your conference").font(AppFont.bodyBold)
+                Text(conferences.count > 1 ? "Your groups: swipe" : "Your group").font(AppFont.bodyBold)
                     .foregroundStyle(.primary).textCase(nil)
             }
         }
@@ -202,10 +203,10 @@ struct FindConferencesScreen: View {
     }
 
     var body: some View {
-        MenuFrame(page: "Find a Conference") {
+        MenuFrame(page: "Find a Group") {
             Section {
                 if found.isEmpty {
-                    EmptyLine(search.isEmpty ? "No conferences yet." : "No conference matches.", icon: "magnifyingglass")
+                    EmptyLine(search.isEmpty ? "No groups yet." : "No group matches.", icon: "magnifyingglass")
                 }
                 ForEach(found) { conference in
                     NavigationLink { ConferenceScreen(conference: conference) } label: {
@@ -220,10 +221,10 @@ struct FindConferencesScreen: View {
                     }
                 }
             } footer: {
-                Text("The Sysop sets who's in each one.").font(AppFont.body)
+                Text("The head coach sets who's in each one.").font(AppFont.body)
             }
         }
-        .searchable(text: $search, prompt: "Conference name or what it's about")
+        .searchable(text: $search, prompt: "Group name or what it's about")
     }
 }
 
@@ -264,14 +265,14 @@ struct ConferenceLookSection: View {
         } header: {
             Text("Home page").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("Pictures save right away. Color and font save with the Conference Menu.").font(AppFont.body)
+            Text("Pictures save right away. Color and font save with Group Setup.").font(AppFont.body)
         }
     }
 
     @ViewBuilder
     private var pickers: some View {
         #if os(tvOS)
-        Text("Upload pictures from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+        Text("Upload pictures from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
         #else
         PhotosPicker(selection: $bannerPick, matching: .images) {
             Label(pictures.images[conference.bannerRecord] == nil ? "Choose Banner" : "Change Banner",
@@ -354,7 +355,7 @@ struct AskToJoinConference: View {
         Section {
             Text("You're not in this one yet.").font(AppFont.body)
             if asked {
-                Text("You asked to join. The Sysop will answer.").font(AppFont.body).foregroundStyle(.secondary)
+                Text("You asked to join. The head coach will answer.").font(AppFont.body).foregroundStyle(.secondary)
             } else if loaded {
                 Button { Task { await ask() } } label: {
                     Label("Ask to Join", systemImage: "hand.raised.fill").font(AppFont.bodyBold)
@@ -470,7 +471,7 @@ struct ConferenceInvites: View {
     /// A sealed message from the Sysop (Messages, amber 100 / 275), so it lands in their Inbox with a notification.
     @MainActor static func tell(_ key: String, conference: String, session: Session) {
         guard let me = session.myKey else { return }
-        Task { _ = await MessageCenter().send("You're in \(conference) now. Find it under Conferences.", to: key, myKey: me) }
+        Task { _ = await MessageCenter().send("You're in \(conference) now. Find it under Groups.", to: key, myKey: me) }
     }
 }
 
@@ -503,7 +504,7 @@ private struct InvitePeopleScreen: View {
                     }
                 }
             } footer: {
-                Text("Saves with the Conference Menu.").font(AppFont.body)
+                Text("Saves with Group Setup.").font(AppFont.body)
             }
         }
         .searchable(text: $search, prompt: "Handle")

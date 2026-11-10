@@ -6,6 +6,7 @@
 //  Inbox, Lobby, Leaderboards and your profile live in their tabs now, so they're not repeated here.
 //  REM: his TestFlight note, 2026-10-30 07:14: "map out a bbs structure so commands arnt listed in multiple
 //  areas. Commands are menu commands." · his word: "model the app around the Renegade menu system".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftData
 import SwiftUI
@@ -18,18 +19,18 @@ struct MainMenu: View {
     private var activeChallenges: [Challenge] { challenges.filter(\.isActive) }
     /// What this level means for you, and how to go up.
     private var welcomeLine: String {
-        if session.isSysop { return "This is your board. Sysop Menu has every setting." }
+        if session.isSysop { return "This is your crew. Coach Mode has every setting." }
         if !session.isValidated {
             return session.me?.zipVerified == true
-                ? "You're in. When the Sysop validates you, you become a Member."
-                : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the Sysop validates you, you become a Member."
+                ? "You're in. When the head coach validates you, you become a Member."
+                : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the head coach validates you, you become a Member."
         }
         switch session.level {
-        case ..<16: return "You're verified. Post, join challenges and say hello in the Feed. Members get more of the board."
-        case 16..<50: return "Welcome, Member. The whole board is open to you: challenges, conferences, events and messages."
+        case ..<16: return "You're verified. Post, join challenges and say hello in the Feed. Members get more of the crew."
+        case 16..<50: return "Welcome, Member. The whole crew is open to you: challenges, groups, events and messages."
         case 50..<55: return "You can read and write in the message bases."
-        case 55..<250: return "You help keep the board friendly: you can take down pictures and one-liners that break the rules."
-        default: return "You help run the board with the Sysop."
+        case 55..<250: return "You help keep the crew friendly: you can take down pictures and one-liners that break the rules."
+        default: return "You help run the crew with the head coach."
         }
     }
 
@@ -99,7 +100,7 @@ struct MainMenu: View {
             // REM: yet", then Find a Group and New Group). Groups are Conferences in Legend (his word 2026-11-08).
             Section {
                 if myConferences.isEmpty {
-                    EmptyLine("You're not in a conference yet.", icon: "person.3")
+                    EmptyLine("You're not in a group yet.", icon: "person.3")
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -121,18 +122,18 @@ struct MainMenu: View {
                         }
                     }
                 }
-                NavigationLink { ConferencesScreen() } label: { MenuRow(title: "Find a Conference", icon: "magnifyingglass") }
+                NavigationLink { ConferencesScreen() } label: { MenuRow(title: "Find a Group", icon: "magnifyingglass") }
                 if session.isSysop {
-                    NavigationLink { ConferenceEditor() } label: { MenuRow(title: "New Conference", icon: "plus.circle.fill") }
+                    NavigationLink { ConferenceEditor() } label: { MenuRow(title: "New Group", icon: "plus.circle.fill") }
                 }
             } header: {
-                Text("Your Conferences").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                Text("Your Groups").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
             // REM: amber 175 (Rep Crew Home #4 "Welcome card for your level"): every level gets one, not only new users.
             // REM: The level's name comes from the Sysop's Security Levels; the words for new users are unchanged.
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label(session.isSysop ? "Sysop" : (session.table.band(for: session.level)?.name ?? "Level \(session.level)"),
+                    Label(session.isSysop ? "Head Coach" : (session.table.band(for: session.level)?.name ?? "Level \(session.level)"),
                           systemImage: "rosette").font(AppFont.bodyBold)
                     Text(welcomeLine).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
                 }
@@ -208,7 +209,7 @@ struct FinishSurveyScreen: View {
                 .overlay { if sending { ProgressView() } }
             } else if survey != nil {
                 MenuFrame(page: "New User Survey") {
-                    Section { Text("The Sysop isn't using this survey any more.").font(AppFont.body) }
+                    Section { Text("The head coach isn't using this survey anymore.").font(AppFont.body) }
                 }
             } else {
                 ProgressView()

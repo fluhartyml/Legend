@@ -15,6 +15,7 @@
 //  ("users never log off" was his observation of how it worked, not a rule: his "i didnt rule out i stated an observation".)
 //  REM: his list, 2026-11-01: "announcements new messages (email and public message boards) new door announcementa
 //  files menu announcements new users to legend announcements and sysop defined", after the "All users" survey.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -235,7 +236,7 @@ struct LogonSequenceView: View {
                         }
                     }
                 } header: {
-                    Text("Called before you").font(AppFont.body)
+                    Text("Here before you").font(AppFont.body)
                 }
                 Section { continueButton }
             }
@@ -383,7 +384,7 @@ private struct OneLinersPage<Continue: View>: View {
                 } header: {
                     Text("Say something in one line").font(AppFont.body)
                 } footer: {
-                    Text("Up to 80 characters. Users on every Legend System will see it, with your handle and this board's name.")
+                    Text("Up to 80 characters. Users on every Legend System will see it, with your handle and this crew's name.")
                         .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                 }
             }

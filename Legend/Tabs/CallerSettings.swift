@@ -7,6 +7,7 @@
 //  "i think those settings in the sysop menu are done, this is a user related settings" → "all of them, add it to the
 //  checklist add incognito mode but it has to have a flag permission from the sysop OR a high enough ACS level above acs
 //  60" · "that acs lefel can be changed in the security levels".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 #if os(iOS)
@@ -52,11 +53,11 @@ struct CallerSettings: View {
                         }
                         Text(email).font(AppFont.body).foregroundStyle(.secondary)
                     } else {
-                        Text("Apple didn't share an email with Legend, so there's none to show.")
+                        Text("Apple didn't share an email with Rep Crew Accountability, so there's none to show.")
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Email") } footer: {
-                    Text("Off, only the Sysop can reach you by email.").font(AppFont.body)
+                    Text("Off, only the head coach can reach you by email.").font(AppFont.body)
                 }
 
                 Section {
@@ -182,10 +183,10 @@ struct CallerSettings: View {
                             Text("Incognito").font(AppFont.body)
                         }
                     } else {
-                        Text("Incognito needs the Sysop's permission.").font(AppFont.body).foregroundStyle(.secondary)
+                        Text("Incognito needs the head coach's permission.").font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Incognito") } footer: {
-                    Text("You still show on Last Users, but not on Online Now. The Sysop, Co-Sysops and anyone the Sysop allows still see you.")
+                    Text("You still show on Last Users, but not on Online Now. The head coach, coaches and anyone the head coach allows still see you.")
                         .font(AppFont.body)
                 }
 
@@ -234,7 +235,7 @@ struct CallerSettings: View {
                 if on {
                     let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
                     guard allowed else {
-                        problem = "Notifications are off for Legend. Turn them on in the iPhone's Settings → Notifications → Legend."
+                        problem = "Notifications are off for Rep Crew Accountability. Turn them on in the iPhone's Settings → Notifications → Legend."
                         return
                     }
                     UIApplication.shared.registerForRemoteNotifications()
@@ -257,18 +258,18 @@ struct AboutLegend: View {
     var body: some View {
         MenuFrame(page: "About") {
             Section {
-                row("Board", session.system?.name ?? System.starterName)
+                row("Crew", session.system?.name ?? System.starterName)
                 if let tagline = session.system?.tagline, !tagline.isEmpty { row("Motto", tagline) }
-                if let sysop = session.system?.sysopName, !sysop.isEmpty { row("Sysop", sysop) }
+                if let sysop = session.system?.sysopName, !sysop.isEmpty { row("Head Coach", sysop) }
                 if let web = session.system?.webAddress, !web.isEmpty { row("Web", web) }
-            } header: { header("This board") }
+            } header: { header("This crew") }
             Section {
-                row("App", "Legend")
+                row("App", "Rep Crew Accountability")
                 row("Build", BuildStamp.number)
                 row("Commit", BuildStamp.commit)
                 NavigationLink { AgreementReadView() } label: { Text("User Agreement").font(AppFont.body) }
-            } header: { header("Legend") } footer: {
-                Text("A bulletin board system in the spirit of Renegade and Telegard.").font(AppFont.body)
+            } header: { header("Rep Crew Accountability") } footer: {
+                Text("Daily accountability").font(AppFont.body)
             }
             // REM: amber 290 (checklist #80, Rep Crew 7d3ca92, 9e4fea5): About → Need help?, the build number above it.
             // REM: Rep Crew links its support page (fluharty.me/support/repcrew, his pick) and email. Legend has no support
@@ -285,7 +286,7 @@ struct AboutLegend: View {
                 .accessibilityIdentifier("emailSupport")
                 #endif
             } header: { header("Need help?") } footer: {
-                Text("For help with the app. The build number goes with your email. For help with this board, use Feedback to Sysop.")
+                Text("For help with the app. The build number goes with your email. For help with this crew, use Feedback to Head Coach.")
                     .font(AppFont.body)
             }
         }
@@ -297,7 +298,7 @@ struct AboutLegend: View {
         var parts = URLComponents()
         parts.scheme = "mailto"
         parts.path = Self.supportEmail
-        parts.queryItems = [URLQueryItem(name: "subject", value: "Legend build \(BuildStamp.number) (\(BuildStamp.commit))")]
+        parts.queryItems = [URLQueryItem(name: "subject", value: "Rep Crew Accountability build \(BuildStamp.number) (\(BuildStamp.commit))")]
         return parts.url ?? URL(string: "mailto:\(Self.supportEmail)")!
     }
 

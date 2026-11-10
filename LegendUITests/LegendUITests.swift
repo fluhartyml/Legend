@@ -11,6 +11,7 @@
 //  The app launches with -LegendUITest, a DEBUG-only door past the Shuttle's Sign in with Apple (Session.start).
 //  Results: ~/Library/Containers/com.sandbox.legendapp.uitests.xctrunner/Data/tmp/LegendUITestTrees/RESULTS.md
 //  (copied into the repo by Scripts/run-ui-tests.sh). Tests only LOOK and OPEN screens; they never post, save or delete.
+//  REM: LF-005 wording (Legend 177+), his words: "if i say sysop that is interchangable with head coach" — lookups follow the app: Coach Mode, Head Coach Mail, Head Coach Log, Live Chat.
 
 import XCTest
 
@@ -164,32 +165,32 @@ final class LegendUITests: XCTestCase {
             if app.buttons["Expand all"].exists { app.buttons["Expand all"].click(); sleep(1) }
             check("#24", "Expand all opens them again", app.buttons["Boards, open"].exists)
         }
-        check("#24", "Sysop Menu stays outside the groups", button("Sysop Menu").exists)
+        check("#24", "Sysop Menu stays outside the groups", button("Coach Mode").exists)
         snapshot("01-home-groups")
     }
 
     func test02_SysopMenu() {
         tab("Home")
-        check("#23", "Sysop Menu opens", tap("Sysop Menu"))
-        snapshot("02-sysop-menu"); audit("Sysop Menu")
+        check("#23", "Sysop Menu opens", tap("Coach Mode"))
+        snapshot("02-sysop-menu"); audit("Coach Mode")
         for g in ["Callers", "Board Setup", "Menus & Media"] {
             check("#23", "Sysop Menu group \(g)", app.buttons["\(g), open"].exists || app.buttons["\(g), closed"].exists)
             openGroup(g)
         }
-        check("#39", "Sysop Mail row outside groups", button("Sysop Mail").exists)
-        if tap("Sysop Mail") {
+        check("#39", "Sysop Mail row outside groups", button("Head Coach Mail").exists)
+        if tap("Head Coach Mail") {
             check("#39", "Sysop Mail has Inbox / Suggestions / Deleted", text("Inbox") && text("Suggestions") && text("Deleted"))
-            snapshot("02b-sysop-mail"); audit("Sysop Mail")
+            snapshot("02b-sysop-mail"); audit("Head Coach Mail")
             back()
         }
         openGroup("Callers")
         if tap("Reports") {
-            check("#37", "Reports has a Sysop Log switch", text("Sysop Log"))
-            if tap("Sysop Log") {
+            check("#37", "Reports has a Sysop Log switch", text("Head Coach Log"))
+            if tap("Head Coach Log") {
                 check("#38", "Sysop Log has Watch live", app.switches.matching(NSPredicate(format: "label CONTAINS 'Watch live'")).firstMatch.exists
                       || text("Watch live"))
                 check("#37", "Sysop Log shows logged lines (logons etc.)", textContaining("logged on") || textContaining("opened"))
-                snapshot("02c-sysop-log"); audit("Sysop Log")
+                snapshot("02c-sysop-log"); audit("Head Coach Log")
             }
             back()
         }
@@ -208,7 +209,7 @@ final class LegendUITests: XCTestCase {
             back()
         }
         if tap("Security Levels") {
-            for r in ["Incognito", "See Incognito", "Teleconference", "Write Community Notes", "Moderate Community Notes", "Moderate Content", "Post Events"] {
+            for r in ["Incognito", "See Incognito", "Live Chat", "Write Community Notes", "Moderate Community Notes", "Moderate Content", "Post Events"] {
                 check("#7–43", "Security Levels row \(r)", textContaining(r))
             }
             snapshot("02f-security-levels"); audit("Security Levels")
@@ -264,13 +265,13 @@ final class LegendUITests: XCTestCase {
 
     func test04_Comms() {
         tab("Comms")
-        check("#12", "Teleconference row", button("Teleconference").exists)
+        check("#12", "Teleconference row", button("Live Chat").exists)
         check("#12", "FaceTime Directory row", button("FaceTime Directory").exists)
         snapshot("04-comms"); audit("Comms")
         if tap("FaceTime Directory") { snapshot("04b-facetime"); audit("FaceTime Directory"); back() }
-        if tap("Teleconference") {
+        if tap("Live Chat") {
             check("#12", "Chat box", app.textFields["Your message"].exists || app.textViews["Your message"].exists || textContaining("Say"))
-            snapshot("04c-teleconference"); audit("Teleconference"); back()
+            snapshot("04c-teleconference"); audit("Live Chat"); back()
         }
     }
 

@@ -6,6 +6,7 @@
 //  REM: his word, 2026-10-31: "add report and block for users". The User List came first because a user couldn't
 //  see anyone else yet, so there was nowhere for the buttons to go (Claude's proposal; he said "sounds like a start").
 //  REM: a block hides that user from you everywhere and is never shown to them. A report goes to the Sysop alone.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -78,7 +79,7 @@ struct UserList: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                if caller.id == session.system?.sysop { Text("Sysop").font(AppFont.bodyBold) }
+                if caller.id == session.system?.sysop { Text("Head Coach").font(AppFont.bodyBold) }
                 if let number = numbers[caller.id] {
                     Text("User \(Board.numberText(number))").font(AppFont.body).foregroundStyle(.secondary)
                 }
@@ -140,7 +141,7 @@ struct UserCard: View {
                 } header: {
                     Text("Report").font(AppFont.body)
                 } footer: {
-                    Text("Only the Sysop reads reports. \(caller.handle) isn't told who sent it.").font(AppFont.body)
+                    Text("Only the head coach reads reports. \(caller.handle) isn't told who sent it.").font(AppFont.body)
                 }
 
                 Section {
@@ -176,7 +177,7 @@ struct UserCard: View {
                                        reason: reason.trimmingCharacters(in: .whitespacesAndNewlines))
             session.log("%UN reported \(caller.handle)")
             reason = ""
-            note = "Sent. The Sysop will read it."
+            note = "Sent. The head coach will read it."
         } catch {
             problem = Board.explain(error)
         }

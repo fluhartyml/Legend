@@ -16,6 +16,7 @@
 //  REM: Line 002.2 / feedback_settings_can_always_take_back_a_permission, his word 2026-11-06: "in settings you should
 //  REM: always be able to change your mind and take back a permission."
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 // REM: amber 298 (2026-11-09), all clients equal (his word 11-08): the Mac schedules reminders and challenge alerts
 // REM: too, so it gets the same Access Notifications row. The enum and the row build for iOS and macOS; the setup
@@ -72,8 +73,8 @@ struct PermissionSetupView: View {
                 Text("Before you start").font(AppFont.title)
                     .accessibilityAddTraits(.isHeader)
                 Text(HealthSets.available
-                     ? "Legend asks for two things. Here's what each one is for. You can change either one later in Settings."
-                     : "Legend asks for one thing. Here's what it's for. You can change it later in Settings.")
+                     ? "Rep Crew Accountability asks for two things. Here's what each one is for. You can change either one later in Settings."
+                     : "Rep Crew Accountability asks for one thing. Here's what it's for. You can change it later in Settings.")
                     .font(AppFont.body)
 
                 HStack(alignment: .top, spacing: 16) {
@@ -81,7 +82,7 @@ struct PermissionSetupView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Notifications").font(AppFont.heading)
-                        Text("Lets Legend tell you on your lock screen when something happens for you, like a new follower.")
+                        Text("Lets Rep Crew Accountability tell you on your lock screen when something happens for you, like a new follower.")
                             .font(AppFont.body)
                         if status == .notDetermined {
                             Button { Task { asking = true; await PermissionSetup.askNotifications(); await refresh(); asking = false } } label: {
@@ -222,7 +223,7 @@ struct HealthAccessRow: View {
             .tint(ButtonBlue.text)
             .disabled(asking)
             .accessibilityIdentifier("accessHealth")
-            Text(notAsked ? "Apple asks what Legend may save to Health and read from it."
+            Text(notAsked ? "Apple asks what Rep Crew Accountability may save to Health and read from it."
                           : "Opens the Health app. Tap your picture, then Apps, then Legend. Apple never tells an app whether it may read your Health data.")
                 .font(AppFont.body).foregroundStyle(.secondary)
         }
@@ -270,7 +271,7 @@ struct NotificationAccessRow: View {
             .tint(ButtonBlue.text)
             .disabled(asking)
             .accessibilityIdentifier("accessNotifications")
-            Text(notAsked ? "Apple asks whether Legend may notify you." : Self.whereToChange)
+            Text(notAsked ? "Apple asks whether Rep Crew Accountability may notify you." : Self.whereToChange)
                 .font(AppFont.body).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)

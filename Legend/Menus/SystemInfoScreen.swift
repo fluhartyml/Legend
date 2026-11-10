@@ -10,6 +10,7 @@
 //  ⛔ REM: his principle, 2026-10-31: "all the images we use are or should be user replaceable configuration is what
 //  makes this app belong to the users" · "if we make that whole section configurable yes it probably will be".
 //  REM: only the Sysop made the System record, so only the Sysop's save sticks in CloudKit.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 #if !os(tvOS)
 import PhotosUI
@@ -33,14 +34,14 @@ struct SystemInfoScreen: View {
     var body: some View {
         MenuFrame(page: "System Settings") {
             if !session.isSysop {
-                Section { Text("Only the Sysop changes System Settings.").font(AppFont.body) }
+                Section { Text("Only the head coach changes System Settings.").font(AppFont.body) }
             } else {
                 Section {
                     TextField("System name", text: $name).font(AppFont.body).autocorrectionDisabled()
                 } header: {
                     Text("System name").font(AppFont.body)
                 } footer: {
-                    Text("Shown at the top of every screen, and on the Shuttle before anyone signs in.").font(AppFont.body)
+                    Text("Shown at the top of every screen, and on the Welcome Screen before anyone signs in.").font(AppFont.body)
                 }
                 Section {
                     TextField("A line about your system", text: $tagline, axis: .vertical)
@@ -53,9 +54,9 @@ struct SystemInfoScreen: View {
                         .font(AppFont.body)
                 }
                 Section {
-                    TextField("Sysop name", text: $sysopName).font(AppFont.body).autocorrectionDisabled()
+                    TextField("Head coach name", text: $sysopName).font(AppFont.body).autocorrectionDisabled()
                 } header: {
-                    Text("Sysop name").font(AppFont.body)
+                    Text("Head coach name").font(AppFont.body)
                 } footer: {
                     Text("Left blank, your account name is used.").font(AppFont.body)
                 }
@@ -74,9 +75,9 @@ struct SystemInfoScreen: View {
                         .font(AppFont.body)
                         .lineLimit(2...6)
                 } header: {
-                    Text("Shuttle message").font(AppFont.body)
+                    Text("Welcome Screen message").font(AppFont.body)
                 } footer: {
-                    Text("Shown under the Shuttle picture. Left blank, Legend's own line is used.").font(AppFont.body)
+                    Text("Shown under the Welcome picture. Left blank, Rep Crew Accountability's own line is used.").font(AppFont.body)
                 }
                 Section {
                     Button { Task { await save() } } label: {
@@ -100,18 +101,18 @@ struct SystemInfoScreen: View {
                 }
                 Section {
                     Toggle(isOn: $shuttleBackground) {
-                        Text("Shuttle Picture as Background").font(AppFont.bodyBold)
+                        Text("Welcome Picture as Background").font(AppFont.bodyBold)
                     }
                     .onChange(of: shuttleBackground) { _, on in Task { await saveBackground(on) } }
                 } footer: {
-                    Text(backgroundNote ?? "On, the Shuttle picture fills the whole Shuttle Logon, and its words and buttons sit on frosted glass so they stay readable. Off, the picture shows above the words.")
+                    Text(backgroundNote ?? "On, the Welcome picture fills the whole Welcome Screen, and its words and buttons sit on frosted glass so they stay readable. Off, the picture shows above the words.")
                         .font(AppFont.body)
                 }
                 // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
                 Section {
                     BuildStampText()
                 } header: {
-                    Text("This copy of Legend").font(AppFont.body)
+                    Text("This copy of Rep Crew Accountability").font(AppFont.body)
                 }
             }
         }
@@ -178,7 +179,7 @@ struct BoardImagePicker: View {
             BoardImageView(slot: slot)
                 .frame(maxWidth: .infinity, maxHeight: slot == .hero ? 220 : 120)
             #if os(tvOS)
-            Text("Change it from Legend on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+            Text("Change it from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
             #else
             PhotosPicker(selection: $photo, matching: .images) {
                 Text("Choose from Photos").font(AppFont.bodyBold)
@@ -196,7 +197,7 @@ struct BoardImagePicker: View {
             .disabled(working)
             if images.custom[slot] != nil {
                 Button { Task { await clear() } } label: {
-                    Text(slot.starterAsset == nil ? "Remove Picture" : "Use Legend's \(slot.label) Again").font(AppFont.bodyBold)
+                    Text(slot.starterAsset == nil ? "Remove Picture" : "Use Rep Crew Accountability's \(slot.label) Again").font(AppFont.bodyBold)
                 }
                 .disabled(working)
             }
@@ -245,7 +246,7 @@ struct BoardImagePicker: View {
 
     private func set(_ picked: Data?) async {
         guard let picked, let data = BoardImages.prepared(picked) else {
-            note = "That file isn't a picture Legend can read."
+            note = "That file isn't a picture Rep Crew Accountability can read."
             return
         }
         working = true
@@ -266,7 +267,7 @@ struct BoardImagePicker: View {
         do {
             try await Board.clearImage(slot)
             images.set(slot, nil)
-            note = slot.starterAsset == nil ? "Removed." : "Back to Legend's \(slot.label.lowercased())."
+            note = slot.starterAsset == nil ? "Removed." : "Back to Rep Crew Accountability's \(slot.label.lowercased())."
         } catch {
             note = Board.explain(error)
         }

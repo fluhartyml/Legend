@@ -8,6 +8,7 @@
 //  REM: his words, 2026-11-02: "the profile being in two frames the top frame being the actual profile being editable in
 //  place and the feed underneath. i want that feed to be that users \"personal\" feed of only her and her friends she
 //  follows" · "yes build it in legend first".
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -35,7 +36,7 @@ struct ProfileTab: View {
                         }
                         Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
                             .font(AppFont.body)
-                        Text(session.isSysop ? "Sysop" : session.isValidated ? "Member" : "Verified with Apple\(me.zipVerified ? " and location" : "")")
+                        Text(session.isSysop ? "Head Coach" : session.isValidated ? "Member" : "Verified with Apple\(me.zipVerified ? " and location" : "")")
                             .font(AppFont.body)
                     }
                     .padding(.vertical, 4)

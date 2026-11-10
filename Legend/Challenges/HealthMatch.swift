@@ -15,6 +15,7 @@
 //  REM: Rep Crew's Menu pickers are Pickers here — his 11-05 rule, no "…" menus.
 //  REM: The model is on every platform (one SwiftData schema everywhere); Health itself is iPhone and iPad only.
 //
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftData
 import SwiftUI
@@ -198,7 +199,7 @@ struct HealthMatchScreen: View {
     var body: some View {
         List {
             Section {
-                Text("Pair a workout from Health with one of your exercises, then pick how it counts. Legend uses the time and calories Health recorded and never changes them. Your own Legend sets aren't listed, so nothing counts twice.")
+                Text("Pair a workout from Health with one of your exercises, then pick how it counts. Rep Crew Accountability uses the time and calories Health recorded and never changes them. Your own Rep Crew Accountability sets aren't listed, so nothing counts twice.")
                     .font(AppFont.body)
                 Toggle(isOn: $shareHealth) {
                     Text("Share minutes and calories with your crew").font(AppFont.body)

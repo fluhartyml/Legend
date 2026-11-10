@@ -8,6 +8,7 @@
 //  REM: his words, 2026-11-02: "ananymoty to users NOT sysops or moderators, anonomous posters take things to the xtreme in
 //  the fine print or ULA it should be mentioned that moderators and sysops may or may not see past anonymous posts to
 //  maintin safety and security of the system". So whoever passes Moderate Community Notes sees the writer's handle.
+// REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
 import SwiftUI
 
@@ -71,7 +72,7 @@ struct PostNotes: View {
                         }
                         .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } header: { header("Write a Community Note") } footer: {
-                        Text("Community notes are anonymous to other users. Moderators and the Sysop may see who wrote one, to keep the board safe. Stick to facts and sources.")
+                        Text("Community notes are anonymous to other users. Moderators and the head coach may see who wrote one, to keep the crew safe. Stick to facts and sources.")
                             .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                     }
                 }
