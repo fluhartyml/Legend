@@ -446,6 +446,26 @@ enum Rewards {
 // MARK: - High Scores screen
 
 struct HighScoresView: View {
+    @State private var reload = 0
+
+    var body: some View {
+        List {
+            HighScoresSections(reload: reload)
+            HighScoresExplainers()
+        }
+        .navigationTitle("High Scores")
+        #if !os(tvOS)
+        .refreshable { reload += 1 }
+        #endif
+    }
+}
+
+/// Your league card, This Week and All Time, as list sections, so the Leaderboard tab shows them directly (LF-007).
+/// REM: LF-007, his words (Legend 175): "This probably shouldnt be hidden behind a reveal". High Scores was a row on the
+/// REM: Leaderboard tab; now its content is the top of that tab, with Door Scores and Challenge Boards below it.
+struct HighScoresSections: View {
+    /// Bumped by pull to refresh; loads again.
+    var reload = 0
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     @EnvironmentObject private var session: Session
     @AppStorage(Rewards.leagueKey) private var leagueRaw = ""
@@ -470,72 +490,41 @@ struct HighScoresView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(league.title) League").font(AppFont.title)
-                    Text("This week: \(me?.weekPoints ?? 0) points").font(AppFont.bodyBold)
-                    Text("Rep Level \(me?.repLevel ?? 1) · \(me?.total ?? 0) points in all").font(AppFont.body).foregroundStyle(.secondary)
-                    if let me { AwardBadges(awards: me.awards) }
-                }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("\(league.title) League").font(AppFont.title)
+                Text("This week: \(me?.weekPoints ?? 0) points").font(AppFont.bodyBold)
+                Text("Rep Level \(me?.repLevel ?? 1) · \(me?.total ?? 0) points in all").font(AppFont.body).foregroundStyle(.secondary)
+                if let me { AwardBadges(awards: me.awards) }
             }
-
-            Section {
-                if !loaded {
-                    EmptyLine("Loading…", icon: "star.circle")
-                } else if weekly.isEmpty {
-                    EmptyLine("No one has points in your league this week yet.", icon: "star.circle")
-                }
-                ForEach(weekly) { entry in row(entry, value: "\(entry.card.weekPoints) points") }
-            } header: {
-                Text("This Week").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
-            } footer: {
-                let moving = Rewards.movers(weekly.count)
-                Text(moving > 0
-                     ? "Starts fresh every Monday. At the end of the week the top \(moving) move up a league and the bottom \(moving) move down."
-                     : "Starts fresh every Monday. Once your group has a few more people, the top and bottom of each week move up and down a league.")
-                    .font(AppFont.body)
-            }
-
-            Section {
-                ForEach(allTime) { entry in row(entry, value: "Rep Level \(entry.card.repLevel)") }
-            } header: {
-                Text("All Time").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
-            }
-
-            Section {
-                earn("Meet every goal of a challenge for the day", 10)
-                earn("A 7-day streak in a challenge", 25)
-                earn("A 30-day streak in a challenge", 100)
-                earn("Finish a challenge, meeting the goal on at least half its days", 50)
-            } header: {
-                Text("How to Earn Points").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
-            } footer: {
-                Text("Every 100 points is a Rep Level. Points are for bragging rights; they don't change what you can do.").font(AppFont.body)
-            }
-
-            Section {
-                ForEach(Award.allCases) { award in
-                    HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: award.symbol).font(AppFont.heading).foregroundStyle(.orange).frame(width: 30)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(award.title) · \(award.points) points").font(AppFont.bodyBold)
-                            Text(award.blurb).font(AppFont.body).foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            } header: {
-                Text("Awards When a Shared Challenge Ends").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
-            }
+            .padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
+            // One load per appearance or refresh: the card is always there, so the task lives on it.
+            .task(id: reload) { await load() }
         }
-        .navigationTitle("High Scores")
-        .task { await load() }
-        #if !os(tvOS)
-        .refreshable { await load() }
-        #endif
+
+        Section {
+            if !loaded {
+                EmptyLine("Loading…", icon: "star.circle")
+            } else if weekly.isEmpty {
+                EmptyLine("No one has points in your league this week yet.", icon: "star.circle")
+            }
+            ForEach(weekly) { entry in row(entry, value: "\(entry.card.weekPoints) points") }
+        } header: {
+            Text("This Week").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            let moving = Rewards.movers(weekly.count)
+            Text(moving > 0
+                 ? "Starts fresh every Monday. At the end of the week the top \(moving) move up a league and the bottom \(moving) move down."
+                 : "Starts fresh every Monday. Once your group has a few more people, the top and bottom of each week move up and down a league.")
+                .font(AppFont.body)
+        }
+
+        Section {
+            ForEach(allTime) { entry in row(entry, value: "Rep Level \(entry.card.repLevel)") }
+        } header: {
+            Text("All Time").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
     }
 
     private func load() async {
@@ -553,6 +542,37 @@ struct HighScoresView: View {
             Text(value).font(AppFont.bodyBold).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// How to Earn Points and the awards, after the boards.
+struct HighScoresExplainers: View {
+    var body: some View {
+        Section {
+            earn("Meet every goal of a challenge for the day", 10)
+            earn("A 7-day streak in a challenge", 25)
+            earn("A 30-day streak in a challenge", 100)
+            earn("Finish a challenge, meeting the goal on at least half its days", 50)
+        } header: {
+            Text("How to Earn Points").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            Text("Every 100 points is a Rep Level. Points are for bragging rights; they don't change what you can do.").font(AppFont.body)
+        }
+
+        Section {
+            ForEach(Award.allCases) { award in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: award.symbol).font(AppFont.heading).foregroundStyle(.orange).frame(width: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(award.title) · \(award.points) points").font(AppFont.bodyBold)
+                        Text(award.blurb).font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Awards When a Shared Challenge Ends").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
     }
 
     private func earn(_ text: String, _ points: Int) -> some View {

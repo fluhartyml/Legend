@@ -31,6 +31,11 @@ struct InboxItem: Identifiable, Equatable {
     let date: Date?
     /// A message's sender (amber 275): the row opens your conversation with them.
     var personKey: String = ""
+    /// LF-009 / LF-010: a crew letter's challenge, its sender's Rep Crew ID and name, and whether it takes a reply.
+    var crewID: String = ""
+    var senderID: String = ""
+    var senderName: String = ""
+    var canReply: Bool = false
 
     var icon: String {
         switch kind {
@@ -110,7 +115,9 @@ final class InboxStore: ObservableObject {
                 out.append(InboxItem(id: id.recordName, kind: kind == "welcome" ? .joinAnswer : .reply,
                                      title: record["title"] as? String ?? (record["senderName"] as? String ?? ""),
                                      detail: record["text"] as? String ?? "",
-                                     date: record["sentAt"] as? Date ?? record.creationDate))
+                                     date: record["sentAt"] as? Date ?? record.creationDate,
+                                     crewID: record["crewID"] as? String ?? "", senderID: sender,
+                                     senderName: record["senderName"] as? String ?? "", canReply: true))
             }
         }
         // Your challenges: their announcements, and requests to join the ones you lead.
@@ -119,7 +126,8 @@ final class InboxStore: ObservableObject {
             let messages = await SharedChallenges.crewMessages(crewID: challenge.crewID, leaderID: challenge.leaderID, crewKey: crewKey)
             for message in messages where (message.kind == .announcement || message.kind == .announcementOneWay) && message.senderID != crewKey {
                 out.append(InboxItem(id: message.id, kind: .announcement, title: "📣 \(message.senderName) · \(challenge.title)",
-                                     detail: message.text, date: message.sentAt))
+                                     detail: message.text, date: message.sentAt, crewID: message.crewID,
+                                     senderID: message.senderID, senderName: message.senderName, canReply: message.canReply))
             }
             if challenge.leaderID == crewKey {
                 for request in await SharedChallenges.joinRequests(crewID: challenge.crewID, crewKey: crewKey) {
@@ -190,8 +198,38 @@ struct InboxScreen: View {
 }
 
 /// One letter in full (amber 300): what it is, when it came, and every line of it.
+/// REM: LF-009, his words (Legend 175): "The link to accept should be there one stop shop" · "it can be in both places at the
+/// REM: same time ... if i click accept it should just say 'thank you, you have accepted this challenge from {@user}'".
+/// REM: LF-010, his words: "Where is reply?" · "'@user' should be inter app communications and user@emailadd.com should be
+/// REM: directed to the apple mail client, it can open a new email with the selected users real world email address if it
+/// REM: was toggled public". Reply goes in the app (a Rep Crew "reply" CrewMessage to the sender, the kind both apps' Inboxes
+/// REM: already read: no new record type). Email shows only when the sender is a Legend user whose Show my email is on.
+/// REM: Conservative call: Legend has no Accept on Home; its existing Accept is Join This Challenge on the challenge's page
+/// REM: (AskToJoin.swift), which stays. "Already accepted" here = the challenge is already one of yours on this device.
 private struct LetterReader: View {
     let item: InboxItem
+    @EnvironmentObject private var session: Session
+    @ObservedObject private var inbox = InboxStore.shared
+    @Environment(\.dismiss) private var dismiss
+    #if !os(tvOS)
+    @Environment(\.openURL) private var openURL
+    #endif
+    /// The challenge this letter invites you into, once its leader approved you (nil: no Accept).
+    @State private var invite: SharedChallenge?
+    @State private var thanked = false
+    @State private var working = false
+    @State private var replying = false
+    @State private var draft = ""
+    @State private var sent = false
+    @State private var problem: String?
+    /// The sender's public email, when they're a Legend user who shows it.
+    @State private var email: String?
+    @State private var myCrewKey: String?
+
+    private var from: String { item.senderName.isEmpty ? "the challenge's leader" : "@\(item.senderName)" }
+    private var canReply: Bool {
+        item.canReply && !item.senderID.isEmpty && !item.crewID.isEmpty && item.senderID != myCrewKey
+    }
 
     var body: some View {
         MenuFrame(page: "Message") {
@@ -212,7 +250,154 @@ private struct LetterReader: View {
                 }
                 .padding(.vertical, 4)
             }
+
+            if invite != nil {
+                Section {
+                    Button { Task { await accept() } } label: {
+                        Label(thanked ? "Accepted" : "Accept", systemImage: "checkmark.circle.fill")
+                            .font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(ButtonBlue.filled)
+                    .listRowBackground(Color.clear)
+                    .disabled(working)
+                    .accessibilityLabel(thanked ? "Accepted" : "Accept challenge")
+                    .accessibilityIdentifier("letterAccept")
+                    if thanked {
+                        Text("Thank you, you have accepted this challenge from \(from).")
+                            .font(AppFont.bodyBold)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("letterThanks")
+                    }
+                }
+            }
+
+            if canReply || email != nil {
+                Section {
+                    HStack(spacing: 16) {
+                        if canReply {
+                            Button { replying.toggle(); sent = false } label: {
+                                Label("Reply", systemImage: "arrowshape.turn.up.left.fill").font(AppFont.bodyBold)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(ButtonBlue.text)
+                            .accessibilityLabel("Reply")
+                            .accessibilityIdentifier("letterReply")
+                        }
+                        #if !os(tvOS)
+                        if let email, let url = URL(string: "mailto:\(email)") {
+                            Button { openURL(url) } label: {
+                                Label("Email", systemImage: "envelope.fill").font(AppFont.bodyBold)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(ButtonBlue.text)
+                            .accessibilityLabel("Email sender")
+                            .accessibilityIdentifier("letterEmail")
+                        }
+                        #endif
+                    }
+                    .listRowBackground(Color.clear)
+                    if replying {
+                        TextField("Reply to \(from)", text: $draft, axis: .vertical)
+                            .font(AppFont.body).lineLimit(1...8)
+                            .accessibilityLabel("Your reply")
+                            .accessibilityIdentifier("letterReplyDraft")
+                        Button { Task { await sendReply() } } label: {
+                            Label("Send", systemImage: "paperplane.fill").font(AppFont.bodyBold)
+                        }
+                        .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityLabel("Send reply")
+                        .accessibilityIdentifier("letterSendReply")
+                    }
+                    if sent {
+                        Label("Your reply is on its way to \(from).", systemImage: "checkmark.circle.fill")
+                            .font(AppFont.body).foregroundStyle(.green)
+                    }
+                } footer: {
+                    if canReply {
+                        Text("Reply stays inside the app. Email opens Apple Mail.").font(AppFont.body)
+                    }
+                }
+            }
+
+            if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }
+        // REM: LF-010, his report: two stacked back chevrons at the top of this screen. One labeled back button now,
+        // REM: in place of the system's, so there is exactly one way back.
+        #if os(iOS)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: { Label("Inbox", systemImage: "chevron.left").labelStyle(.titleAndIcon) }
+                    .accessibilityLabel("Back")
+                    .accessibilityIdentifier("letterBack")
+            }
+        }
+        #endif
+        .task { await load() }
+    }
+
+    private func load() async {
+        myCrewKey = await SharedChallenges.crewKey()
+        email = await Self.publicEmail(ofCrewID: item.senderID, callers: Array(inbox.callers.values))
+        guard item.kind == .joinAnswer, !item.crewID.isEmpty, let key = myCrewKey,
+              let record = try? await SharedChallenges.space.record(for: CKRecord.ID(recordName: item.crewID)),
+              let shared = SharedChallenges.shared(from: record, crewKey: key) else { return }
+        if alreadyYours(item.crewID) || (record["memberIDs"] as? [String] ?? []).contains(key) { invite = shared }
+    }
+
+    private func alreadyYours(_ crewID: String) -> Bool {
+        let context = ChallengeStore.container.mainContext
+        let mine = (try? context.fetch(FetchDescriptor<Challenge>(predicate: #Predicate { $0.crewID == crewID }))) ?? []
+        return !mine.isEmpty
+    }
+
+    /// Joins once; tapped again (or already joined from the challenge's page), it just says thank you.
+    private func accept() async {
+        guard let invite else { return }
+        working = true
+        if !alreadyYours(invite.id), let key = await SharedChallenges.crewKey() {
+            await SharedChallenges.join(invite, crewKey: key, handle: session.me?.handle ?? "",
+                                        context: ChallengeStore.container.mainContext)
+        }
+        thanked = alreadyYours(invite.id)
+        problem = thanked ? nil : "Couldn't accept it right now. Check your connection and try again."
+        working = false
+    }
+
+    private func sendReply() async {
+        guard let key = await SharedChallenges.crewKey() else {
+            problem = "Sign in to iCloud in Settings to reply."
+            return
+        }
+        working = true
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if await SharedChallenges.sendMessage(text, crewID: item.crewID, kind: .reply, to: item.senderID,
+                                              senderName: session.me?.handle ?? "A member", crewKey: key) {
+            draft = ""; replying = false; sent = true; problem = nil
+        } else {
+            problem = "Couldn't send your reply. Check your connection and try again."
+        }
+        working = false
+    }
+
+    /// A Rep Crew ID → the Legend user it belongs to, by their LegendProfile record (named by Legend key, owner = Rep Crew
+    /// ID, and only counted when CloudKit says that owner wrote it). Fetched by name, so no query and no index.
+    /// REM: only users who saved Settings → Phone have that record; for anyone else there's no Email button.
+    static func publicEmail(ofCrewID crewID: String, callers: [Caller]) async -> String? {
+        guard !crewID.isEmpty else { return nil }
+        let showing = callers.filter { !($0.publicEmail ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+        for chunk in stride(from: 0, to: showing.count, by: 200).map({ Array(showing[$0..<min($0 + 200, showing.count)]) }) {
+            let ids = chunk.map { CKRecord.ID(recordName: "legendprofile.\($0.id)") }
+            guard let found = try? await SharedChallenges.space.records(for: ids) else { continue }
+            for caller in chunk {
+                guard case .success(let record)? = found[CKRecord.ID(recordName: "legendprofile.\(caller.id)")],
+                      let owner = record["owner"] as? String, owner == crewID,
+                      record.creatorUserRecordID?.recordName == owner else { continue }
+                return caller.publicEmail?.trimmingCharacters(in: .whitespaces)
+            }
+        }
+        return nil
     }
 }
 

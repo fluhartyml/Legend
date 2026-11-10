@@ -171,7 +171,7 @@ struct CallerSettings: View {
                     }
                     .accessibilityIdentifier("monthlyGoal")
                 } header: { header("Exercises") } footer: {
-                    Text("New Challenge offers one-tap exercises from what's on, on this device.").font(AppFont.body)
+                    Text("New Challenge offers one-tap exercises from what's on, shaped by your answers, on this device. With nothing on, it offers them all.").font(AppFont.body)
                 }
                 #endif
 

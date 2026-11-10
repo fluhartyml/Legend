@@ -49,7 +49,7 @@ struct FeedTab: View {
                     if session.can(.writeNotes) {
                         Section {
                             NavigationLink { NotesRequested() } label: {
-                                MenuRow(title: "Notes Requested", icon: "flag.fill")
+                                MenuRow(title: "Community Notes Requested", icon: "flag.fill")   // REM: LF-008: "'notes' is too vague"
                             }
                         }
                     }

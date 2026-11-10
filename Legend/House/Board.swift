@@ -276,7 +276,7 @@ enum Board {
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
-    /// Posts by id (for the Notes Requested list). A post counts only if its author made it.
+    /// Posts by id (for the Community Notes Requested list). A post counts only if its author made it.
     static func posts(ids: [String], myKey: String) async throws -> [Post] {
         guard !ids.isEmpty else { return [] }
         let results = try await board.records(for: ids.map { CKRecord.ID(recordName: $0) })

@@ -53,11 +53,11 @@ struct PostNotes: View {
                 Section {
                     let visible = notes.filter { $0.decision != .remove || canModerate || $0.author == session.myKey }
                     if visible.isEmpty {
-                        EmptyLine("No notes yet.", icon: "note.text")
+                        EmptyLine("No community notes on this post yet.", icon: "note.text")
                     }
                     ForEach(visible) { note in row(note) }
-                } header: { header("Notes") } footer: {
-                    Text("A note shows under the post once \(Board.noteThreshold) people rate it Helpful and more find it helpful than not, or a moderator approves it.")
+                } header: { header("Community Notes") } footer: {
+                    Text("A community note shows under the post once \(Board.noteThreshold) people rate it Helpful and more find it helpful than not, or a moderator approves it.")
                         .font(AppFont.body)
                 }
 
@@ -67,11 +67,11 @@ struct PostNotes: View {
                         TextField("Add context people might want to know", text: $draft, axis: .vertical)
                             .font(AppFont.body).lineLimit(3...8)
                         Button { run { try await write() } } label: {
-                            HStack { Text("Add note").font(AppFont.bodyBold); Spacer(); if working { ProgressView() } }
+                            HStack { Text("Add Community Note").font(AppFont.bodyBold); Spacer(); if working { ProgressView() } }
                         }
                         .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    } header: { header("Write a note") } footer: {
-                        Text("Notes are anonymous to other users. Moderators and the Sysop may see who wrote a note, to keep the board safe. Stick to facts and sources.")
+                    } header: { header("Write a Community Note") } footer: {
+                        Text("Community notes are anonymous to other users. Moderators and the Sysop may see who wrote one, to keep the board safe. Stick to facts and sources.")
                             .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -97,7 +97,7 @@ struct PostNotes: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text(note.text).font(AppFont.body)
             if canModerate {
-                Text("Written by \(mine ? "you" : handles[note.author] ?? "a caller") · only moderators see this")
+                Text("Written by \(mine ? "you" : handles[note.author] ?? "a user") · only moderators see this")
                     .font(AppFont.body).foregroundStyle(.orange)
             }
             Text(status(note)).font(AppFont.body).foregroundStyle(.secondary)
@@ -171,12 +171,15 @@ struct PostNotes: View {
     private func decide(_ note: Board.CommunityNote, _ decision: Board.NoteDecision?) async throws {
         guard let key = session.myKey else { return }
         try await Board.decideNote(note.id, decision, myKey: key)
-        session.log(decision == .approve ? "%UN approved a community note" : decision == .remove ? "%UN removed a community note" : "%UN cleared a note decision")
+        session.log(decision == .approve ? "%UN approved a community note" : decision == .remove ? "%UN removed a community note" : "%UN cleared a community note decision")
         if let i = notes.firstIndex(where: { $0.id == note.id }) { notes[i].decision = decision }
     }
 }
 
-/// Feed → Notes Requested (note writers): posts callers asked to have a note on, most asked first.
+/// Feed → Community Notes Requested (note writers): posts users asked to have a community note on, most asked first.
+/// REM: LF-008, his words (Legend 175): "No plus sign to create new. What is this for?" · "'community notes' requested on a
+/// REM: post" · "'notes' is too vague". So it's named Community Notes everywhere it shows, and the screen says what it's
+/// REM: for. No + button: a community note is written on a post, from the post (his question, not a request for one).
 struct NotesRequested: View {
     @EnvironmentObject private var session: Session
     @State private var rows: [(post: Board.Post, count: Int)]?
@@ -184,10 +187,10 @@ struct NotesRequested: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "Notes Requested") {
+        MenuFrame(page: "Community Notes Requested") {
             Section {
                 if let rows {
-                    if rows.isEmpty { EmptyLine("No requests right now.", icon: "tray") }
+                    if rows.isEmpty { EmptyLine("No posts need a community note right now. When users flag a post as needing a community note, it shows up here.", icon: "tray") }
                     ForEach(rows, id: \.post.id) { row in
                         Button { notesFor = row.post } label: {
                             VStack(alignment: .leading, spacing: 4) {
@@ -202,7 +205,7 @@ struct NotesRequested: View {
                     ProgressView()
                 }
             } footer: {
-                Text("Posts users flagged for a community note. Tap one to read or write notes.").font(AppFont.body)
+                Text("These are posts other users flagged as needing a community note. Open one to read its community notes or write one.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }

@@ -112,11 +112,18 @@ struct PermissionSetupView: View {
                 }
 
                 // REM: amber 003: pick what you do. Changeable in Settings → Exercises.
+                // REM: LF-003, his words: "What do you do? It's not a job application. What are your interests or what can
+                // REM: rep crew accountability do to assist your health journey" · "a grandma mall walker would be scared
+                // REM: away from the app". Asked as interests, warmly, every pace welcome; the questions open under each pick.
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("What do you do?").font(AppFont.heading)
+                    Text("What do you enjoy?").font(AppFont.heading)
                         .accessibilityAddTraits(.isHeader)
-                    Text("New Challenge offers one-tap exercises from what you pick. You can still type any exercise.")
+                    Text("Every pace counts here, from a stroll around the mall to training for a race. Turn on anything you like doing, or would like to try, and answer a quick question or two so your challenges fit you.")
                         .font(AppFont.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("New Challenge offers one-tap exercises from what you pick. You can skip this, change it any time in Settings, and still type any exercise.")
+                        .font(AppFont.body).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                     ExerciseKindsChecklist()
                 }
                 .padding(16)

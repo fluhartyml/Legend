@@ -195,6 +195,19 @@ struct ConversationView: View {
                     Label("Send", systemImage: "paperplane.fill").font(AppFont.bodyBold)
                 }
                 .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                // REM: LF-010, his words: "'@user' should be inter app communications and user@emailadd.com should be
+                // REM: directed to the apple mail client ... if it was toggled public". Send above is the in-app reply;
+                // REM: Email shows only when they turned on Show my email.
+                #if !os(tvOS)
+                if let email = caller.publicEmail?.trimmingCharacters(in: .whitespaces), !email.isEmpty,
+                   let url = URL(string: "mailto:\(email)") {
+                    Link(destination: url) {
+                        Label("Email", systemImage: "envelope.fill").font(AppFont.bodyBold)
+                    }
+                    .accessibilityLabel("Email \(caller.handle)")
+                    .accessibilityIdentifier("conversationEmail")
+                }
+                #endif
             }
             if let problem = center.problem {
                 Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }

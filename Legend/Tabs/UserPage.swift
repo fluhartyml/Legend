@@ -331,18 +331,20 @@ struct FeedFrame: View {
                         ForEach((notes[post.id] ?? []).filter(\.isShown)) { note in CommunityNoteBox(note: note) }
                         let count = (notes[post.id] ?? []).count
                         let asked = requests[post.id] ?? []
-                        HStack(spacing: 16) {
+                        // REM: LF-008: "'notes' is too vague" — every button here says Community Note,
+                        // REM: stacked so the longer names never cut off.
+                        VStack(alignment: .leading, spacing: 8) {
                             if count > 0 || session.can(.writeNotes) {
                                 Button { notesFor = post } label: {
-                                    Label(count == 0 ? (asked.isEmpty ? "Add a community note" : "Note requested (\(asked.count))")
-                                          : "Community notes (\(count))", systemImage: "person.2.badge.plus")
+                                    Label(count == 0 ? (asked.isEmpty ? "Add a Community Note" : "Community Note Requested (\(asked.count))")
+                                          : "Community Notes (\(count))", systemImage: "person.2.badge.plus")
                                         .font(AppFont.body)
                                 }
                             }
                             if post.author != session.myKey, let me = session.myKey {
                                 let mine = asked.contains(me)
                                 Button { Task { await request(post, !mine) } } label: {
-                                    Label(mine ? "Requested" : "Request a note", systemImage: mine ? "flag.fill" : "flag")
+                                    Label(mine ? "Community Note Requested" : "Request a Community Note", systemImage: mine ? "flag.fill" : "flag")
                                         .font(AppFont.body)
                                 }
                             }
@@ -367,7 +369,7 @@ struct FeedFrame: View {
                         if post.author != session.myKey, let me = session.myKey {
                             let mine = (requests[post.id] ?? []).contains(me)
                             Button { Task { await request(post, !mine) } } label: {
-                                Label(mine ? "Cancel Note Request" : "Request a Note", systemImage: mine ? "flag.slash" : "flag")
+                                Label(mine ? "Cancel Community Note Request" : "Request a Community Note", systemImage: mine ? "flag.slash" : "flag")
                             }
                             Button(role: .destructive) { reportReason = ""; reportFor = post } label: {
                                 Label("Report Post", systemImage: "exclamationmark.bubble")

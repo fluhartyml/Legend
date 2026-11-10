@@ -4,25 +4,32 @@
 //
 //  The high-score screen. REM: his direction, 2026-10-30: "the points leaderboard first, with swipeable sheets
 //  of each challenge's leaderboard behind it". Details are worked out when we work on the leaderboard (his word).
+//  REM: LF-007, his words (Legend 175): "This probably shouldnt be hidden behind a reveal". So High Scores (your league
+//  REM: card, This Week, All Time) is the top of this tab itself, not a row to tap; Door Scores and Challenge Boards come
+//  REM: right after it, then how points are earned. Pull down to refresh.
 
 import SwiftUI
 
 struct LeaderboardTab: View {
+    @State private var reload = 0
+
     var body: some View {
         MenuFrame(page: "Leaderboard") {
-            Section {
-                // REM: amber 232: points, awards and weekly leagues (Rewards.swift) — "the points leaderboard first".
-                NavigationLink { HighScoresView() } label: {
-                    MenuRow(title: "High Scores", icon: "star.circle.fill")
-                }
-                PlannedRow(title: "Door Scores", icon: "rectangle.stack.fill")
-            }
+            // REM: amber 232: points, awards and weekly leagues (Rewards.swift) — "the points leaderboard first".
+            HighScoresSections(reload: reload)
             Section {
                 // REM: amber 229: every running challenge's board, swiped through (ChallengeBoards.swift).
                 NavigationLink { ChallengeBoards() } label: {
                     MenuRow(title: "Challenge Boards", icon: "list.number")
                 }
+                PlannedRow(title: "Door Scores", icon: "rectangle.stack.fill")
+            } header: {
+                Text("More Boards").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
+            HighScoresExplainers()
         }
+        #if !os(tvOS)
+        .refreshable { reload += 1 }
+        #endif
     }
 }
