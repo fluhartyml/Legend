@@ -21,7 +21,8 @@ import SwiftUI
 
 /// One step of the sequence. A step whose feature isn't built yet can be ordered but not switched on.
 enum LogonStep: String, Codable, CaseIterable, Identifiable {
-    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen, oneLiners, lastCallers
+    // REM: GV-128: newGroups and standings added at the end, so saved sequences keep their order (new steps start off there).
+    case survey, announcements, newMessages, newDoors, newFiles, newUsers, sysopScreen, oneLiners, lastCallers, newGroups, standings
 
     var id: String { rawValue }
 
@@ -40,6 +41,10 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .sysopScreen: return "Welcome Message"
         case .oneLiners: return "One-Liners"
         case .lastCallers: return "Last Exercisers"
+        // REM: GV-128, his word: "New groups ( i think conferences was the equivalent name) ... and maybe quick lines that
+        // REM: show leader boards or rankings?"
+        case .newGroups: return "New Groups"
+        case .standings: return "Standings"
         }
     }
 
@@ -54,6 +59,8 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .sysopScreen: return "key.fill"
         case .oneLiners: return "text.bubble.fill"
         case .lastCallers: return "clock.fill"
+        case .newGroups: return "person.3.sequence.fill"
+        case .standings: return "chart.bar.fill"
         }
     }
 
@@ -63,18 +70,20 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .survey: return "The survey set to All crew members, until each crew member has taken it."
         case .announcements: return "Your announcements posted since their last visit."
         case .newMessages: return "Waits on Message Bases and mail: email and public message bases."
-        case .newDoors: return "Waits on the Doors Menu."
-        case .newFiles: return "Waits on the Files Menu."
+        case .newDoors: return "Public challenges shared since their last visit, with a tap to see each one."
+        case .newFiles: return "Waits on the Files Menu, hidden for now."
         case .newUsers: return "Who joined since their last visit."
         case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every crew member reads it on the way in."
         case .oneLiners: return "The newest one-liners from crew members on every Legend System, and a line to add their own."
         // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
         case .lastCallers: return "The last 10 crew members before them, newest first (incognito crew members included, as on the Crew Members menu)."
+        case .newGroups: return "Groups you added since their last visit, with a tap to see each one."
+        case .standings: return "Their place in their league group this week, how far it moved since their last visit, and the top three."
         }
     }
 
     /// Built steps can be switched on. REM: the rest are Legend's R&D planned rows (his exception, 2026-10-30).
-    var isBuilt: Bool { ![.newMessages, .newDoors, .newFiles].contains(self) }
+    var isBuilt: Bool { ![.newMessages, .newFiles].contains(self) }
 }
 
 struct LogonStepSetting: Codable, Equatable, Identifiable {
@@ -156,6 +165,9 @@ struct LogonSequenceView: View {
         case sysopScreen(String, String)
         case oneLiners([Linchpin.OneLiner])
         case lastCallers([(Caller, Date)])
+        case newChallenges([SharedChallenge])
+        case newGroups([Conference])
+        case standings(Standings)
     }
 
     var body: some View {
@@ -242,6 +254,60 @@ struct LogonSequenceView: View {
                 }
                 Section { continueButton }
             }
+        case .newChallenges(let list):
+            MenuFrame(page: "New Challenges") {
+                Section {
+                    EveryonesChallenges(listings: list)
+                } header: {
+                    Text("Shared since your last visit").font(AppFont.body)
+                }
+                Section { continueButton }
+            }
+        case .newGroups(let list):
+            MenuFrame(page: "New Groups") {
+                Section {
+                    ForEach(list) { conference in
+                        NavigationLink { ConferenceScreen(conference: conference) } label: {
+                            HStack(spacing: 12) {
+                                ConferenceAvatar(conference: conference, size: 44)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(conference.name).font(AppFont.bodyBold).fontDesign(conference.fontChoice.design)
+                                    Text(session.isIn(conference) ? "You're in it" : "Not in it yet")
+                                        .font(AppFont.body).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Added since your last visit").font(AppFont.body)
+                }
+                Section { continueButton }
+            }
+        case .standings(let s):
+            MenuFrame(page: "Standings") {
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(s.league) League").font(AppFont.title)
+                        Text("You're \(s.place.ordinalText) of \(s.of) this week · \(s.points) points").font(AppFont.bodyBold)
+                        Text(s.moveText).font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                }
+                Section {
+                    ForEach(Array(s.top.enumerated()), id: \.offset) { i, line in
+                        HStack {
+                            Text("\(i + 1). \(line.name)").font(line.isMe ? AppFont.bodyBold : AppFont.body).lineLimit(1)
+                            Spacer()
+                            Text("\(line.points) points").font(AppFont.bodyBold).monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } header: {
+                    Text("Top of your group").font(AppFont.body)
+                }
+                Section { continueButton }
+            }
         }
     }
 
@@ -311,13 +377,77 @@ struct LogonSequenceView: View {
             case .oneLiners:
                 // Shown even when empty, so the first caller can write the first line.
                 built.append(.oneLiners((try? await Linchpin.oneLiners()) ?? []))
-            case .newMessages, .newDoors, .newFiles:
+            case .newDoors:
+                let key = await SharedChallenges.crewKey() ?? ""
+                let fresh = await SharedChallenges.publicChallenges(crewKey: key)
+                    .filter { $0.leaderID != key && ($0.created ?? .distantPast) > since }
+                if !fresh.isEmpty { built.append(.newChallenges(fresh)) }
+            case .newGroups:
+                let fresh = (session.system?.conferences ?? []).filter { ($0.created ?? .distantPast) > since }
+                if !fresh.isEmpty { built.append(.newGroups(fresh)) }
+            case .standings:
+                if let s = await Standings.load() { built.append(.standings(s)) }
+            case .newMessages, .newFiles:
                 break
             }
         }
         pages = built
         loaded = true
         if built.isEmpty { session.finishLogon() }
+    }
+}
+
+/// The sign-in routine's Standings: your place in your league group this week (the same group as High Scores),
+/// how far it moved since you last saw it, and the group's top three.
+/// REM: GV-128, his word: "maybe quick lines that show leader boards or rankings?" The last place seen is kept on this device.
+struct Standings {
+    struct Line { let name: String; let points: Int; let isMe: Bool }
+    let league: String
+    let place: Int
+    let of: Int
+    let points: Int
+    /// Places moved up since the last look (negative = down); nil = first look this week.
+    let moved: Int?
+    let top: [Line]
+
+    var moveText: String {
+        guard let moved else { return "First look this week." }
+        if moved == 0 { return "Same place as your last visit." }
+        let n = abs(moved)
+        return "\(moved > 0 ? "Up" : "Down") \(n) \(n == 1 ? "place" : "places") since your last visit."
+    }
+
+    private static func seenKey(_ week: String) -> String { "standings.lastPlace.\(week)" }
+
+    /// Nil when you have no points card this week yet, so the step is passed over.
+    static func load() async -> Standings? {
+        guard let myID = await SharedChallenges.crewKey() else { return nil }
+        let entries = await Rewards.loadCards(crewKey: myID)
+        let week = Rewards.weekKey(.now)
+        let league = Rewards.league
+        let inLeague = entries.filter { $0.card.week == week && $0.card.league == league.rawValue }
+        let group = Rewards.group(of: myID, among: Set(inLeague.map(\.id)), week: week)
+        let ranked = inLeague.filter { group.contains($0.id) }
+            .sorted { $0.card.weekPoints != $1.card.weekPoints ? $0.card.weekPoints > $1.card.weekPoints : $0.name < $1.name }
+        guard let index = ranked.firstIndex(where: { $0.id == myID }) else { return nil }
+        let place = index + 1
+        let defaults = UserDefaults.standard
+        let last = defaults.object(forKey: seenKey(week)) as? Int
+        defaults.set(place, forKey: seenKey(week))
+        let top = ranked.prefix(3).map { e in
+            Line(name: e.id == myID ? "You" : (e.name.isEmpty ? "A member" : e.name), points: e.card.weekPoints, isMe: e.id == myID)
+        }
+        return Standings(league: league.title, place: place, of: ranked.count, points: ranked[index].card.weekPoints,
+                         moved: last.map { $0 - place }, top: top)
+    }
+}
+
+private extension Int {
+    /// 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st.
+    var ordinalText: String {
+        let tens = self % 100
+        let suffix = (11...13).contains(tens) ? "th" : (self % 10 == 1 ? "st" : self % 10 == 2 ? "nd" : self % 10 == 3 ? "rd" : "th")
+        return "\(self)\(suffix)"
     }
 }
 

@@ -45,6 +45,8 @@ struct SharedChallenge: Identifiable, Hashable {
     let leaderID: String
     let leaderName: String
     let isPublic: Bool
+    /// When it was first shared (CloudKit's creation date), for the sign-in routine's New Challenges (GV-128).
+    var created: Date? = nil
 
     static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -211,7 +213,7 @@ enum SharedChallenges {
         let goals = (record["goals"] as? String).flatMap { try? JSONDecoder().decode([SharedChallenge.Goal].self, from: Data($0.utf8)) } ?? []
         return SharedChallenge(id: record.recordID.recordName, title: title, startDate: start, days: days, goals: goals,
                                leaderID: leader, leaderName: record["leaderName"] as? String ?? "",
-                               isPublic: (record["isPublic"] as? Int ?? 1) != 0)
+                               isPublic: (record["isPublic"] as? Int ?? 1) != 0, created: record.creationDate)
     }
 
     /// Today's board: the leader, plus everyone who has logged on it today.

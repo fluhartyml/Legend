@@ -26,6 +26,8 @@ struct Conference: Codable, Equatable, Identifiable {
     var font: String?
     /// Callers the Sysop invited or let in (amber 281 part 2): in it whatever the rule says. Optional, so older ones load.
     var invited: [String]?
+    /// When the head coach added it, for the sign-in routine's New Groups (GV-128). Optional: groups made before have none.
+    var created: Date? = Date()
 }
 
 /// Everyone on the board with their level and flags, read once, so any rule can be tried against them.
