@@ -32,13 +32,13 @@ struct UserList: View {
     private var blockedCallers: [Caller] { callers.filter { session.blocked.contains($0.id) } }
 
     var body: some View {
-        MenuFrame(page: "User List") {
+        MenuFrame(page: "Crew List") {
             if loading {
                 Section { ProgressView() }
             } else {
                 Section {
                     if shown.isEmpty && problem == nil {
-                        EmptyLine("No users yet.", icon: "person.3")
+                        EmptyLine("No crew members yet.", icon: "person.3")
                     }
                     ForEach(shown) { caller in
                         NavigationLink { UserCard(caller: caller) } label: { row(caller) }
@@ -81,7 +81,7 @@ struct UserList: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if caller.id == session.system?.sysop { Text("Head Coach").font(AppFont.bodyBold) }
                 if let number = numbers[caller.id] {
-                    Text("User \(Board.numberText(number))").font(AppFont.body).foregroundStyle(.secondary)
+                    Text("Crew member \(Board.numberText(number))").font(AppFont.body).foregroundStyle(.secondary)
                 }
             }
         }

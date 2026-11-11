@@ -158,7 +158,7 @@ struct LegendPhoneSection: View {
         } header: {
             Text("Phone").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text(sysopOnly ? "Locked so only you and the head coach can read it." : "Any user can see it on your page.").font(AppFont.body)
+            Text(sysopOnly ? "Locked so only you and the head coach can read it." : "Any crew member can see it on your page.").font(AppFont.body)
         }
         .task { await load() }
     }

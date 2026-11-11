@@ -40,10 +40,11 @@ struct CallerSettings: View {
         MenuFrame(page: "Settings") {
             if let me = session.me {
                 Section {
-                    TextField("Handle", text: $handle).font(AppFont.body).accessibilityLabel("Your handle")
+                    // REM: GV-122.1 (his word 18:3x): "Not handle because thats a bbs term the client uses crew members".
+                    TextField("Crew member name", text: $handle).font(AppFont.body).accessibilityLabel("Your crew member name")
                     TextField("Real name", text: $realName).font(AppFont.body).accessibilityLabel("Your real name")
                     if nameEdited || working { AutosaveStatus(working: working, dirty: nameEdited) }
-                } header: { header("Handle and real name") }
+                } header: { header("Crew member name and real name") }
 
                 Section {
                     if let email {
@@ -77,7 +78,7 @@ struct CallerSettings: View {
                         .font(AppFont.bodyBold).disabled(working)
                     }
                 } header: { header("FaceTime and iMessage") } footer: {
-                    Text("Filled in, you're listed in Comms → FaceTime Directory so users can FaceTime or iMessage you. Empty, you're not listed.")
+                    Text("Filled in, you're listed in Comms → FaceTime Directory so crew members can FaceTime or iMessage you. Empty, you're not listed.")
                         .font(AppFont.body)
                 }
 
@@ -93,13 +94,13 @@ struct CallerSettings: View {
                     }
                     ForEach(blocked, id: \.self) { key in
                         HStack {
-                            Text(callers[key]?.handle ?? "A user").font(AppFont.body)
+                            Text(callers[key]?.handle ?? "A crew member").font(AppFont.body)
                             Spacer()
                             Button("Unblock") { run { try await session.setBlocked(key, false) } }
                                 .font(AppFont.bodyBold).disabled(working)
                         }
                     }
-                } header: { header("Hidden users") } footer: {
+                } header: { header("Hidden crew members") } footer: {
                     Text("People you blocked. Only you see this list.").font(AppFont.body)
                 }
 
@@ -186,7 +187,7 @@ struct CallerSettings: View {
                         Text("Incognito needs the head coach's permission.").font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Incognito") } footer: {
-                    Text("You still show on Last Users, but not on Online Now. The head coach, coaches and anyone the head coach allows still see you.")
+                    Text("You still show on Last Exercisers, but not on Exercising Now. The head coach, coaches and anyone the head coach allows still see you.")
                         .font(AppFont.body)
                 }
 

@@ -35,7 +35,7 @@ struct NewUserApplication: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(systemName.name).font(AppFont.title)
                         BuildLine()
-                        Text("New User Survey").font(AppFont.heading).foregroundStyle(.secondary)
+                        Text("New Crew Member Survey").font(AppFont.heading).foregroundStyle(.secondary)
                     }
                 } onFinish: { result in
                     Task { await send(result) }
@@ -52,9 +52,9 @@ struct NewUserApplication: View {
     }
 
     private var form: some View {
-        MenuFrame(page: "New User Application") {
+        MenuFrame(page: "New Crew Member Application") {
             Section {
-                TextField("Handle", text: $handle)
+                TextField("Crew member name", text: $handle)
                     .font(AppFont.body)
                     .capitalizeOnPhone(.words)
                     .autocorrectionDisabled()
@@ -68,7 +68,7 @@ struct NewUserApplication: View {
             } header: {
                 Text("Your real name").font(AppFont.body)
             } footer: {
-                Text("Other users can see both.").font(AppFont.body)
+                Text("Other crew members can see both.").font(AppFont.body)
             }
             Section {
                 Button {
@@ -79,7 +79,7 @@ struct NewUserApplication: View {
                     }
                 } label: {
                     HStack {
-                        Text(survey.isEmpty ? "Send Application" : "Next: New User Survey").font(AppFont.bodyBold)
+                        Text(survey.isEmpty ? "Send Application" : "Next: New Crew Member Survey").font(AppFont.bodyBold)
                         Spacer()
                         if sending { ProgressView() }
                     }
@@ -89,7 +89,7 @@ struct NewUserApplication: View {
                 if let problem {
                     Text(problem).font(AppFont.body).foregroundStyle(.red)
                 } else {
-                    Text("The head coach reads every application and validates new users.").font(AppFont.body)
+                    Text("The head coach reads every application and validates new crew members.").font(AppFont.body)
                 }
             }
         }
@@ -118,7 +118,7 @@ struct NewUserApplication: View {
 /// REM: closes without saving, and there's no separate Cancel.
 /// REM: Legend's application is the handle and real name; it opens with what the board holds for you (session.me), so
 /// REM: nothing new is stored. The survey part isn't repeated here: a survey left unfinished has its own Home row
-/// REM: (Finish the New User Survey), and a finished one is the Sysop's to read.
+/// REM: (Finish the New Crew Member Survey), and a finished one is the Sysop's to read.
 struct YourApplication: View {
     @EnvironmentObject private var session: Session
     @Environment(\.dismiss) private var dismiss
@@ -136,7 +136,7 @@ struct YourApplication: View {
         NavigationStack {
             MenuFrame(page: "Your Application") {
                 Section {
-                    TextField("Handle", text: $handle)
+                    TextField("Crew member name", text: $handle)
                         .font(AppFont.body)
                         .capitalizeOnPhone(.words)
                         .autocorrectionDisabled()
@@ -153,7 +153,7 @@ struct YourApplication: View {
                     Text("Your real name").font(AppFont.body)
                 } footer: {
                     if let applied = session.me?.applied {
-                        Text("Sent \(applied.formatted(date: .abbreviated, time: .omitted)). Other users can see both.").font(AppFont.body)
+                        Text("Sent \(applied.formatted(date: .abbreviated, time: .omitted)). Other crew members can see both.").font(AppFont.body)
                     }
                 }
                 Section {
@@ -174,7 +174,7 @@ struct YourApplication: View {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
                     } else {
-                        Text("Not Now closes it without saving. The head coach reads every application and validates new users.").font(AppFont.body)
+                        Text("Not Now closes it without saving. The head coach reads every application and validates new crew members.").font(AppFont.body)
                     }
                 }
             }

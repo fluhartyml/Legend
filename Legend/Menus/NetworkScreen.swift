@@ -51,7 +51,7 @@ struct NetworkScreen: View {
                 Text("This System").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
                 if session.isSysop {
-                    Text("Every Legend system can see the Legend Affiliates list. It shows your system's name, tagline and your handle, nothing else.")
+                    Text("Every Legend system can see the Legend Affiliates list. It shows your system's name, tagline and your crew member name, nothing else.")
                         .font(AppFont.body).foregroundStyle(.primary)
                 }
             }

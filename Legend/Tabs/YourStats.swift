@@ -18,9 +18,9 @@ struct YourStats: View {
         MenuFrame(page: "Your Stats") {
             if let me = session.me {
                 Section {
-                    row("Handle", me.handle)
+                    row("Crew member name", me.handle)
                     // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).
-                    if let userNumber { row("User number", Board.numberText(userNumber)) }
+                    if let userNumber { row("Crew member number", Board.numberText(userNumber)) }
                     if !me.realName.isEmpty { row("Real name", me.realName) }
                     row("Level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }

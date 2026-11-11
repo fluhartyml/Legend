@@ -463,10 +463,10 @@ enum Board {
     private static let surveyID = CKRecord.ID(recordName: "survey")
 
     /// What Legend puts surveys to. The module stores the keys; Legend names them.
-    static let newUserUse = SurveyUse(key: "newUser", label: "New users")
+    static let newUserUse = SurveyUse(key: "newUser", label: "New crew members")
     /// REM: his build 18 note, refined 2026-11-01: "If new user survey, or any survey, is set \"all users\" new and old
     /// that havnt taken it get it in their next login routine".
-    static let allUsersUse = SurveyUse(key: "allUsers", label: "All users")
+    static let allUsersUse = SurveyUse(key: "allUsers", label: "All crew members")
 
     /// Every survey the Sysop has written; empty when there are none.
     /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.
@@ -478,7 +478,7 @@ enum Board {
             let data = Data(json.utf8)
             if let library = try? JSONDecoder().decode(SurveyLibrary.self, from: data) { return library }
             if let single = try? JSONDecoder().decode(Survey.self, from: data), !single.isEmpty {
-                let saved = SavedSurvey(title: "New User Survey", saved: record.modificationDate ?? Date(), survey: single)
+                let saved = SavedSurvey(title: "New Crew Member Survey", saved: record.modificationDate ?? Date(), survey: single)
                 return SurveyLibrary(surveys: [saved], assignments: [newUserUse.key: saved.id])
             }
             return SurveyLibrary()

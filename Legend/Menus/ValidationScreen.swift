@@ -30,11 +30,12 @@ struct ValidationScreen: View {
     var body: some View {
         MenuFrame(page: "Validation") {
             if !session.isSysop {
-                Section { Text("Only the head coach can validate users.").font(AppFont.body) }
+                Section { Text("Only the head coach can validate crew members.").font(AppFont.body) }
             } else if loading {
                 Section { ProgressView() }
             } else if waiting.isEmpty && problem == nil {
-                Section { EmptyLine("No new users waiting.", icon: "person.badge.shield.checkmark") }
+                // REM: GV-124, his word: "Crew members".
+                Section { EmptyLine("No new crew members waiting.", icon: "person.badge.shield.checkmark") }
             } else {
                 Section {
                     ForEach(waiting) { caller in

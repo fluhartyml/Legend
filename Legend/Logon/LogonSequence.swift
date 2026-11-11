@@ -27,17 +27,19 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .survey: return "All Users Survey"
+        case .survey: return "All Crew Members Survey"
         case .announcements: return "Announcements"
         case .newMessages: return "New Messages"
-        case .newDoors: return "New Doors"
+        // REM: GV-128, his word: "New files and doors needs to be updated ... And new challenges should also be listed". New Users →
+        // REM: New Crew Members (GV-111). Case names stay (saved settings use them).
+        case .newDoors: return "New Challenges"
         case .newFiles: return "New Files"
-        case .newUsers: return "New Users"
+        case .newUsers: return "New Crew Members"
         // REM: his feedback, build 56 (2026-11-02): "A sysops screen needs a new name because sysops screen is not
         // intuitive" → "welcome message the screen makes it ambiguous". The case name stays (saved settings use it).
         case .sysopScreen: return "Welcome Message"
         case .oneLiners: return "One-Liners"
-        case .lastCallers: return "Last Users"
+        case .lastCallers: return "Last Exercisers"
         }
     }
 
@@ -58,16 +60,16 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
     /// What the step shows the user, for the Sysop's panel.
     var detail: String {
         switch self {
-        case .survey: return "The survey set to All users, until each user has taken it."
+        case .survey: return "The survey set to All crew members, until each crew member has taken it."
         case .announcements: return "Your announcements posted since their last visit."
         case .newMessages: return "Waits on Message Bases and mail: email and public message bases."
         case .newDoors: return "Waits on the Doors Menu."
         case .newFiles: return "Waits on the Files Menu."
         case .newUsers: return "Who joined since their last visit."
-        case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every user reads it on the way in."
-        case .oneLiners: return "The newest one-liners from users on every Legend System, and a line to add their own."
+        case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every crew member reads it on the way in."
+        case .oneLiners: return "The newest one-liners from crew members on every Legend System, and a line to add their own."
         // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
-        case .lastCallers: return "The last 10 users before them, newest first (incognito users included, as on the Users Menu)."
+        case .lastCallers: return "The last 10 crew members before them, newest first (incognito crew members included, as on the Crew Members menu)."
         }
     }
 
@@ -201,7 +203,7 @@ struct LogonSequenceView: View {
                 Section { continueButton }
             }
         case .newUsers(let callers):
-            MenuFrame(page: "New Users") {
+            MenuFrame(page: "New Crew Members") {
                 Section {
                     ForEach(callers) { caller in
                         HStack {
@@ -225,7 +227,7 @@ struct LogonSequenceView: View {
         case .oneLiners(let lines):
             OneLinersPage(lines: lines) { continueButton }
         case .lastCallers(let list):
-            MenuFrame(page: "Last Users") {
+            MenuFrame(page: "Last Exercisers") {
                 Section {
                     ForEach(list, id: \.0.id) { caller, when in
                         HStack(spacing: 12) {
@@ -361,7 +363,7 @@ private struct OneLinersPage<Continue: View>: View {
                     }
                 }
             } header: {
-                Text("From users on every Legend System").font(AppFont.body)
+                Text("From crew members on every Legend System").font(AppFont.body)
             }
             #if !os(tvOS)
             if !sent {
@@ -384,7 +386,7 @@ private struct OneLinersPage<Continue: View>: View {
                 } header: {
                     Text("Say something in one line").font(AppFont.body)
                 } footer: {
-                    Text("Up to 80 characters. Users on every Legend System will see it, with your handle and this crew's name.")
+                    Text("Up to 80 characters. Crew members on every Legend System will see it, with your crew member name and this crew's name.")
                         .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                 }
             }

@@ -220,7 +220,7 @@ struct SysopPictureButtons: View {
             try await Board.saveSysopAvatar(data, for: key)
             pictures.setSysopAvatar(data.flatMap(BoardImages.cgImage(from:)), for: key)
             note = data == nil ? "Their own picture shows again." : "Saved. Everyone on the system sees it."
-            session.log(data == nil ? "%UN took off a user's profile picture" : "%UN set a user's profile picture")
+            session.log(data == nil ? "%UN took off a crew member's profile picture" : "%UN set a crew member's profile picture")
         } catch {
             note = Board.explain(error)
         }

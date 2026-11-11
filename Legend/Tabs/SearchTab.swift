@@ -34,7 +34,7 @@ struct SearchTab: View {
         MenuFrame(page: "Search") {
             Section {
                 if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Label("Type a handle or a real name to find someone in the crew.", systemImage: "magnifyingglass")
+                    Label("Type a crew member name or a real name to find someone in the crew.", systemImage: "magnifyingglass")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 } else if loaded && matches.isEmpty {
                     Label("No one matches “\(query)”.", systemImage: "person.fill.questionmark")
@@ -58,7 +58,7 @@ struct SearchTab: View {
                 Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
             }
         }
-        .searchable(text: $query, prompt: "Handle or name")
+        .searchable(text: $query, prompt: "Crew member name or real name")
         .task { if !loaded { await load() } }
         .refreshable { await load() }
     }

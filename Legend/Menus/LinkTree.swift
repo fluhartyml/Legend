@@ -161,7 +161,7 @@ struct BranchPage: View {
             } header: {
                 Text("System only").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text("Only the system's users see these. They're never shared.").font(AppFont.body).foregroundStyle(.primary)
+                Text("Only the system's crew members see these. They're never shared.").font(AppFont.body).foregroundStyle(.primary)
             }
         }
     }
@@ -187,7 +187,7 @@ struct MyBranchesEditor: View {
                     MenuRow(title: "System Branch (\(links(.board).count))", icon: "person.3.fill")
                 }
             } footer: {
-                Text("Public links can be shared outside the system. System links are seen only by the system's users. Anything private, just don't post it.")
+                Text("Public links can be shared outside the system. System links are seen only by the system's crew members. Anything private, just don't post it.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
         }
@@ -246,7 +246,7 @@ struct BranchEditor: View {
             } header: {
                 Text("Links, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text(side == .board ? "Only the system's users see these." : "These can be shared outside the system.")
+                Text(side == .board ? "Only the system's crew members see these." : "These can be shared outside the system.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
             Section {

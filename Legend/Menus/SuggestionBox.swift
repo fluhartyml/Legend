@@ -39,7 +39,7 @@ struct SuggestionBox: View {
                 } header: {
                     Text("Suggestion").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Only the head coach reads this. It's sent with your handle.").font(AppFont.body).foregroundStyle(.primary)
+                    Text("Only the head coach reads this. It's sent with your crew member name.").font(AppFont.body).foregroundStyle(.primary)
                 }
                 Section {
                     Button {

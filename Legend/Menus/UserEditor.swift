@@ -31,15 +31,15 @@ struct UserEditor: View {
     }
 
     var body: some View {
-        MenuFrame(page: coSysopsOnly ? "Coaches" : "User Editor") {
+        MenuFrame(page: coSysopsOnly ? "Coaches" : "Crew Member Editor") {
             if !session.can(.userEditor) {
-                Section { Text("Your security level doesn't open the User Editor.").font(AppFont.body) }
+                Section { Text("Your security level doesn't open the Crew Member Editor.").font(AppFont.body) }
             } else if loading {
                 Section { ProgressView() }
             } else {
                 Section {
                     if shown.isEmpty {
-                        Text(coSysopsOnly ? "No coaches yet. Make one from the User Editor." : "No users yet.")
+                        Text(coSysopsOnly ? "No coaches yet. Make one from the Crew Member Editor." : "No crew members yet.")
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                     ForEach(shown) { row in
@@ -119,7 +119,7 @@ struct CallerEditorLoader: View {
         if let row {
             CallerEditor(row: row) { _ in }
         } else {
-            MenuFrame(page: "User Editor") {
+            MenuFrame(page: "Crew Member Editor") {
                 Section {
                     if let problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
@@ -136,7 +136,7 @@ struct CallerEditorLoader: View {
         guard let me = session.myKey, let system = session.system else { return }
         do {
             guard let caller = try await Board.caller(key) else {
-                problem = "That user isn't on the system anymore."
+                problem = "That crew member isn't on the system anymore."
                 return
             }
             row = try await UserEditor.rows(for: [caller], system: system, myKey: me).first
@@ -211,7 +211,7 @@ struct CallerEditor: View {
                         }
                         .disabled(working)
                     } footer: {
-                        Text("Coaches open Coach Mode and the User Editor, and can ban users.").font(AppFont.body)
+                        Text("Coaches open Coach Mode and the Crew Member Editor, and can ban crew members.").font(AppFont.body)
                     }
                 }
             }
@@ -240,7 +240,7 @@ struct CallerEditor: View {
 
             if canBan && myBan == nil {
                 Section {
-                    TextField("Reason (the user sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
+                    TextField("Reason (the crew member sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
                     Button(role: .destructive) { Task { await ban() } } label: {
                         Text("Ban \(row.caller.handle)").font(AppFont.bodyBold)
                     }
@@ -320,7 +320,8 @@ struct CallerEditor: View {
         await run({
             try await Board.saveSystemInfo(info)
             session.systemChanged(info)
-        }, done: on ? "\(row.caller.handle) is a coach." : "\(row.caller.handle) is no longer a coach.")
+        // REM: GV-123, his word: "A coach not a co sysop" ("OG iPOD is a Co-Sysop." → "… is a Coach.").
+        }, done: on ? "\(row.caller.handle) is a Coach." : "\(row.caller.handle) is no longer a Coach.")
     }
 
     private func ban() async {

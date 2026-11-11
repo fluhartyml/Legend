@@ -54,8 +54,8 @@ struct ProfileFrame: View {
                 if isMe {
                     // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in
                     // place for everything". Tap the name to change it; Save shows once something changed.
-                    TextField("Handle", text: $handle).font(AppFont.title)
-                        .accessibilityLabel("Your handle")
+                    TextField("Crew member name", text: $handle).font(AppFont.title)
+                        .accessibilityLabel("Your crew member name")
                     TextField("Real name", text: $realName).font(AppFont.body)
                         .accessibilityLabel("Your real name")
                 } else {
@@ -90,7 +90,7 @@ struct ProfileFrame: View {
                 }
                 // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).
                 if let userNumber {
-                    Text("User \(Board.numberText(userNumber))").font(AppFont.body).foregroundStyle(.secondary)
+                    Text("Crew member \(Board.numberText(userNumber))").font(AppFont.body).foregroundStyle(.secondary)
                         .accessibilityIdentifier("userNumber")
                 }
             }
@@ -438,10 +438,10 @@ struct FeedFrame: View {
     private var emptyText: String {
         switch kind {
         case .page(let caller): caller.id == session.myKey ? "You haven't posted yet." : "\(caller.handle) hasn't posted yet."
-        case .personal: "Nothing yet. Post something, or follow people from the User List."
+        case .personal: "Nothing yet. Post something, or follow people from the Crew List."
         case .everyone: "No posts yet."
-        case .following: "Nobody you follow has posted yet. Follow people from the User List."
-        case .personalOthers: "Nothing from the people you follow yet. Follow people from the User List."
+        case .following: "Nobody you follow has posted yet. Follow people from the Crew List."
+        case .personalOthers: "Nothing from the people you follow yet. Follow people from the Crew List."
         }
     }
 

@@ -14,7 +14,7 @@ import SwiftUI
 /// Callers' Media on its own page (Users Menu → Moderation, for moderators who can't open the Sysop Menu).
 struct CallersMedia: View {
     var body: some View {
-        MenuFrame(page: "Users' Media") { CallersMediaSections() }
+        MenuFrame(page: "Crew Media") { CallersMediaSections() }
     }
 }
 
@@ -59,7 +59,7 @@ struct CallersMediaSections: View {
                 }
                 ForEach(uploads, id: \.item.id) { upload in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(handles[upload.owner] ?? "A user") · \(upload.item.added?.formatted(date: .abbreviated, time: .omitted) ?? "")")
+                        Text("\(handles[upload.owner] ?? "A crew member") · \(upload.item.added?.formatted(date: .abbreviated, time: .omitted) ?? "")")
                             .font(AppFont.bodyBold)
                         reviewRow(upload.item.title.isEmpty ? "Upload" : upload.item.title, data: uploadData[upload.item.id], target: upload.item.id)
                     }
@@ -161,7 +161,7 @@ struct ComplaintsScreen: View {
                     Section {
                         Text(c.excerpt).font(AppFont.body)
                         Text(c.what).font(AppFont.body).foregroundStyle(.secondary)
-                        Text("Reported by \(handles[c.by] ?? "a user") · \(c.made?.formatted(date: .abbreviated, time: .shortened) ?? "")")
+                        Text("Reported by \(handles[c.by] ?? "a crew member") · \(c.made?.formatted(date: .abbreviated, time: .shortened) ?? "")")
                             .font(AppFont.body).foregroundStyle(.secondary)
                         let isDown = down.contains(c.target)
                         Button(isDown ? "Restore" : "Take Down", role: isDown ? nil : .destructive) { Task { await setDown(c.target, !isDown) } }

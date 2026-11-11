@@ -29,7 +29,7 @@ struct LastCallers: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "Last Users") {
+        MenuFrame(page: "Last Exercisers") {
             Section {
                 if let rows {
                     let calls = rows.filter { $0.presence.lastLogon != nil }
@@ -52,7 +52,7 @@ struct LastCallers: View {
                     ProgressView()
                 }
             } footer: {
-                Text("Each user's latest logon, newest first.").font(AppFont.body)
+                Text("Each crew member's latest logon, newest first.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }
@@ -74,7 +74,7 @@ struct OnlineNow: View {
     @State private var saving = false
 
     var body: some View {
-        MenuFrame(page: "Online Now") {
+        MenuFrame(page: "Exercising Now") {
             Section {
                 TextField("How are you? Up for a FaceTime? Grumpy?", text: $status)
                     .font(AppFont.body)

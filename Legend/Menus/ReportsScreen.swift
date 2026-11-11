@@ -56,7 +56,7 @@ struct ReportsScreen: View {
                         ProgressView()
                     }
                 } footer: {
-                    Text("Every user's logons, logoffs, the pages they open, what they post, note, one-line and say in chat, reports, blocks, surveys and moderator actions, newest first. Watch live refreshes every 5 seconds.")
+                    Text("Every crew member's logons, logoffs, the pages they open, what they post, note, one-line and say in chat, reports, blocks, surveys and moderator actions, newest first. Watch live refreshes every 5 seconds.")
                         .font(AppFont.body)
                 }
                 .task(id: "\(logDays)-\(watching)") {
@@ -79,7 +79,7 @@ struct ReportsScreen: View {
                         Text(report.reason).font(AppFont.body)
                         if !report.reported.isEmpty {
                             NavigationLink { CallerEditorLoader(key: report.reported) } label: {
-                                Text("Open \(report.reportedHandle) in the User Editor").font(AppFont.bodyBold)
+                                Text("Open \(report.reportedHandle) in the Crew Member Editor").font(AppFont.bodyBold)
                             }
                         }
                     } header: {

@@ -86,9 +86,9 @@ enum Command: String, CaseIterable, Identifiable {
         case .filesMenu: return "Files Menu"
         case .linkTreeMenu: return "Link Tree Menu"
         case .network: return "Network"
-        case .usersMenu: return "Users Menu"
+        case .usersMenu: return "Crew Members"
         case .sysopMenu: return "Coach Mode"
-        case .userEditor: return "User Editor"
+        case .userEditor: return "Crew Member Editor"
         case .surveyMenu: return "Survey Menu"
         case .validation: return "Validation"
         case .sysopMail: return "Head Coach Mail"
@@ -151,9 +151,9 @@ struct AccessTable: Codable, Equatable {
     func access(_ command: Command) -> CommandAccess { commands?[command.rawValue] ?? command.starter }
 
     static let starter = AccessTable(bands: [
-        AccessBand(low: 0, high: 5, name: "New user, no application"),
-        AccessBand(low: 6, high: 10, name: "New user, not validated"),
-        AccessBand(low: 11, high: 15, name: "Verified new user"),
+        AccessBand(low: 0, high: 5, name: "New crew member, no application"),
+        AccessBand(low: 6, high: 10, name: "New crew member, not validated"),
+        AccessBand(low: 11, high: 15, name: "Verified new crew member"),
         AccessBand(low: 16, high: 49, name: "Member"),
         AccessBand(low: 50, high: 54, name: "Message base member"),
         AccessBand(low: 55, high: 249, name: "Moderator"),

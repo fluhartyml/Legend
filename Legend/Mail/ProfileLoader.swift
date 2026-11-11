@@ -25,7 +25,7 @@ struct ProfileLoader: View {
         }
         .task {
             do {
-                if let found = try await Board.caller(key) { caller = found } else { problem = "This user isn't in the crew anymore." }
+                if let found = try await Board.caller(key) { caller = found } else { problem = "This crew member isn't in the crew anymore." }
             } catch {
                 problem = Board.explain(error)
             }

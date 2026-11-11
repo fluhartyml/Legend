@@ -507,6 +507,6 @@ private struct InvitePeopleScreen: View {
                 Text("Saves with Group Setup.").font(AppFont.body)
             }
         }
-        .searchable(text: $search, prompt: "Handle")
+        .searchable(text: $search, prompt: "Crew member name")
     }
 }

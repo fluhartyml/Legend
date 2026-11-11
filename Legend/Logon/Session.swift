@@ -50,7 +50,7 @@ final class Session: ObservableObject {
         if on { next.insert(key) } else { next.remove(key) }
         try await Board.saveBlocks(next.sorted())
         blocked = next
-        log(on ? "%UN blocked a user" : "%UN unblocked a user")
+        log(on ? "%UN blocked a crew member" : "%UN unblocked a crew member")
         guard let myKey else { return }
         if on {
             try await Board.unfollow(key, myKey: myKey)
@@ -344,7 +344,7 @@ final class Session: ObservableObject {
         try await refreshAccess()
         // REM: a new user has just been through the application; today's logon sequence starts tomorrow.
         finishLogon()
-        log("%UN sent a new user application")
+        log("%UN sent a new crew member application")
         Movements.opened = { [weak self] page in self?.log("%UN opened \(page)") }
         stage = .onBoard
     }

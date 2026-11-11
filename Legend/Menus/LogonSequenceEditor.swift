@@ -36,7 +36,7 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Steps, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Runs each time a user starts Rep Crew Accountability fresh (after swiping it closed), not when it comes back from the background. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
+                    Text("Runs each time a crew member starts Rep Crew Accountability fresh (after swiping it closed), not when it comes back from the background. Drag a step by its grabber to change the order. A step with nothing new is passed over.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -81,11 +81,11 @@ struct LogonSequenceEditor: View {
                 } header: {
                     Text("Announcements").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Each user sees the ones posted since their last visit. A Must Read one covers the screen on each user's next open until they scroll to the end and accept it; new users get every one still running.").font(AppFont.body)
+                    Text("Each crew member sees the ones posted since their last visit. A Must Read one covers the screen on each crew member's next open until they scroll to the end and accept it; new crew members get every one still running.").font(AppFont.body)
                 }
                 Section {
                     TextField("Title", text: $settings.screenTitle).font(AppFont.body)
-                    TextField("What every user reads", text: $settings.screenText, axis: .vertical)
+                    TextField("What every crew member reads", text: $settings.screenText, axis: .vertical)
                         .font(AppFont.body)
                         .lineLimit(3...10)
                     RuleField(title: "Who sees it (empty = everyone)", rule: Binding(
@@ -135,7 +135,7 @@ struct LogonSequenceEditor: View {
                     Picker(selection: Binding(get: { setting.wrappedValue.pick ?? "" },
                                               set: { setting.wrappedValue.pick = $0.isEmpty ? nil : $0 })) {
                         if step == .survey {
-                            Text("The survey set to All users").tag("")
+                            Text("The survey set to All crew members").tag("")
                             ForEach(surveys) { s in Text(s.title).tag(s.id.uuidString) }
                         } else {
                             Text("Every new announcement").tag("")
@@ -182,7 +182,7 @@ struct LogonSequenceEditor: View {
                 info.logon = settings
                 session.systemChanged(info)
             }
-            note = "Saved. Users see it the next time they start Rep Crew Accountability fresh."
+            note = "Saved. Crew members see it the next time they start Rep Crew Accountability fresh."
         } catch {
             problem = Board.explain(error)
         }

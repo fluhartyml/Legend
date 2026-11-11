@@ -33,7 +33,7 @@ enum MediaLibrary: String, Codable, CaseIterable, Identifiable {
     var footer: String {
         switch self {
         case .system: return "The system's own pictures. Only the head coach sees and uses these."
-        case .clipArt: return "Pictures the head coach shares. The head coach and users can both use them."
+        case .clipArt: return "Pictures the head coach shares. The head coach and crew members can both use them."
         case .user: return "Your own pictures."
         }
     }

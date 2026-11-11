@@ -72,7 +72,7 @@ struct PostNotes: View {
                         }
                         .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     } header: { header("Write a Community Note") } footer: {
-                        Text("Community notes are anonymous to other users. Moderators and the head coach may see who wrote one, to keep the crew safe. Stick to facts and sources.")
+                        Text("Community notes are anonymous to other crew members. Moderators and the head coach may see who wrote one, to keep the crew safe. Stick to facts and sources.")
                             .font(AppFont.finePrint).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -98,7 +98,7 @@ struct PostNotes: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text(note.text).font(AppFont.body)
             if canModerate {
-                Text("Written by \(mine ? "you" : handles[note.author] ?? "a user") · only moderators see this")
+                Text("Written by \(mine ? "you" : handles[note.author] ?? "a crew member") · only moderators see this")
                     .font(AppFont.body).foregroundStyle(.orange)
             }
             Text(status(note)).font(AppFont.body).foregroundStyle(.secondary)
@@ -191,7 +191,7 @@ struct NotesRequested: View {
         MenuFrame(page: "Community Notes Requested") {
             Section {
                 if let rows {
-                    if rows.isEmpty { EmptyLine("No posts need a community note right now. When users flag a post as needing a community note, it shows up here.", icon: "tray") }
+                    if rows.isEmpty { EmptyLine("No posts need a community note right now. When crew members flag a post as needing a community note, it shows up here.", icon: "tray") }
                     ForEach(rows, id: \.post.id) { row in
                         Button { notesFor = row.post } label: {
                             VStack(alignment: .leading, spacing: 4) {
@@ -206,7 +206,7 @@ struct NotesRequested: View {
                     ProgressView()
                 }
             } footer: {
-                Text("These are posts other users flagged as needing a community note. Open one to read its community notes or write one.").font(AppFont.body)
+                Text("These are posts other crew members flagged as needing a community note. Open one to read its community notes or write one.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }

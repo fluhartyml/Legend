@@ -85,7 +85,7 @@ struct ZipCodeScreen: View {
                     .disabled(working)
                 }
             } footer: {
-                Text(finder.problem ?? note ?? "The head coach can put users in groups by ZIP.").font(AppFont.body)
+                Text(finder.problem ?? note ?? "The head coach can put crew members in groups by ZIP.").font(AppFont.body)
             }
         }
         .onAppear {

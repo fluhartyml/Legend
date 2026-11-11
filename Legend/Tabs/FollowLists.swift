@@ -80,7 +80,7 @@ struct FollowList: View {
         MenuFrame(page: side == .followers ? "Followers" : "Following") {
             Section {
                 if keys.isEmpty {
-                    Text(side == .followers ? "Nobody follows you yet." : "You don't follow anyone yet. Find people in the User List.")
+                    Text(side == .followers ? "Nobody follows you yet." : "You don't follow anyone yet. Find people in the Crew List.")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
                 ForEach(keys, id: \.self) { key in

@@ -194,8 +194,8 @@ final class LegendUITests: XCTestCase {
             }
             back()
         }
-        if tap("User Editor") {
-            snapshot("02d-user-editor"); audit("User Editor")
+        if tap("Crew Member Editor") {
+            snapshot("02d-user-editor"); audit("Crew Member Editor")
             back()
         }
         openGroup("Board Setup")
@@ -238,18 +238,18 @@ final class LegendUITests: XCTestCase {
     func test03_UsersMenu() {
         tab("Home")
         openGroup("Community")
-        check("users", "Users Menu opens", tap("Users Menu"))
-        snapshot("03-users-menu"); audit("Users Menu")
-        openGroup("People"); openGroup("Who's On"); openGroup("Moderation")
+        check("users", "Users Menu opens", tap("Crew Members"))
+        snapshot("03-users-menu"); audit("Crew Members")
+        openGroup("People"); openGroup("Who's Exercising"); openGroup("Moderation")
         if tap("Last Callers") {
             check("#8", "Last Callers opens", wait("Last Callers"))
             snapshot("03b-last-callers"); audit("Last Callers")
             back()
         }
-        if tap("Online Now") {
+        if tap("Exercising Now") {
             check("#9", "Your status box", textContaining("Your status"))
             check("#10", "On now and Recently sections", textContaining("On now") && textContaining("Recently"))
-            snapshot("03c-online-now"); audit("Online Now")
+            snapshot("03c-online-now"); audit("Exercising Now")
             back()
         }
         if tap("Events") {
@@ -260,7 +260,7 @@ final class LegendUITests: XCTestCase {
         }
         check("#32", "Moderation group: Complaints", button("Complaints").exists)
         if tap("Complaints") { snapshot("03e-complaints"); audit("Complaints"); back() }
-        if tap("User List") { snapshot("03f-user-list"); audit("User List"); back() }
+        if tap("Crew List") { snapshot("03f-user-list"); audit("Crew List"); back() }
     }
 
     func test04_Comms() {
@@ -297,7 +297,7 @@ final class LegendUITests: XCTestCase {
             snapshot("06b-your-stats"); audit("Your Stats"); back()
         }
         if tap("Settings") {
-            for s in ["Handle and real name", "Email", "Hidden callers", "Menus", "Incognito", "FaceTime and iMessage"] {
+            for s in ["Crew member name and real name", "Email", "Hidden callers", "Menus", "Incognito", "FaceTime and iMessage"] {
                 check("#7", "Settings section \(s)", textContaining(s))
             }
             snapshot("06c-settings"); audit("Settings"); back()

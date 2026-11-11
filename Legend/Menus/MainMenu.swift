@@ -153,7 +153,7 @@ struct MainMenu: View {
             if session.me?.surveyLeftAt != nil {
                 Section {
                     NavigationLink { FinishSurveyScreen() } label: {
-                        MenuRow(title: "Finish the New User Survey", icon: "list.bullet.clipboard.fill")
+                        MenuRow(title: "Finish the New Crew Member Survey", icon: "list.bullet.clipboard.fill")
                     }
                 }
             }
@@ -193,7 +193,7 @@ struct FinishSurveyScreen: View {
     var body: some View {
         Group {
             if let problem {
-                MenuFrame(page: "New User Survey") {
+                MenuFrame(page: "New Crew Member Survey") {
                     Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
                 }
             } else if let survey, !survey.isEmpty {
@@ -201,14 +201,14 @@ struct FinishSurveyScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(systemName.name).font(AppFont.title)
                         BuildLine()
-                        Text("New User Survey").font(AppFont.heading).foregroundStyle(.secondary)
+                        Text("New Crew Member Survey").font(AppFont.heading).foregroundStyle(.secondary)
                     }
                 } onFinish: { result in
                     Task { await send(result) }
                 }
                 .overlay { if sending { ProgressView() } }
             } else if survey != nil {
-                MenuFrame(page: "New User Survey") {
+                MenuFrame(page: "New Crew Member Survey") {
                     Section { Text("The head coach isn't using this survey anymore.").font(AppFont.body) }
                 }
             } else {

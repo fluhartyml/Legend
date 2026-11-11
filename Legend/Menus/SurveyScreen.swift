@@ -88,7 +88,7 @@ struct SurveyScreen: View {
     @State private var opened: SavedSurvey.ID?
 
     private var results: SurveyResultsSource {
-        SurveyResultsSource(note: "Answers come from new users' applications and All users surveys.") { saved in
+        SurveyResultsSource(note: "Answers come from new crew members' applications and All crew members surveys.") { saved in
             // REM: each caller's answers, kept to this survey's own questions.
             let prompts = Set(saved.survey.questions.map(\.prompt))
             return try await Board.allCallers()
@@ -132,7 +132,7 @@ struct SurveyScreen: View {
                     if let problem = store.problem {
                         Text(problem).font(AppFont.body).foregroundStyle(.red)
                     } else {
-                        Text("New users answer the survey in use for them after the application. Each answer can set flags on their account.")
+                        Text("New crew members answer the survey in use for them after the application. Each answer can set flags on their account.")
                             .font(AppFont.body)
                     }
                 }
