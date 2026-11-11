@@ -35,8 +35,10 @@ struct ShuttleLogon: View {
             // REM: his word, 2026-10-31: the Legend logo sits to the left of the board name, build line and page name.
             HStack(alignment: .center, spacing: 16) {
                 // REM: the Sysop's logo (System Info → Logo); his crown until the Sysop picks one.
-                BoardImageView(slot: .logo)
-                    .frame(width: 96, height: 96)
+                if images.image(.logo) != nil {
+                    BoardImageView(slot: .logo)
+                        .frame(width: 96, height: 96)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(systemName.name).font(AppFont.title)
                     BuildLine()
@@ -96,10 +98,13 @@ struct ShuttleLogon: View {
                 }
                 .frame(maxWidth: .infinity)
                 // REM: his word, 2026-11-01: the board switcher goes on the Shuttle ("build the hand-off switcher").
-                Button { otherBoards = true } label: {
-                    Label("Other Systems", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
+                // REM: 2026-11-11: Other Systems is the Legend board switcher; off for the Rep Crew client (Client.isRepCrew).
+                if !Client.isRepCrew {
+                    Button { otherBoards = true } label: {
+                        Label("Other Systems", systemImage: "rectangle.stack.fill").font(AppFont.bodyBold)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
             }
             .shuttleGlass(background)
         }

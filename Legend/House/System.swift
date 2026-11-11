@@ -18,10 +18,15 @@ enum System {
     @MainActor static var name: String { SystemName.shared.name }
 
     /// The name a brand-new board starts with, until its Sysop sets one.
-    static let starterName = "Legend APP"
+    /// REM: 2026-11-11 his word: "the legend app only shows on the shuttle login menu. that needs to be temporarily disabled".
+    /// The Rep Crew client starts as Rep Crew Accountability; Legend's name comes back when Client.isRepCrew is off.
+    static var starterName: String { Client.isRepCrew ? "Rep Crew Accountability" : "Legend APP" }
     /// The Shuttle's line under the picture, until the Sysop writes their own.
     /// REM: "connect" and "users", never "call" or "callers" — his word 2026-10-31: "callers" was "a tad bit deceitful."
-    static let starterShuttleText = "Sign in to connect to the system. New crew members fill out a short application next."
+    static var starterShuttleText: String {
+        Client.isRepCrew ? "Sign in to get started. New crew members fill out a short application next."
+                         : "Sign in to connect to the system. New crew members fill out a short application next."
+    }
 }
 
 /// The board's name, watched by every screen so a change shows everywhere at once.

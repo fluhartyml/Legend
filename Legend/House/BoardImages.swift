@@ -38,7 +38,8 @@ enum BoardImageSlot: String, CaseIterable, Identifiable {
     /// The picture that ships in the app; nil = none until the Sysop picks one.
     var starterAsset: String? {
         switch self {
-        case .logo: return "LegendLogo"
+        // REM: 2026-11-11: the Legend crown is Legend's; the Rep Crew client shows no starter logo until the Head Coach picks one.
+        case .logo: return Client.isRepCrew ? nil : "LegendLogo"
         case .hero: return "ShuttleDefault"
         case .menuEditor: return "MenuEditorDefault"
         default: return nil

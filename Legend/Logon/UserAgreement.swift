@@ -26,11 +26,14 @@ enum UserAgreement {
     /// REM: version 4 (2026-11-10 19:0x), his word: "yes reword it to head coach and coach" — Sysop → Head Coach,
     /// Co-Sysops → Coaches, Sysop Logs → Head Coach Log (the GV-125 name), Contact the Sysop → Contact the Head Coach
     /// (the button's own label). Raised so everyone agrees again. "users" left as is: he named only these two.
-    static let version = 4
+    /// REM: version 5 (2026-11-11 08:5x), his word: "the EULA needs to be intellegently updaated to say RepCrew Accountabilty
+    /// and remove Legend APP". The Rep Crew client gets its own wording (no BBS talk); Legend's v4 text is kept below for
+    /// when Client.isRepCrew is off. Raised because the agreement's own Changes section promises a re-read on any change.
+    static let version = 5
     static let storageKey = "agreementVersion"
 
     /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
-    static let formalName = "Legend APP"
+    static var formalName: String { Client.isRepCrew ? "Rep Crew Accountability" : "Legend APP" }
     static let eulaLine = "End User License Agreement (EULA)"
 
     static func styled(_ text: String) -> AttributedString {
@@ -44,7 +47,32 @@ enum UserAgreement {
         return result
     }
 
-    static let sections: [(heading: String, body: String)] = [
+    static var sections: [(heading: String, body: String)] { Client.isRepCrew ? repCrewSections : legendSections }
+
+    /// The Rep Crew client's agreement: same promises as Legend's, in the app's own words.
+    static let repCrewSections: [(heading: String, body: String)] = [
+        ("Using Rep Crew Accountability",
+         "Rep Crew Accountability is a fitness accountability app: each crew is run by its Head Coach, with Coaches and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Rep Crew Accountability."),
+        ("Respect other users",
+         "No nudity or sexual content, no harassment, bullying, threats, hate or violence, and no spam. There is zero tolerance for objectionable content or abusive behavior."),
+        ("What you post",
+         "Other users see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
+        ("Anonymous posts and community notes",
+         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the Head Coach, Coaches and moderators: to keep Rep Crew Accountability and its affiliates safe for all users, they may see who wrote anything posted anonymously."),
+        ("Reports, removal and bans",
+         "You can report anything and block anyone. The Head Coach, Coaches and moderators can remove posts and notes, and anyone can be removed or banned from the app at any time, without notice. To appeal, use Contact the Head Coach on the sign-in screen."),
+        ("Our honest best effort",
+         "The Head Coach, Coaches and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the app safe. If something worries you, report it, block the person, or contact the Head Coach."),
+        ("Your privacy",
+         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Head Coach Log, which the Head Coach can read."),
+        ("Apple's terms",
+         "Apple's standard license agreement for apps from the App Store also applies."),
+        ("Changes",
+         "When this agreement changes, you'll be asked to read and agree to it again."),
+    ]
+
+    /// Legend's agreement (v4 wording), for when the Rep Crew client is switched off.
+    static let legendSections: [(heading: String, body: String)] = [
         ("Using Legend APP",
          "Legend APP is a network of Bulletin Board Systems: each board is run by its Head Coach, with Coaches and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Legend APP."),
         ("Respect other users",
