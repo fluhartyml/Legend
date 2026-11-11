@@ -1,0 +1,376 @@
+Optional(Attributes: Application, 0x7a3683cb40, pid: 34652, title: 'Legend', Disabled
+Element subtree:
+ →Application, 0x7a3683cb40, pid: 34652, title: 'Legend', Disabled
+    Window (Main), 0x7a3683e080, {{-1815.0, 30.0}, {1710.0, 1050.0}}, identifier: 'SwiftUI.WindowGroup<Legend.LogonGate>-1-AppWindow-1', title: 'Legend', Keyboard Focused, Disabled
+      Group, 0x7a3683ee40, {{-1815.0, 30.0}, {1710.0, 1050.0}}, Disabled
+        ScrollView, 0x7a3683de00, {{-1815.0, 82.0}, {1710.0, 998.0}}, Disabled
+          Outline, 0x7a3683d400, {{-1816.0, 81.0}, {1712.0, 1000.0}}
+            OutlineRow, 0x7a3683dcc0, {{-1815.0, 92.0}, {1693.0, 52.0}}, Disabled
+              Cell, 0x7a3683d7c0, {{-1805.0, 92.0}, {1673.0, 52.0}}, Keyboard Focused
+                Group, 0x7a3683c780, {{-1799.0, 82.0}, {1661.0, 0.0}}, Disabled
+            OutlineRow, 0x7a3683e440, {{-1815.0, 144.0}, {1693.0, 130.0}}, Disabled
+              Cell, 0x7a3683c140, {{-1805.0, 144.0}, {1673.0, 130.0}}, Keyboard Focused
+                StaticText, 0x7a3683c500, {{-1693.0, 152.0}, {389.0, 40.0}}, value: Rep Crew Accountab...
+                StaticText, 0x7a3683df40, {{-1693.0, 194.0}, {323.0, 21.0}}, value: Bringing accountab...
+                StaticText, 0x7a3683d680, {{-1693.0, 217.0}, {166.0, 21.0}}, value: Build 192 · 1ad4684
+                StaticText, 0x7a3683c8c0, {{-1693.0, 240.0}, {60.0, 26.0}}, value: Home
+            OutlineRow, 0x7a3683cdc0, {{-1815.0, 294.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a3683c640, {{-1805.0, 294.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a3683d040, {{-1799.0, 294.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a3683ca00, {{-1799.0, 298.0}, {107.0, 21.0}}, label: 'Menu Picture'
+            OutlineRow, 0x7a3683c280, {{-1815.0, 323.0}, {1693.0, 37.0}}, Disabled
+              Cell, 0x7a3683cf00, {{-1805.0, 323.0}, {1673.0, 37.0}}, Keyboard Focused
+                Button, 0x7a3683d2c0, {{-1799.0, 327.0}, {196.0, 29.0}}, label: 'Choose from Photos'
+            OutlineRow, 0x7a3683d540, {{-1815.0, 360.0}, {1693.0, 37.0}}, Disabled
+              Cell, 0x7a3683cc80, {{-1805.0, 360.0}, {1673.0, 37.0}}, Keyboard Focused
+                Button, 0x7a3683f700, {{-1799.0, 364.0}, {175.0, 29.0}}, label: 'Choose from Files'
+            OutlineRow, 0x7a3683c3c0, {{-1815.0, 397.0}, {1693.0, 37.0}}, Disabled
+              Cell, 0x7a3683c000, {{-1805.0, 397.0}, {1673.0, 37.0}}, Keyboard Focused
+                Button, 0x7a36a3b5c0, {{-1799.0, 401.0}, {251.0, 29.0}}, label: 'Choose from Media Library'
+            OutlineRow, 0x7a36a3bd40, {{-1815.0, 434.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a36a3b980, {{-1805.0, 434.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a36a3b340, {{-1799.0, 434.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a36a3b700, {{-1799.0, 438.0}, {696.0, 21.0}}, value: Shown left of the ...
+            OutlineRow, 0x7a36a3b480, {{-1815.0, 483.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a36a3be80, {{-1805.0, 483.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a36a3bc00, {{-1799.0, 483.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a36a3bac0, {{-1799.0, 487.0}, {37.0, 21.0}}, label: 'Title'
+            OutlineRow, 0x7a36a3b840, {{-1815.0, 512.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a36e07200, {{-1805.0, 512.0}, {1673.0, 29.0}}, Keyboard Focused
+                TextField, 0x7a36e06d00, {{-1800.0, 515.0}, {1663.0, 23.0}}, placeholderValue: 'Home'
+            OutlineRow, 0x7a36e07840, {{-1815.0, 541.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a36e070c0, {{-1805.0, 541.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a36e05f40, {{-1799.0, 541.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a36e06bc0, {{-1799.0, 545.0}, {427.0, 21.0}}, value: Shown under the sy...
+            OutlineRow, 0x7a36e07980, {{-1815.0, 590.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a36e07e80, {{-1805.0, 590.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a36e05540, {{-1799.0, 590.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a36e06e40, {{-1799.0, 594.0}, {120.0, 21.0}}, label: 'Rows, in order'
+            OutlineRow, 0x7a36e057c0, {{-1815.0, 619.0}, {1693.0, 221.0}}, Disabled
+              Cell, 0x7a36e07340, {{-1805.0, 619.0}, {1673.0, 221.0}}, Keyboard Focused
+                Button, 0x7a36e07ac0, {{-1772.0, 633.0}, {17.0, 21.0}}, label: 'Move up', Disabled
+                Button, 0x7a36e05680, {{-1731.0, 633.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a36e05cc0, {{-1690.0, 633.0}, {27.0, 20.0}}, label: 'Indent into a reveal group'
+                Button, 0x7a36e05a40, {{-1639.0, 633.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a36e05180, {{-1588.0, 629.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a36e061c0, {{-247.0, 632.5}, {109.0, 21.0}}, value: In Challenges
+                TextField, 0x7a36e07c00, {{-1776.0, 666.0}, {1639.0, 23.0}}, placeholderValue: 'Reveal group name', value: Challenges
+                CheckBox, 0x7a36e07480, {{-1775.0, 697.5}, {192.0, 21.0}}, label: 'Message Menu', value: 1
+                TextField, 0x7a36e06940, {{-1776.0, 727.0}, {1639.0, 23.0}}, placeholderValue: 'Name: Message Menu'
+                TextField, 0x7a36e06a80, {{-1776.0, 756.0}, {1639.0, 23.0}}, placeholderValue: 'Icon: envelope.fill'
+                StaticText, 0x7a36e06440, {{-1775.0, 786.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a36e06800, {{-1776.0, 810.0}, {1639.0, 23.0}}, placeholderValue: 'Rule, like level 11 and not X', value: level 11
+            OutlineRow, 0x7a36e06300, {{-1815.0, 840.0}, {1693.0, 228.0}}, Disabled
+              Cell, 0x7a36e06f80, {{-1805.0, 840.0}, {1673.0, 228.0}}, Keyboard Focused
+                Button, 0x7a36e05e00, {{-1772.0, 854.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a36e075c0, {{-1731.0, 854.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a36e07d40, {{-1690.0, 854.0}, {27.0, 20.0}}, label: 'Indent into a reveal group', Disabled
+                Button, 0x7a36e06080, {{-1639.0, 854.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a36e07700, {{-1588.0, 850.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a36e066c0, {{-247.0, 853.5}, {109.0, 21.0}}, value: In Challenges
+                TextField, 0x7a36e06580, {{-1776.0, 887.0}, {1639.0, 23.0}}, placeholderValue: 'Reveal group name', value: Challenges
+                CheckBox, 0x7a3607e300, {{-1775.0, 919.0}, {159.0, 27.0}}, label: 'Challenges', value: 1
+                TextField, 0x7a3607f980, {{-1776.0, 955.0}, {1639.0, 23.0}}, placeholderValue: 'Name: Challenges'
+                TextField, 0x7a3607ca00, {{-1776.0, 984.0}, {1639.0, 23.0}}, placeholderValue: 'Icon: figure.strengthtraining.traditional'
+                StaticText, 0x7a3607c140, {{-1775.0, 1014.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3607ea80, {{-1776.0, 1038.0}, {1639.0, 23.0}}, placeholderValue: 'Rule, like level 11 and not X'
+            OutlineRow, 0x7a3607c780, {{-1815.0, 1068.0}, {1693.0, 226.0}}, Disabled
+              Cell, 0x7a3607cdc0, {{-1805.0, 1068.0}, {1673.0, 226.0}}, Keyboard Focused
+                Button, 0x7a3607db80, {{-1772.0, 1082.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a3607c280, {{-1731.0, 1082.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a3607c8c0, {{-1690.0, 1082.0}, {27.0, 20.0}}, label: 'Indent into a reveal group', Disabled
+                Button, 0x7a3607d680, {{-1639.0, 1082.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a3607cc80, {{-1588.0, 1078.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a3607cb40, {{-247.0, 1081.5}, {109.0, 21.0}}, value: In Challenges
+                TextField, 0x7a3607dcc0, {{-1776.0, 1115.0}, {1639.0, 23.0}}, placeholderValue: 'Reveal group name', value: Challenges
+                CheckBox, 0x7a3607f200, {{-1775.0, 1147.0}, {193.0, 25.0}}, label: 'Link Tree Menu', value: 1
+                TextField, 0x7a3607f340, {{-1776.0, 1181.0}, {1639.0, 23.0}}, placeholderValue: 'Name: Link Tree Menu'
+                TextField, 0x7a3607d2c0, {{-1776.0, 1210.0}, {1639.0, 23.0}}, placeholderValue: 'Icon: link'
+                StaticText, 0x7a3607d180, {{-1775.0, 1240.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3607da40, {{-1776.0, 1264.0}, {1639.0, 23.0}}, placeholderValue: 'Rule, like level 11 and not X', value: level 11
+            OutlineRow, 0x7a3607de00, {{-1815.0, 1294.0}, {1693.0, 223.0}}, Disabled
+              Cell, 0x7a3607d540, {{-1805.0, 1294.0}, {1673.0, 223.0}}, Keyboard Focused
+                Button, 0x7a3607e440, {{-1772.0, 1308.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a3607e080, {{-1731.0, 1308.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a3607e1c0, {{-1690.0, 1308.0}, {27.0, 20.0}}, label: 'Indent into a reveal group', Disabled
+                Button, 0x7a3607d900, {{-1639.0, 1308.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a3607d400, {{-1588.0, 1304.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a3607ef80, {{-250.0, 1307.5}, {112.0, 21.0}}, value: In Community
+                TextField, 0x7a3607e580, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Reveal group name', value: Community
+                CheckBox, 0x7a3607df40, {{-1775.0, 1373.0}, {193.0, 22.0}}, label: 'Crew Members', value: 1
+                TextField, 0x7a3607ebc0, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Name: Crew Members'
+                TextField, 0x7a3607fac0, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Icon: person.3.fill'
+                StaticText, 0x7a3607f5c0, {{-1775.0, 1463.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3607ed00, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Rule, like level 11 and not X'
+            OutlineRow, 0x7a3607e940, {{-1815.0, 1517.0}, {1693.0, 223.0}}, Disabled
+              Cell, 0x7a3607fe80, {{-1805.0, 1517.0}, {1673.0, 223.0}}, Keyboard Focused
+                Button, 0x7a3607f0c0, {{-1772.0, 1542.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a3607fd40, {{-1731.0, 1542.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a3607f700, {{-1690.0, 1542.0}, {27.0, 20.0}}, label: 'Indent into a reveal group', Disabled
+                Button, 0x7a3607c000, {{-1639.0, 1542.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a3607f480, {{-1588.0, 1538.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a3607cf00, {{-250.0, 1541.5}, {112.0, 21.0}}, value: In Community
+                TextField, 0x7a3607fc00, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Reveal group name', value: Community
+                CheckBox, 0x7a3607c640, {{-1775.0, 1607.0}, {127.0, 22.0}}, label: 'Groups', value: 1
+                TextField, 0x7a3607f840, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Name: Groups'
+                TextField, 0x7a3607d040, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Icon: person.3.sequence.fill'
+                StaticText, 0x7a3607c500, {{-1775.0, 1697.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3607d7c0, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Rule, like level 11 and not X'
+            OutlineRow, 0x7a3607e800, {{-1815.0, 1740.0}, {1693.0, 227.0}}, Disabled
+              Cell, 0x7a3607ee40, {{-1805.0, 1740.0}, {1673.0, 227.0}}, Keyboard Focused
+                Button, 0x7a3607e6c0, {{-1772.0, 1754.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a3608c3c0, {{-1731.0, 1754.0}, {17.0, 21.0}}, label: 'Move down'
+                Button, 0x7a3608c000, {{-1690.0, 1754.0}, {27.0, 20.0}}, label: 'Indent into a reveal group', Disabled
+                Button, 0x7a3608d400, {{-1639.0, 1754.0}, {27.0, 20.0}}, label: 'Outdent, out of its group'
+                Button, 0x7a3608cb40, {{-1588.0, 1750.0}, {23.0, 28.0}}, label: 'Copy row'
+                StaticText, 0x7a3608c780, {{-250.0, 1753.5}, {112.0, 21.0}}, value: In Community
+                TextField, 0x7a3608c140, {{-1776.0, 1787.0}, {1639.0, 23.0}}, placeholderValue: 'Reveal group name', value: Community
+                CheckBox, 0x7a3608c280, {{-1775.0, 1819.0}, {196.0, 26.0}}, label: 'Suggestion Box', value: 1
+                TextField, 0x7a3608c500, {{-1776.0, 1854.0}, {1639.0, 23.0}}, placeholderValue: 'Name: Suggestion Box'
+                TextField, 0x7a3608c8c0, {{-1776.0, 1883.0}, {1639.0, 23.0}}, placeholderValue: 'Icon: lightbulb.fill'
+                StaticText, 0x7a3608d680, {{-1775.0, 1913.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3608d2c0, {{-1776.0, 1937.0}, {1639.0, 23.0}}, placeholderValue: 'Rule, like level 11 and not X'
+            OutlineRow, 0x7a3608db80, {{-1815.0, 1967.0}, {1693.0, 212.0}}, Disabled
+              Cell, 0x7a3608dcc0, {{-1805.0, 1967.0}, {1673.0, 212.0}}, Keyboard Focused
+                Button, 0x7a3608e080, {{-1796.0, 1981.0}, {17.0, 21.0}}, label: 'Move up'
+                Button, 0x7a3608cdc0, {{-1755.0, 1981.0}, {17.0, 21.0}}, label: 'Move down', Disabled
+                Button, 0x7a3608e1c0, {{-1714.0, 1981.0}, {27.0, 20.0}}, label: 'Indent into a reveal group'
+                Button, 0x7a3608d540, {{-1663.0, 1981.0}, {27.0, 20.0}}, label: 'Outdent, out of its group', Disabled
+                Button, 0x7a3608df40, {{-1612.0, 1977.0}, {23.0, 28.0}}, label: 'Copy row'
+                CheckBox, 0x7a3608da40, {{-1799.0, 2015.0}, {442.0, 44.0}}, label: 'Coach Mode, Always on: it's the way back to the Menu Editor', value: 1, Disabled
+                TextField, 0x7a3608de00, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Name: Coach Mode'
+                TextField, 0x7a3608c640, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Icon: key.fill'
+                StaticText, 0x7a3608e580, {{-1799.0, 2125.0}, {219.0, 19.0}}, value: Who sees it (empty...
+                TextField, 0x7a3608ed00, {{-1.0, 1106.0}, {2.0, 2.0}}, placeholderValue: 'Rule, like level 11 and not X'
+            OutlineRow, 0x7a3608e800, {{-1815.0, 2179.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a3608e940, {{-1805.0, 2179.0}, {1673.0, 29.0}}, Keyboard Focused
+                Group, 0x7a3608d900, {{-1799.0, 2179.0}, {1661.0, 29.0}}, Disabled
+                  StaticText, 0x7a3608ca00, {{-1799.0, 2183.0}, {1661.0, 21.0}}, value: Drag a row by its ...
+            OutlineRow, 0x7a3608ebc0, {{-1815.0, 2228.0}, {1693.0, 0.0}}, Disabled
+              Cell, 0x7a3608e300, {{-1805.0, 2228.0}, {1673.0, 0.0}}, Keyboard Focused
+                Group, 0x7a3608ef80, {{-1799.0, 2228.0}, {1661.0, 0.0}}, Disabled
+            OutlineRow, 0x7a3608e440, {{-1815.0, 2228.0}, {1693.0, 29.0}}, Disabled
+              Cell, 0x7a3608e6c0, {{-1805.0, 2228.0}, {1673.0, 29.0}}, Keyboard Focused
+                StaticText, 0x7a3608ea80, {{-1799.0, 2232.0}, {253.0, 21.0}}, value: All changes saved....
+            TableColumn, 0x7a3608f700, {{-1805.0, 82.0}, {1673.0, 2185.0}}, identifier: 'ListColumn', Disabled
+          ScrollBar, 0x7a3608d180, {{-123.0, 81.0}, {19.0, 992.5}}, value: 0
+            ValueIndicator, 0x7a3608f0c0, {{-119.0, 85.0}, {11.0, 462.0}}, value: 0, Disabled
+            IncrementArrow, 0x7a3608f980, {{-122.0, 82.0}, {0.0, 0.0}}, Disabled
+            DecrementArrow, 0x7a3608f200, {{-122.0, 82.0}, {0.0, 0.0}}, Disabled
+            Button, 0x7a3608ee40, {{-119.0, 547.0}, {11.0, 522.0}}, Disabled
+            Button, 0x7a3608fc00, {{-119.0, 85.0}, {11.0, 0.0}}, Disabled
+      Toolbar, 0x7a3608f5c0, {{-1815.0, 30.0}, {1710.0, 52.0}}, Disabled
+        Group, 0x7a3608cc80, {{-1256.0, 30.0}, {592.0, 52.0}}, Disabled
+          TabGroup, 0x7a3608f840, {{-1253.0, 37.0}, {590.0, 38.0}}, label: 'Navigation Tab Bar'
+            Tab, 0x7a3608fac0, {{-1252.0, 38.0}, {98.0, 36.0}}, identifier: 'house.fill', label: 'Home', value: 1
+            Tab, 0x7a3608fd40, {{-1154.0, 38.0}, {98.0, 36.0}}, identifier: 'chart.bar.fill', label: 'Leaderboard', value: 0
+            Tab, 0x7a3608cf00, {{-1056.0, 38.0}, {98.0, 36.0}}, identifier: 'bubble.left.and.bubble.right.fill', label: 'Feed', value: 0
+            Tab, 0x7a3608fe80, {{-958.0, 38.0}, {98.0, 36.0}}, identifier: 'envelope.fill', label: 'Comms', value: 0
+            Tab, 0x7a3608f480, {{-860.0, 38.0}, {98.0, 36.0}}, identifier: 'person.crop.circle.fill', label: 'Profile', value: 0
+            Tab, 0x7a3608f340, {{-762.0, 38.0}, {98.0, 36.0}}, identifier: 'magnifyingglass', label: 'Search', value: 0
+        Button, 0x7a3608d040, {{-1723.0, 30.0}, {44.0, 52.0}}, identifier: 'chevron.backward', label: 'Back'
+      Button, 0x7a36084000, {{-1797.0, 48.0}, {16.0, 16.0}}, identifier: '_XCUI:CloseWindow'
+      Button, 0x7a36084140, {{-1751.0, 48.0}, {16.0, 16.0}}, identifier: '_XCUI:FullScreenWindow'
+        Group, 0x7a36084280, {{-1750.0, 49.0}, {14.0, 14.0}}, Disabled
+          Group, 0x7a360843c0, {{-1750.0, 49.0}, {14.0, 14.0}}, Disabled
+      Button, 0x7a36084500, {{-1774.0, 48.0}, {16.0, 16.0}}, identifier: '_XCUI:MinimizeWindow'
+    MenuBar, 0x7a36084640, {{-1920.0, 0.0}, {1920.0, 30.0}}
+      MenuBarItem, 0x7a36084780, {{-1910.0, 0.0}, {34.0, 30.0}}, title: 'Apple'
+        Menu, 0x7a360848c0, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a36084a00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_aboutThisMacRequested:', title: 'About This Mac'
+          MenuItem, 0x7a36084b40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_systemInformationRequested:', title: 'System Information'
+          MenuItem, 0x7a36084c80, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36084dc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_systemSettingsRequested:', title: 'System Settings…'
+          MenuItem, 0x7a36084f00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_appStoreRequested:', title: 'App Store…, 47 updates'
+          MenuItem, 0x7a36085040, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36085180, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentsRequested:', title: 'Recent Items'
+            Menu, 0x7a360852c0, {{0.0, 1107.0}, {0.0, 0.0}}
+              MenuItem, 0x7a36085400, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Applications', Disabled
+              MenuItem, 0x7a36085540, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Legend.app'
+              MenuItem, 0x7a36085680, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Legend.app” in Finder'
+              MenuItem, 0x7a360857c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Mail.app'
+              MenuItem, 0x7a36085900, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Mail.app” in Finder'
+              MenuItem, 0x7a36085a40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'mediaworks.app'
+              MenuItem, 0x7a36085b80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “mediaworks.app” in Finder'
+              MenuItem, 0x7a36085cc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Messages.app'
+              MenuItem, 0x7a36085e00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Messages.app” in Finder'
+              MenuItem, 0x7a36085f40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Phone.app'
+              MenuItem, 0x7a36086080, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Phone.app” in Finder'
+              MenuItem, 0x7a360861c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Preview.app'
+              MenuItem, 0x7a36086300, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Preview.app” in Finder'
+              MenuItem, 0x7a36086440, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Safari.app'
+              MenuItem, 0x7a36086580, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Safari.app” in Finder'
+              MenuItem, 0x7a360866c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'System Settings.app'
+              MenuItem, 0x7a36086800, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “System Settings.app” in Finder'
+              MenuItem, 0x7a36086940, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Terminal.app'
+              MenuItem, 0x7a36086a80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Terminal.app” in Finder'
+              MenuItem, 0x7a36086bc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'TextEdit.app'
+              MenuItem, 0x7a36086d00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “TextEdit.app” in Finder'
+              MenuItem, 0x7a36086e40, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a36086f80, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Documents', Disabled
+              MenuItem, 0x7a360870c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Amber-Outstanding-2026-11-10.html'
+              MenuItem, 0x7a36087200, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Amber-Outstanding-2026-11-10.html” in Finder'
+              MenuItem, 0x7a36087340, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Amber-Sheet-ALL-A-to-F-2026-11-09.html'
+              MenuItem, 0x7a36087480, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Amber-Sheet-ALL-A-to-F-2026-11-09.html” in Finder'
+              MenuItem, 0x7a360875c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'App-Ideas-From-Screenshots-DRAFT-2026-11-06.html'
+              MenuItem, 0x7a36087700, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “App-Ideas-From-Screenshots-DRAFT-2026-11-06.html” in Finder'
+              MenuItem, 0x7a36087840, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'MacBook_Claude.command'
+              MenuItem, 0x7a36087980, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “MacBook_Claude.command” in Finder'
+              MenuItem, 0x7a36087ac0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'mediaworks.xcodeproj'
+              MenuItem, 0x7a36087c00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “mediaworks.xcodeproj” in Finder'
+              MenuItem, 0x7a36087d40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Milestones-Entry-SwiftUI-Mockup-2026-11-09.html'
+              MenuItem, 0x7a36087e80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Milestones-Entry-SwiftUI-Mockup-2026-11-09.html” in Finder'
+              MenuItem, 0x7a36170000, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Milestones-Feedback-Open-2026-11-10.html'
+              MenuItem, 0x7a36170140, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Milestones-Feedback-Open-2026-11-10.html” in Finder'
+              MenuItem, 0x7a36170280, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Rep-Crew-Gymverse-Inspiration-2026-11-10.html'
+              MenuItem, 0x7a361703c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Rep-Crew-Gymverse-Inspiration-2026-11-10.html” in Finder'
+              MenuItem, 0x7a36170500, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Screenshot Living Room AppleTV 11-08-2026 at 19.11.27.png'
+              MenuItem, 0x7a36170640, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “Screenshot Living Room AppleTV 11-08-2026 at 19.11.27.png” in Finder'
+              MenuItem, 0x7a36170780, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'settings.json'
+              MenuItem, 0x7a361708c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Show “settings.json” in Finder'
+              MenuItem, 0x7a36170a00, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a36170b40, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Servers', Disabled
+              MenuItem, 0x7a36170c80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Lexar 1.1TB'
+              MenuItem, 0x7a36170dc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Lexar 3 TB'
+              MenuItem, 0x7a36170f00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Macintosh HD'
+              MenuItem, 0x7a36171040, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Macintosh HD'
+              MenuItem, 0x7a36171180, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'michaelfluharty'
+              MenuItem, 0x7a361712c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Nineveh'
+              MenuItem, 0x7a36171400, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Samsung SSD 900 PRO 4TB B'
+              MenuItem, 0x7a36171540, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Samsung SSD 900 PRO 4TB B 1'
+              MenuItem, 0x7a36171680, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Time Machine LAB-A'
+              MenuItem, 0x7a361717c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_recentItemRequested:', title: 'Time Machine LAB-B'
+              MenuItem, 0x7a36171900, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a36171a40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_clearRecentItemsRequested:', title: 'Clear Menu'
+          MenuItem, 0x7a36171b80, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36171cc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_forceQuitPanelRequested:', title: 'Force Quit…'
+          MenuItem, 0x7a36171e00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_forceQuitRequested:', title: 'Force Quit Legend'
+          MenuItem, 0x7a36171f40, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36172080, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_sleepRequested:', title: 'Sleep'
+          MenuItem, 0x7a361721c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_restartRequested:', title: 'Restart…'
+          MenuItem, 0x7a36172300, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_restartNowRequested:', title: 'Restart'
+          MenuItem, 0x7a36172440, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_shutDownRequested:', title: 'Shut Down…'
+          MenuItem, 0x7a36172580, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_shutDownNowRequested:', title: 'Shut Down'
+          MenuItem, 0x7a361726c0, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36172800, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_lockScreenRequested:', title: 'Lock Screen'
+          MenuItem, 0x7a36172940, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_logOutRequested:', title: 'Log Out Michael Fluharty…'
+          MenuItem, 0x7a36172a80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_logOutNowRequested:', title: 'Log Out Michael Fluharty'
+          MenuItem, 0x7a36172bc0, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+      MenuBarItem, 0x7a36172d00, {{-1877.0, 0.0}, {69.0, 30.0}}, title: 'Legend'
+        Menu, 0x7a36172e40, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a36172f80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'orderFrontStandardAboutPanel:', title: 'About Legend'
+          MenuItem, 0x7a361730c0, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36173200, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Services'
+            Menu, 0x7a36173340, {{0.0, 1107.0}, {0.0, 0.0}}
+              MenuItem, 0x7a36173480, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Activity Monitor'
+              MenuItem, 0x7a361735c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Allocations & Leaks'
+              MenuItem, 0x7a36173700, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'File Activity'
+              MenuItem, 0x7a36173840, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'System Trace'
+              MenuItem, 0x7a36173980, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Active Application'
+              MenuItem, 0x7a36173ac0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile App Under Mouse'
+              MenuItem, 0x7a36173c00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Time Profile Entire System'
+              MenuItem, 0x7a36173d40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_processRequest:', title: 'Toggle Instruments Recording'
+              MenuItem, 0x7a36173e80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_configureServicesMenu:', title: 'Services Settings…'
+          MenuItem, 0x7a36078000, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36078140, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'hide:', title: 'Hide Legend'
+          MenuItem, 0x7a36078280, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'hideOtherApplications:', title: 'Hide Others'
+          MenuItem, 0x7a360783c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'unhideAllApplications:', title: 'Show All', Disabled
+          MenuItem, 0x7a36078500, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36078640, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'terminate:', title: 'Quit Legend'
+      MenuBarItem, 0x7a36078780, {{-1809.0, 0.0}, {42.0, 30.0}}, title: 'File'
+        Menu, 0x7a360788c0, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a36078a00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'menuAction:', title: 'New Window'
+          MenuItem, 0x7a36078b40, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36078c80, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36078dc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'performClose:', title: 'Close'
+          MenuItem, 0x7a36078f00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'closeAll:', title: 'Close All'
+      MenuBarItem, 0x7a36079040, {{-1768.0, 0.0}, {44.0, 30.0}}, title: 'Edit'
+        Menu, 0x7a36079180, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a360792c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'undo:', title: 'Undo', Disabled
+          MenuItem, 0x7a36079400, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'redo:', title: 'Redo', Disabled
+          MenuItem, 0x7a36079540, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36079680, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'cut:', title: 'Cut', Disabled
+          MenuItem, 0x7a360797c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'copy:', title: 'Copy', Disabled
+          MenuItem, 0x7a36079900, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'paste:', title: 'Paste', Disabled
+          MenuItem, 0x7a36079a40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'delete:', title: 'Delete', Disabled
+          MenuItem, 0x7a36079b80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'selectAll:', title: 'Select All', Disabled
+          MenuItem, 0x7a36079cc0, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a36079e00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_NSMenuItemAutoFillIdentifier', title: 'AutoFill'
+            Menu, 0x7a36079f40, {{0.0, 1107.0}, {0.0, 0.0}}
+              MenuItem, 0x7a3607a080, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_handleInsertFromContactsCommand:', title: 'Contact…', Disabled
+              MenuItem, 0x7a3607a1c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_handleInsertFromPasswordsCommand:', title: 'Passwords…', Disabled
+              MenuItem, 0x7a3607a300, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_handleInsertFromCreditCardsCommand:', title: 'Credit Card…', Disabled
+          MenuItem, 0x7a3607a440, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'orderFrontCharacterPalette:', title: 'Emoji & Symbols'
+      MenuBarItem, 0x7a3607a580, {{-1725.0, 0.0}, {50.0, 30.0}}, title: 'View'
+        Menu, 0x7a3607a6c0, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a3607a800, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'toggleTabBar:', title: 'Show Tab Bar'
+          MenuItem, 0x7a3607a940, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'toggleTabOverview:', title: 'Show All Tabs'
+          MenuItem, 0x7a3607aa80, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a3607abc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'toggleFullScreen:', title: 'Enter Full Screen'
+      MenuBarItem, 0x7a3607ad00, {{-1676.0, 0.0}, {70.0, 30.0}}, title: 'Window'
+        Menu, 0x7a3607ae40, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a3607af80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'performMiniaturize:', title: 'Minimize'
+          MenuItem, 0x7a3607b0c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'miniaturizeAll:', title: 'Minimize All'
+          MenuItem, 0x7a3607b200, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'performZoom:', title: 'Zoom'
+          MenuItem, 0x7a3607b340, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'zoomAll:', title: 'Zoom All'
+          MenuItem, 0x7a3607b480, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomFill:', title: 'Fill'
+          MenuItem, 0x7a3607b5c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomCenter:', title: 'Center'
+          MenuItem, 0x7a3607b700, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a3607b840, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Move & Resize'
+            Menu, 0x7a3607b980, {{0.0, 1107.0}, {0.0, 0.0}}
+              MenuItem, 0x7a3607bac0, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Halves', Disabled
+              MenuItem, 0x7a3607bc00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomLeft:', title: 'Left'
+              MenuItem, 0x7a3607bd40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomRight:', title: 'Right'
+              MenuItem, 0x7a3607be80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomTop:', title: 'Top'
+              MenuItem, 0x7a364b4000, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomBottom:', title: 'Bottom'
+              MenuItem, 0x7a364b4140, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a364b4280, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Quarters', Disabled
+              MenuItem, 0x7a364b43c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomTopLeft:', title: 'Top Left'
+              MenuItem, 0x7a364b4500, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomTopRight:', title: 'Top Right'
+              MenuItem, 0x7a364b4640, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomBottomLeft:', title: 'Bottom Left'
+              MenuItem, 0x7a364b4780, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomBottomRight:', title: 'Bottom Right'
+              MenuItem, 0x7a364b48c0, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a364b4a00, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Arrange', Disabled
+              MenuItem, 0x7a364b4b40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomLeftAndRight:', title: 'Left & Right'
+              MenuItem, 0x7a364b4c80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomLeftThreeUp:', title: 'Left & Quarters'
+              MenuItem, 0x7a364b4dc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomRightAndLeft:', title: 'Right & Left'
+              MenuItem, 0x7a364b4f00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomRightThreeUp:', title: 'Right & Quarters'
+              MenuItem, 0x7a364b5040, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomTopAndBottom:', title: 'Top & Bottom'
+              MenuItem, 0x7a364b5180, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomTopThreeUp:', title: 'Top & Quarters'
+              MenuItem, 0x7a364b52c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomBottomAndTop:', title: 'Bottom & Top'
+              MenuItem, 0x7a364b5400, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomBottomThreeUp:', title: 'Bottom & Quarters'
+              MenuItem, 0x7a364b5540, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomQuarters:', title: 'Quarters'
+              MenuItem, 0x7a364b5680, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+              MenuItem, 0x7a364b57c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_zoomUntile:', title: 'Return to Previous Size', Disabled
+          MenuItem, 0x7a364b5900, {{0.0, 1107.0}, {0.0, 0.0}}, title: 'Full Screen Tile'
+            Menu, 0x7a364b5a40, {{0.0, 1107.0}, {0.0, 0.0}}
+              MenuItem, 0x7a364b5b80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_tileLeft:', title: 'Left of Screen'
+              MenuItem, 0x7a364b5cc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_tileRight:', title: 'Right of Screen'
+          MenuItem, 0x7a364b5e00, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a364b5f40, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_moveToDisplay:', title: 'Move to Built-in Retina Display'
+          MenuItem, 0x7a364b6080, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_moveAllToDisplay:', title: 'Move All to Built-in Retina Display'
+          MenuItem, 0x7a364b61c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_toggleIPad:', title: 'Move to iPad PRO M4'
+          MenuItem, 0x7a364b6300, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a364b6440, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'arrangeInFront:', title: 'Bring All to Front'
+          MenuItem, 0x7a364b6580, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'alternateArrangeInFront:', title: 'Arrange in Front'
+          MenuItem, 0x7a364b66c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: '_removeWindowFromStageManagerSet:', title: 'Remove Window from Set', Disabled
+          MenuItem, 0x7a364b6800, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a364b6940, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'selectPreviousTab:', title: 'Show Previous Tab', Disabled
+          MenuItem, 0x7a364b6a80, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'selectNextTab:', title: 'Show Next Tab', Disabled
+          MenuItem, 0x7a364b6bc0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'moveTabToNewWindow:', title: 'Move Tab to New Window', Disabled
+          MenuItem, 0x7a364b6d00, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'mergeAllWindows:', title: 'Merge All Windows', Disabled
+          MenuItem, 0x7a364b6e40, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a364b6f80, {{0.0, 1107.0}, {0.0, 0.0}}, Disabled
+          MenuItem, 0x7a364b70c0, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'makeKeyAndOrderFront:', title: 'Legend'
+      MenuBarItem, 0x7a364b7200, {{-1607.0, 0.0}, {49.0, 30.0}}, title: 'Help'
+        Menu, 0x7a364b7340, {{0.0, 1107.0}, {0.0, 0.0}}
+          MenuItem, 0x7a364b7480, {{0.0, 1107.0}, {0.0, 0.0}}, identifier: 'showHelp:', title: 'Legend Help'
+    TouchBar, 0x7a364b75c0, {{80.0, 0.0}, {685.0, 30.0}}, Disabled
+Path to element:
+ →Application, 0x7a3683cb40, pid: 34652, title: 'Legend', Disabled
+Query chain:
+ →Find: Target Application 'com.sandbox.legendapp'
+  Output: {
+    Application, 0x7a364b7700, pid: 34652, title: 'Legend', Disabled
+  }
+)

@@ -11,6 +11,7 @@
 //  The app launches with -LegendUITest, a DEBUG-only door past the Shuttle's Sign in with Apple (Session.start).
 //  Results: ~/Library/Containers/com.sandbox.legendapp.uitests.xctrunner/Data/tmp/LegendUITestTrees/RESULTS.md
 //  (copied into the repo by Scripts/run-ui-tests.sh). Tests only LOOK and OPEN screens; they never post, save or delete.
+//  REM: 11-10 21:2x robot run: checks follow batch 2 names (Boards→Challenges 184, Callers→Crew Members, Deleted→Trash, Last Callers→Last Exercisers, Feed compose bar, Hidden crew members, Head Coach Log 183).
 //  REM: LF-005 wording (Legend 177+), his words: "if i say sysop that is interchangable with head coach" — lookups follow the app: Coach Mode, Head Coach Mail, Head Coach Log, Live Chat.
 
 import XCTest
@@ -148,22 +149,22 @@ final class LegendUITests: XCTestCase {
     func test00_LaunchReachesHome() {
         record("\n## Run \(Date().formatted())\n| Row | Result | What |\n|---|---|---|")
         check("launch", "Home tab appears after the test door", app.tabs["Home"].exists)
-        check("#41", "Sysop sees the main menu (Boards group)", app.buttons["Boards, open"].exists || app.buttons["Boards, closed"].exists)
+        check("#41", "Head Coach sees the main menu (Challenges group)", app.buttons["Challenges, open"].exists || app.buttons["Challenges, closed"].exists)
         snapshot("00-home"); audit("Home")
     }
 
     func test01_HomeGroups() {
         tab("Home")
-        let groups = ["Boards", "Community"]
-        check("#24", "Home has reveal groups Boards and Community",
+        let groups = ["Challenges", "Community"]
+        check("#24", "Home has reveal groups Challenges and Community",
               groups.allSatisfy { app.buttons["\($0), open"].exists || app.buttons["\($0), closed"].exists })
         let collapse = app.buttons["Collapse all"], expand = app.buttons["Expand all"]
         check("#24", "Collapse all / Expand all button is there", collapse.exists || expand.exists)
         if collapse.exists {
             collapse.click(); sleep(1)
-            check("#24", "Collapse all closes the groups", app.buttons["Boards, closed"].exists)
+            check("#24", "Collapse all closes the groups", app.buttons["Challenges, closed"].exists)
             if app.buttons["Expand all"].exists { app.buttons["Expand all"].click(); sleep(1) }
-            check("#24", "Expand all opens them again", app.buttons["Boards, open"].exists)
+            check("#24", "Expand all opens them again", app.buttons["Challenges, open"].exists)
         }
         check("#24", "Sysop Menu stays outside the groups", button("Coach Mode").exists)
         snapshot("01-home-groups")
@@ -173,17 +174,17 @@ final class LegendUITests: XCTestCase {
         tab("Home")
         check("#23", "Sysop Menu opens", tap("Coach Mode"))
         snapshot("02-sysop-menu"); audit("Coach Mode")
-        for g in ["Callers", "Board Setup", "Menus & Media"] {
+        for g in ["Crew Members", "Board Setup", "Menus & Media"] {
             check("#23", "Sysop Menu group \(g)", app.buttons["\(g), open"].exists || app.buttons["\(g), closed"].exists)
             openGroup(g)
         }
         check("#39", "Sysop Mail row outside groups", button("Head Coach Mail").exists)
         if tap("Head Coach Mail") {
-            check("#39", "Sysop Mail has Inbox / Suggestions / Deleted", text("Inbox") && text("Suggestions") && text("Deleted"))
+            check("#39", "Head Coach Mail has Inbox / Suggestions / Archive / Trash", text("Inbox") && text("Suggestions") && text("Archive") && text("Trash"))
             snapshot("02b-sysop-mail"); audit("Head Coach Mail")
             back()
         }
-        openGroup("Callers")
+        openGroup("Crew Members")
         if tap("Reports") {
             check("#37", "Reports has a Sysop Log switch", text("Head Coach Log"))
             if tap("Head Coach Log") {
@@ -202,7 +203,7 @@ final class LegendUITests: XCTestCase {
         if tap("Logon Sequence") {
             check("#34", "Step is called Welcome Message", text("Welcome Message"))
             check("#31", "One-Liners step exists", textContaining("One-Liners"))
-            check("#42", "Last Callers step exists", textContaining("Last Callers, The last 10"))
+            check("#42", "Last Exercisers step exists", textContaining("Last Exercisers, The last 10"))
             check("#35", "Autosave status line replaces Save", textContaining("saved") || textContaining("Saving"))
             check("#30", "Rule labels sit above the boxes", textContaining("Who sees this step"))
             snapshot("02e-logon-sequence"); audit("Logon Sequence")
@@ -278,10 +279,10 @@ final class LegendUITests: XCTestCase {
     func test05_Feed() {
         tab("Feed")
         check("#14", "Everything / Following switch", text("Everything") && text("Following"))
-        check("#48", "New Post button on Feed", app.buttons["New Post"].exists)
+        check("#48", "Compose bar on Feed (Post + Picture)", app.buttons["Post"].exists && app.buttons["Picture"].exists)
         snapshot("05-feed"); audit("Feed")
         check("#15", "Community-note buttons under posts (if any posts)",
-              app.buttons.matching(NSPredicate(format: "label CONTAINS 'community note' OR label CONTAINS 'Community notes' OR label CONTAINS 'Request a note'")).firstMatch.exists
+              app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'community note' OR label CONTAINS[c] 'request a note'")).firstMatch.exists
               || textContaining("No posts"))
     }
 
@@ -297,7 +298,7 @@ final class LegendUITests: XCTestCase {
             snapshot("06b-your-stats"); audit("Your Stats"); back()
         }
         if tap("Settings") {
-            for s in ["Crew member name and real name", "Email", "Hidden callers", "Menus", "Incognito", "FaceTime and iMessage"] {
+            for s in ["Crew member name and real name", "Email", "Hidden crew members", "Menus", "Incognito", "FaceTime and iMessage"] {
                 check("#7", "Settings section \(s)", textContaining(s))
             }
             snapshot("06c-settings"); audit("Settings"); back()
@@ -308,7 +309,7 @@ final class LegendUITests: XCTestCase {
             if tap("User Agreement") {
                 check("#20", "Agreement: Our honest best effort", textContaining("Our honest best effort"))
                 check("#16", "Agreement: anonymous posts section", textContaining("Anonymous posts"))
-                check("#38", "Agreement: Sysop Log line", textContaining("Sysop Log"))
+                check("#38", "Agreement: Head Coach Log line", textContaining("Head Coach Log"))
                 check("155", "Agreement: Legend system and its affiliates", textContaining("Legend system and its affiliates safe for all users"))
                 check("155", "Agreement: old \"board safe and secure\" gone", !textContaining("keep the board safe and secure"))
                 snapshot("06d-agreement"); audit("User Agreement"); back()
