@@ -26,6 +26,8 @@ struct ProfileFrame: View {
     @State private var problem: String?
     @State private var userNumber: Int?
     @State private var viewingPicture = false
+    /// GV-120: a tap on your own banner or picture asks for a new one.
+    @State private var pictureRequest: CallerPictureKind?
     @State private var isVerified = false
     /// REM: amber 253: iPhone, iPad and Apple TV only (PictureViewer.swift says why).
     private var canOpenPicture: Bool {
@@ -37,6 +39,14 @@ struct ProfileFrame: View {
     }
 
     private var isMe: Bool { caller.id == session.myKey }
+    /// Your own page, on a device that can pick photos (not Apple TV).
+    private var canEditInPlace: Bool {
+        #if os(tvOS)
+        false
+        #else
+        isMe
+        #endif
+    }
     private var shown: Caller { isMe ? (session.me ?? caller) : caller }
     private var edited: Bool {
         let h = handle.trimmingCharacters(in: .whitespaces), r = realName.trimmingCharacters(in: .whitespaces)
@@ -46,10 +56,12 @@ struct ProfileFrame: View {
     var body: some View {
         Section {
             // REM: his feedback, build 56 (2026-11-02): "Why isn't there a banner image or an avatar profile picture here?"
-            CallerHeader(key: caller.id, onPictureTap: canOpenPicture ? { viewingPicture = true } : nil)
+            CallerHeader(key: caller.id, onPictureTap: canOpenPicture ? { viewingPicture = true } : nil,
+                         onBannerTap: canEditInPlace ? { pictureRequest = .banner } : nil,
+                         onAvatarTap: canEditInPlace ? { pictureRequest = .avatar } : nil)
                 .listRowInsets(EdgeInsets())
                 .padding(.bottom, 8)
-            if isMe { CallerPictureButtons() } else if session.isSysop { SysopPictureButtons(key: caller.id) }   // amber 258
+            if isMe { CallerPictureButtons(request: $pictureRequest) } else if session.isSysop { SysopPictureButtons(key: caller.id) }   // amber 258
             VStack(alignment: .leading, spacing: 4) {
                 if isMe {
                     // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in

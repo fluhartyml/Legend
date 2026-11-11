@@ -77,21 +77,33 @@ struct CallerHeader: View {
     var avatarSize: CGFloat = 96
     /// REM: amber 253: opens the picture full size (PictureViewer.swift); offered only when there's a picture.
     var onPictureTap: (() -> Void)? = nil
+    /// GV-120: your own page — tap the banner or the picture to replace it (touch and hold the picture to open it).
+    /// REM: his word 18:3x: "if the crewmember was looking at their profile tab then everything to the crewmember was
+    /// REM: editable in place including the banner and avitar".
+    var onBannerTap: (() -> Void)? = nil
+    var onAvatarTap: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                if let banner = pictures.banners[key] {
-                    Image(decorative: banner, scale: 1).resizable().scaledToFill()
-                } else {
-                    Rectangle().fill(Color.secondary.opacity(0.15))
-                }
+            if let onBannerTap {
+                Button(action: onBannerTap) { banner }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(pictures.banners[key] == nil ? "Choose Banner" : "Change Banner")
+                    .accessibilityIdentifier("bannerInPlace")
+            } else {
+                banner.accessibilityHidden(true)
             }
-            .frame(height: 140)
-            .frame(maxWidth: .infinity)
-            .clipped()
-            .accessibilityHidden(true)
-            if let onPictureTap, pictures.avatars[key] != nil {
+            if let onAvatarTap {
+                Button(action: onAvatarTap) { avatar }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(pictures.avatars[key] == nil ? "Choose Profile Picture" : "Change Profile Picture")
+                    .accessibilityIdentifier("avatarInPlace")
+                    .contextMenu {
+                        if let onPictureTap, pictures.avatars[key] != nil {
+                            Button(action: onPictureTap) { Label("Open Picture", systemImage: "arrow.up.left.and.arrow.down.right") }
+                        }
+                    }
+            } else if let onPictureTap, pictures.avatars[key] != nil {
                 Button(action: onPictureTap) { avatar }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Open Picture")
@@ -101,6 +113,19 @@ struct CallerHeader: View {
             }
         }
         .task(id: key) { await pictures.load(key, myKey: session.myKey ?? "") }
+    }
+
+    private var banner: some View {
+        Group {
+            if let banner = pictures.banners[key] {
+                Image(decorative: banner, scale: 1).resizable().scaledToFill()
+            } else {
+                Rectangle().fill(Color.secondary.opacity(0.15))
+            }
+        }
+        .frame(height: 140)
+        .frame(maxWidth: .infinity)
+        .clipped()
     }
 
     private var avatar: some View {
@@ -236,6 +261,8 @@ struct CallerPictureButtons: View {
     @State private var note: String?
     /// Which picture the Media Library sheet is choosing, while it's open.
     @State private var choosingMedia: CallerPictureKind?
+    /// GV-120: set by a tap on the banner or picture itself; opens Photos for that one.
+    var request: Binding<CallerPictureKind?> = .constant(nil)
     #if !os(tvOS)
     @State private var avatarPick: PhotosPickerItem?
     @State private var bannerPick: PhotosPickerItem?
@@ -287,12 +314,14 @@ struct CallerPictureButtons: View {
                 .font(AppFont.bodyBold)
         }
         .disabled(working)
+        .photosPicker(isPresented: asked(.avatar), selection: $avatarPick, matching: .images)
         .onChange(of: avatarPick) { _, item in pick(item, .avatar) { avatarPick = nil } }
         PhotosPicker(selection: $bannerPick, matching: .images) {
             Label(pictures.banners[key] == nil ? "Choose Banner" : "Change Banner", systemImage: "rectangle.on.rectangle")
                 .font(AppFont.bodyBold)
         }
         .disabled(working)
+        .photosPicker(isPresented: asked(.banner), selection: $bannerPick, matching: .images)
         .onChange(of: bannerPick) { _, item in pick(item, .banner) { bannerPick = nil } }
         if pictures.avatars[key] != nil || pictures.banners[key] != nil {
             Menu {
@@ -307,6 +336,11 @@ struct CallerPictureButtons: View {
     }
 
     #if !os(tvOS)
+    /// True while a tap in place asked for this picture; closing Photos clears it.
+    private func asked(_ kind: CallerPictureKind) -> Binding<Bool> {
+        Binding(get: { request.wrappedValue == kind }, set: { if !$0, request.wrappedValue == kind { request.wrappedValue = nil } })
+    }
+
     private func pick(_ item: PhotosPickerItem?, _ kind: CallerPictureKind, clear: @escaping () -> Void) {
         guard let item else { return }
         Task {
