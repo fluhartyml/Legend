@@ -212,7 +212,7 @@ struct BoardImagePicker: View {
             if working {
                 ProgressView()
             } else {
-                Text(note ?? "\(slot.footer) Everyone on the system sees it.").font(AppFont.body)
+                Text(note ?? "\(slot.footer) Everyone on \(Client.place) sees it.").font(AppFont.body)
             }
         }
         .sheet(isPresented: $choosingMedia) {

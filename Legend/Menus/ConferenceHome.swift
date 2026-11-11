@@ -323,7 +323,7 @@ struct ConferenceLookSection: View {
         do {
             try await Board.saveConferenceImage(recordName, data)
             pictures.set(recordName, data)
-            note = data == nil ? "Removed." : "Saved. Everyone on the system sees it."
+            note = data == nil ? "Removed." : "Saved. Everyone on \(Client.place) sees it."
         } catch {
             note = Board.explain(error)
         }

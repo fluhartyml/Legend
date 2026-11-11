@@ -28,6 +28,10 @@ enum Client {
     /// Rules switched off for the Rep Crew client in Security Levels.
     static func hides(_ command: Command) -> Bool { isRepCrew && (command == .network || command == .filesMenu) }
 
+    /// "on the system" is Legend BBS wording; the Rep Crew client says "on the app" (his word 2026-11-11: "on the system
+    /// sounds too scary and its only an app on their phones" · "that was a Legend BBS remnant").
+    static var place: String { isRepCrew ? "the app" : "the system" }
+
     /// Rep Crew keeps you signed in between launches, with no Shuttle, until you choose Logoff (GV-102/109).
     static var staysSignedIn: Bool { isRepCrew }
 }

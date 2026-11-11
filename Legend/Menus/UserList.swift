@@ -155,8 +155,8 @@ struct UserCard: View {
                     Text("Block").font(AppFont.body)
                 } footer: {
                     Text(isBlocked
-                         ? "You don't see \(caller.handle) on the system. They aren't told."
-                         : "You and \(caller.handle) won't see each other on the system anymore. They aren't told.")
+                         ? "You don't see \(caller.handle) on \(Client.place). They aren't told."
+                         : "You and \(caller.handle) won't see each other on \(Client.place) anymore. They aren't told.")
                         .font(AppFont.body)
                 }
             }

@@ -58,7 +58,7 @@ struct LinkTreeMenu: View {
                 .disabled(loading)
                 #endif
             } footer: {
-                Text("Sharing sends the trunk and everyone's Public branch. System branches stay on the system.")
+                Text("Sharing sends the trunk and everyone's Public branch. System branches stay on \(Client.place).")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
 

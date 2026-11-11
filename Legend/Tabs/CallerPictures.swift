@@ -176,7 +176,7 @@ struct SysopPictureButtons: View {
     var body: some View {
         Group {
             Text(isSet ? "You set this picture. Everyone sees it in place of theirs, them included."
-                 : pictures.hasOwnAvatar(key) ? "As head coach you can show a picture in place of theirs, everywhere on the system."
+                 : pictures.hasOwnAvatar(key) ? "As head coach you can show a picture in place of theirs, everywhere on \(Client.place)."
                  : "They have no picture. As head coach you can give them one.")
                 .font(AppFont.body).foregroundStyle(.secondary)
             Button { choosingMedia = true } label: {
@@ -244,7 +244,7 @@ struct SysopPictureButtons: View {
         do {
             try await Board.saveSysopAvatar(data, for: key)
             pictures.setSysopAvatar(data.flatMap(BoardImages.cgImage(from:)), for: key)
-            note = data == nil ? "Their own picture shows again." : "Saved. Everyone on the system sees it."
+            note = data == nil ? "Their own picture shows again." : "Saved. Everyone on \(Client.place) sees it."
             session.log(data == nil ? "%UN took off a crew member's profile picture" : "%UN set a crew member's profile picture")
         } catch {
             note = Board.explain(error)
@@ -364,7 +364,7 @@ struct CallerPictureButtons: View {
         do {
             try await Board.saveCallerPicture(kind, data, myKey: key)
             pictures.set(kind, data, for: key)
-            note = data == nil ? "Removed." : "Saved. Everyone on the system sees it."
+            note = data == nil ? "Removed." : "Saved. Everyone on \(Client.place) sees it."
             // REM: his words, 2026-11-03: "when a user changes their profile picture or banner i want it to show up as a
             // post from that user". A copy goes in the post. Removing a picture posts nothing. If the post fails, the
             // picture is still saved, so the failure is logged rather than shown as a failed save.

@@ -136,7 +136,7 @@ struct CallerEditorLoader: View {
         guard let me = session.myKey, let system = session.system else { return }
         do {
             guard let caller = try await Board.caller(key) else {
-                problem = "That crew member isn't on the system anymore."
+                problem = "That crew member isn't on \(Client.place) anymore."
                 return
             }
             row = try await UserEditor.rows(for: [caller], system: system, myKey: me).first

@@ -59,7 +59,7 @@ struct NewUserApplication: View {
                     .capitalizeOnPhone(.words)
                     .autocorrectionDisabled()
             } header: {
-                Text("Your user name on the app").font(AppFont.body)
+                Text(Client.isRepCrew ? "Your user name on the app" : "Your name on the system").font(AppFont.body)
             }
             Section {
                 TextField("Real name", text: $realName)
@@ -142,7 +142,7 @@ struct YourApplication: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("applicationHandle")
                 } header: {
-                    Text("Your user name on the app").font(AppFont.body)
+                    Text(Client.isRepCrew ? "Your user name on the app" : "Your name on the system").font(AppFont.body)
                 }
                 Section {
                     TextField("Real name", text: $realName)

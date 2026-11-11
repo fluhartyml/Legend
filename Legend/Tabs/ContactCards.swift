@@ -94,7 +94,7 @@ struct SaveContactButton: View {
             .tint(ButtonBlue.text)
             .accessibilityIdentifier("saveContact")
         } footer: {
-            Text("One card with only what \(caller.handle) shows on the system.").font(AppFont.body)
+            Text("One card with only what \(caller.handle) shows on \(Client.place).").font(AppFont.body)
         }
     }
 }
