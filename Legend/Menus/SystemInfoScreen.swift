@@ -36,8 +36,11 @@ struct SystemInfoScreen: View {
             if !session.isSysop {
                 Section { Text("Only the head coach changes System Settings.").font(AppFont.body) }
             } else {
+                // REM: GV-126, his word (Legend 177 TestFlight): "Wheres the spell checking predictive text". Spell check and
+                // predictive text are back on wherever people write words; they stay off only where suggestions get in the
+                // way: names and usernames, flags, codes, web addresses, emails.
                 Section {
-                    TextField("System name", text: $name).font(AppFont.body).autocorrectionDisabled()
+                    TextField("System name", text: $name).font(AppFont.body)
                 } header: {
                     Text("System name").font(AppFont.body)
                 } footer: {
