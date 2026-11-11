@@ -76,6 +76,11 @@ struct ChallengesScreen: View {
                     NavigationLink { BadgesScreen() } label: {
                         Label("Badges", systemImage: "rosette").font(AppFont.bodyBold)
                     }
+                    // REM: GV-106, his word: "yes fold doors into challenges" — My Week (amber 224) moved here from the Doors Menu.
+                    NavigationLink { MyWeekScreen() } label: {
+                        Label("My Week", systemImage: "calendar").font(AppFont.bodyBold)
+                    }
+                    .accessibilityIdentifier("myWeek")
                 }
                 #if os(iOS)
                 if HealthSets.available {

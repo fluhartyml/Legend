@@ -20,7 +20,7 @@ struct MenuEditor: View {
                 Section { Text("Only the head coach edits the menus.").font(AppFont.body) }
             } else {
                 Section {
-                    ForEach(MenuID.allCases) { menu in
+                    ForEach(MenuID.shown) { menu in
                         NavigationLink { MenuPageEditor(menu: menu) } label: {
                             MenuRow(title: (session.system?.menus ?? MenusConfig()).title(menu),
                                     icon: menu.glyph(session.system?.menus ?? MenusConfig()), picture: menu.slot)

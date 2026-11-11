@@ -51,7 +51,7 @@ struct SecurityLevels: View {
                 } header: {
                     Text("Command rules").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
-                ForEach(Command.allCases.filter { !$0.isSysopOnly }) { command in
+                ForEach(Command.shown.filter { !$0.isSysopOnly }) { command in
                     Section {
                         RuleField(rule: Binding(
                             get: { table.access(command).expression },
@@ -61,7 +61,7 @@ struct SecurityLevels: View {
                     }
                 }
                 Section {
-                    ForEach(Command.allCases.filter(\.isSysopOnly)) { command in
+                    ForEach(Command.shown.filter(\.isSysopOnly)) { command in
                         Text(command.label).font(AppFont.body)
                     }
                 } header: {

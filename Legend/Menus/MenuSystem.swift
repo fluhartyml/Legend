@@ -17,6 +17,9 @@ enum MenuID: String, CaseIterable, Identifiable {
     case home, message, doors, files, users, sysop
     var id: String { rawValue }
 
+    /// The menus the Menu Editor lists. REM: GV-106: the Doors Menu folded into Challenges, so nothing opens it now.
+    static var shown: [MenuID] { allCases.filter { $0 != .doors } }
+
     var title: String {
         switch self {
         case .home: return "Home"
@@ -91,14 +94,16 @@ enum MenuID: String, CaseIterable, Identifiable {
         switch self {
         case .home:
             return [
-                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage, group: "Boards") { AnyView(MessageMenu()) },
-                MenuItemSpec(key: "doors", title: "Doors Menu", icon: "flag.checkered", renegade: "D", command: .doorsMenu, opens: .menuDoors, group: "Boards") { AnyView(DoorsMenu()) },
+                MenuItemSpec(key: "message", title: "Message Menu", icon: "envelope.fill", renegade: "M", command: .messageMenu, opens: .menuMessage, group: "Challenges") { AnyView(MessageMenu()) },
+                // REM: GV-106, his words (Legend 177 TestFlight): "doors should be renamed challenges" · "remove bords and replace it
+                // REM: with challenges" · "yes fold doors into challenges". No Doors Menu row: its rows live in Challenges
+                // REM: (My Week; New Challenge was already there). The Boards heading is now Challenges. Code names stay.
                 // REM: amber 192, his word 2026-11-08: "challenges are separate because challenges can be made by any user"
                 // — their own row, not a Door; empty rule = everyone. Amber 211: solo challenges (ChallengesScreen.swift).
-                MenuItemSpec(key: "challenges", title: "Challenges", icon: "figure.strengthtraining.traditional", group: "Boards") { AnyView(ChallengesScreen()) },
-                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles, group: "Boards") { AnyView(FilesMenu()) },
+                MenuItemSpec(key: "challenges", title: "Challenges", icon: "figure.strengthtraining.traditional", group: "Challenges") { AnyView(ChallengesScreen()) },
+                MenuItemSpec(key: "files", title: "Files Menu", icon: "books.vertical.fill", renegade: "F", command: .filesMenu, opens: .menuFiles, group: "Challenges") { AnyView(FilesMenu()) },
                 // REM: his word, 2026-11-01: "i want a link tree to be the same weight as message bses or file base menu".
-                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu, group: "Boards") { AnyView(LinkTreeMenu()) },
+                MenuItemSpec(key: "linkTree", title: "Link Tree Menu", icon: "link", command: .linkTreeMenu, group: "Challenges") { AnyView(LinkTreeMenu()) },
                 // REM: his word, 2026-11-01: "build the linchpin". The network every Legend board shares; see Linchpin.swift.
                 MenuItemSpec(key: "network", title: "Network", icon: "network", command: .network, group: "Community") { AnyView(NetworkScreen()) },
                 MenuItemSpec(key: "users", title: "Crew Members", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers, group: "Community") { AnyView(UsersMenu()) },
