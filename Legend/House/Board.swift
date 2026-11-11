@@ -1174,8 +1174,12 @@ enum Board {
 
     /// A plain sentence for whatever CloudKit said.
     static func explain(_ error: Error) -> String {
+        // REM: 2026-11-11: never show iCloud's raw "Operation <id> was cancelled" to anyone.
+        if error is CancellationError { return "The connection was interrupted. Tap Try Again." }
         guard let error = error as? CKError else { return error.localizedDescription }
         switch error.code {
+        case .operationCancelled:
+            return "The connection was interrupted. Tap Try Again."
         case .notAuthenticated:
             return "Sign in to iCloud in the Settings app, then try again."
         case .networkUnavailable, .networkFailure:

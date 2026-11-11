@@ -260,6 +260,15 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Starts enterBoard() in its own task, so the view that asked can be swapped out without cancelling it.
+    /// REM: a second ask while one is running is ignored (onAppear can fire twice).
+    private var entering = false
+    func enterBoardOnce() {
+        guard !entering else { return }
+        entering = true
+        Task { await enterBoard(); entering = false }
+    }
+
     /// Known caller → the board. New caller → the application.
     func enterBoard() async {
         stage = .connecting

@@ -34,7 +34,9 @@ struct LogonGate: View {
                         ProgressView()
                         Text("Connecting to \(systemName.name)…").font(AppFont.body)
                     }
-                    .task { await session.enterBoard() }
+                    // REM: 2026-11-11 his 16e showed "Operation … was cancelled": enterBoard() sets .connecting, which swaps
+                    // REM: this view out and cancelled its own .task mid-CloudKit. So it starts unattached, once.
+                    .onAppear { session.enterBoardOnce() }
                 }
                 else { ShuttleLogon() }
             case .application:
