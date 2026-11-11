@@ -68,7 +68,9 @@ struct MailboxesSections: View {
         switch place {
         case .smart(let id):
             guard let smart = account.smart.first(where: { $0.id == id }) else { return [] }
-            return mail.filter { smart.matches($0) && store.place(account.key, $0.id) != .trash }
+            // REM: GV-119, his word (Legend 177 TestFlight): "I archived these messages in the messages inbox" — a smart mailbox
+            // REM: (Suggestions) shows only letters still in the Inbox; archived, filed or trashed ones leave it.
+            return mail.filter { smart.matches($0) && store.place(account.key, $0.id) == .inbox }
         default:
             return mail.filter { store.place(account.key, $0.id) == place }
         }
@@ -165,7 +167,7 @@ struct MailboxScreen: View {
     private var shown: [MailMessage] {
         let here: [MailMessage]
         if case .smart(let id) = place, let smart = account.smart.first(where: { $0.id == id }) {
-            here = all.filter { smart.matches($0) && store.place(account.key, $0.id) != .trash }
+            here = all.filter { smart.matches($0) && store.place(account.key, $0.id) == .inbox }  // GV-119
         } else {
             here = all.filter { store.place(account.key, $0.id) == place }
         }
