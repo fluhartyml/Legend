@@ -261,6 +261,7 @@ struct MoveLetterSheet: View {
     @ObservedObject private var store = MailboxStore.shared
     let account: MailAccount
     let letter: MailMessage
+    @State private var naming = false
 
     var body: some View {
         NavigationStack {
@@ -274,8 +275,21 @@ struct MoveLetterSheet: View {
                     ForEach(store.tree(account.key), id: \.folder.id) { item in
                         target(item.folder.name, "folder.fill", .folder(item.folder.id), depth: item.depth)
                     }
+                    // REM: GV-116, his word (Legend 177 TestFlight): "Plus add new mailbox". Make it, name it, and the letter
+                    // REM: moves straight into it.
+                    Button { naming = true } label: {
+                        Label("New Mailbox", systemImage: "folder.badge.plus").font(AppFont.bodyBold)
+                    }
+                    .accessibilityIdentifier("moveNewMailbox")
                 } header: {
                     Text("My Mailboxes").font(AppFont.bodyBold).textCase(nil)
+                }
+            }
+            .sheet(isPresented: $naming) {
+                MailboxNameSheet(title: "New Mailbox", start: "", account: account, parent: nil, choosesParent: true) { name, parent in
+                    let folder = store.newFolder(account.key, named: name, in: parent)
+                    store.move(account.key, letter.id, to: .folder(folder.id))
+                    dismiss()
                 }
             }
             .navigationTitle("Move to…")
@@ -311,6 +325,9 @@ struct MailReader: View {
     let letters: [MailMessage]
     @State var id: String
     @State private var moving: MailMessage?
+    /// GV-117: the letter open full screen, and the sender whose profile was asked for on purpose (touch and hold).
+    @State private var fullScreen: MailMessage?
+    @State private var profileKey: String?
 
     private var index: Int? { letters.firstIndex { $0.id == id } }
 
@@ -324,14 +341,26 @@ struct MailReader: View {
                         // REM: amber 100 / 100.1 (Rep Crew 229): the letter opens in full, and the sender's name at the top
                         // REM: is a button to their profile — never the other way round (Rep Crew 168: "it takes me to his
                         // REM: account. I can't read the rest of the letter.").
-                        if letter.fromKey.isEmpty {
-                            Text(letter.from.isEmpty ? "No name" : letter.from).font(AppFont.heading)
-                        } else {
-                            NavigationLink { ProfileLoader(key: letter.fromKey) } label: {
+                        // REM: GV-117, his word (Legend 177 TestFlight): "The reveal next to the message should open the message to
+                        // REM: full sreen so you can reply if needed it should not open to the user unless you do something
+                        // REM: intentionally like long press on the @username". The › opens the letter full screen with Reply;
+                        // REM: touch and hold the name (right-click on a Mac) for View Profile. Supersedes amber 100.1's tap.
+                        Button { fullScreen = letter } label: {
+                            HStack {
                                 Label(letter.from.isEmpty ? "No name" : letter.from, systemImage: "person.crop.circle")
-                                    .font(AppFont.heading)
+                                    .font(AppFont.heading).foregroundStyle(.primary)
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
                             }
-                            .accessibilityHint("Opens their profile")
+                        }
+                        .accessibilityHint(letter.fromKey.isEmpty ? "Opens the letter full screen" : "Opens the letter full screen. Touch and hold for their profile.")
+                        .contextMenu {
+                            if !letter.fromKey.isEmpty {
+                                Button { profileKey = letter.fromKey } label: { Label("View Profile", systemImage: "person.crop.circle") }
+                            }
+                        }
+                        .accessibilityActions {
+                            if !letter.fromKey.isEmpty { Button("View Profile") { profileKey = letter.fromKey } }
                         }
                         if !letter.replyTo.isEmpty { Text(letter.replyTo).font(AppFont.body).foregroundStyle(.secondary) }
                         Text(letter.sent?.formatted(date: .complete, time: .shortened) ?? "").font(AppFont.body).foregroundStyle(.secondary)
@@ -378,6 +407,12 @@ struct MailReader: View {
             .onAppear { store.setRead(account.key, letter.id, true) }
             .onChange(of: id) { _, now in store.setRead(account.key, now, true) }
             .sheet(item: $moving) { letter in MoveLetterSheet(account: account, letter: letter) }
+            .navigationDestination(item: $profileKey) { key in ProfileLoader(key: key) }
+            #if os(iOS)
+            .fullScreenCover(item: $fullScreen) { letter in LetterFullScreen(account: account, letter: letter) }
+            #else
+            .sheet(item: $fullScreen) { letter in LetterFullScreen(account: account, letter: letter) }
+            #endif
         }
     }
 
@@ -385,5 +420,41 @@ struct MailReader: View {
         guard let index else { return }
         let next = index + by
         if letters.indices.contains(next) { id = letters[next].id } else if orClose { dismiss() }
+    }
+}
+
+/// GV-117: one letter, full screen, with Reply (when it can be answered) and Done.
+private struct LetterFullScreen: View {
+    @Environment(\.dismiss) private var dismiss
+    let account: MailAccount
+    let letter: MailMessage
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(letter.from.isEmpty ? "No name" : letter.from).font(AppFont.heading)
+                    Text(letter.sent?.formatted(date: .complete, time: .shortened) ?? "").font(AppFont.body).foregroundStyle(.secondary)
+                    Text(letter.text).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
+                        #if !os(tvOS)
+                        .textSelection(.enabled)
+                        #endif
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+            }
+            .navigationTitle(letter.tag.isEmpty ? account.name : letter.tag)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                if let reply = account.reply, !letter.replyTo.isEmpty {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss(); reply(letter) } label: { Label("Reply", systemImage: "arrowshape.turn.up.left.fill") }
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 520, minHeight: 480)
+        #endif
     }
 }
