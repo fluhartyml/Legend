@@ -82,22 +82,6 @@ struct SystemInfoScreen: View {
                 } footer: {
                     Text("Shown under the Welcome picture. Left blank, Rep Crew Accountability's own line is used.").font(AppFont.body)
                 }
-                Section {
-                    Button { Task { await save() } } label: {
-                        HStack {
-                            Text("Save System Settings").font(AppFont.bodyBold)
-                            Spacer()
-                            if working { ProgressView() }
-                        }
-                    }
-                    .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
-                } footer: {
-                    if let problem {
-                        Text(problem).font(AppFont.body).foregroundStyle(.red)
-                    } else if let note {
-                        Text(note).font(AppFont.body)
-                    }
-                }
                 // REM: menus' pictures are set in the Menu Editor, each with its menu.
                 ForEach(BoardImageSlot.allCases.filter { !$0.isMenu }) { slot in
                     BoardImagePicker(slot: slot)
@@ -116,6 +100,24 @@ struct SystemInfoScreen: View {
                     BuildStampText()
                 } header: {
                     Text("This copy of Rep Crew Accountability").font(AppFont.body)
+                }
+                // REM: GV-127, his word (Legend 177 TestFlight): "Save system settings should be the last nine at the bottom"
+                // (read as "last line"). The Save button and its "Saved." line are the very last row, after every setting.
+                Section {
+                    Button { Task { await save() } } label: {
+                        HStack {
+                            Text("Save System Settings").font(AppFont.bodyBold)
+                            Spacer()
+                            if working { ProgressView() }
+                        }
+                    }
+                    .disabled(working || name.trimmingCharacters(in: .whitespaces).isEmpty)
+                } footer: {
+                    if let problem {
+                        Text(problem).font(AppFont.body).foregroundStyle(.red)
+                    } else if let note {
+                        Text(note).font(AppFont.body)
+                    }
                 }
             }
         }
