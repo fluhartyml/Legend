@@ -9,6 +9,7 @@ import SwiftUI
 struct UsersMenu: View {
     // REM: its rows (order, names, icons, rules, on/off) are the Menu Editor's; Legend's starting rows are in MenuSystem.swift.
     var body: some View {
-        ConfiguredMenu(menu: .users)
+        // REM: GV-113: who's exercising now sits at the top, one live row per person (ExercisingNow.swift).
+        ConfiguredMenu(menu: .users) { ExercisingNowRows() }
     }
 }

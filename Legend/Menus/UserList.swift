@@ -116,6 +116,8 @@ struct UserCard: View {
             // REM: his word, 2026-11-01: a user's public page is two frames, profile above and their feed below,
             // the same page they see on their own Feed tab.
             ProfileFrame(caller: caller)
+            // REM: GV-113.2: the public challenges they're on now (ExercisingNow.swift).
+            if !isBlocked { CurrentSession(caller: caller) }
             if !isMe && !isBlocked { FollowControls(caller: caller) }
             // REM: amber 100: quick private messages (Mail/Messages.swift).
             if !isMe && !isBlocked { SendMessageLink(caller: caller) }

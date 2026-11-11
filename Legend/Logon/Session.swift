@@ -296,6 +296,8 @@ final class Session: ObservableObject {
                 stage = .onBoard
                 Movements.opened = { [weak self] page in self?.log("%UN opened \(page)") }
                 checkLogon()
+                // REM: GV-113.2: so your page can show your public challenges (ExercisingNow.swift CrewLink).
+                if let key = myKey { Task { await CrewLink.publishMine(boardKey: key) } }
             } else {
                 stage = .application
             }
