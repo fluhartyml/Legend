@@ -156,6 +156,8 @@ struct CallerEditor: View {
     @State private var flagText = ""
     @State private var title = ""
     @State private var banReason = ""
+    @State private var banOpen = false
+    @State private var confirmingBan = false
     @State private var working = false
     @State private var problem: String?
     @State private var note: String?
@@ -238,15 +240,34 @@ struct CallerEditor: View {
                 }
             }
 
+            // REM: GV-122, his word (Legend 177 TestFlight): "Man should be behind a reveal and needs an intentional save
+            // button" (read as "Ban"). GV-122.1: "Too easy to accidentally ban someone". Ban folds away behind a closed
+            // reveal, and banning takes a deliberate Ban press and a confirm; it never autosaves like the rest of the editor.
             if canBan && myBan == nil {
                 Section {
-                    TextField("Reason (the crew member sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
-                    Button(role: .destructive) { Task { await ban() } } label: {
-                        Text("Ban \(row.caller.handle)").font(AppFont.bodyBold)
+                    #if os(tvOS)
+                    // REM: tvOS has no DisclosureGroup, so a button opens and closes the reveal there.
+                    Button { banOpen.toggle() } label: {
+                        HStack {
+                            Text("Ban").font(AppFont.bodyBold)
+                            Spacer()
+                            Image(systemName: banOpen ? "chevron.down" : "chevron.right")
+                        }
                     }
-                    .disabled(working)
-                } header: {
-                    Text("Ban").font(AppFont.body)
+                    if banOpen { banControls }
+                    #else
+                    DisclosureGroup(isExpanded: $banOpen) {
+                        banControls
+                    } label: {
+                        Text("Ban").font(AppFont.bodyBold)
+                    }
+                    #endif
+                }
+                .confirmationDialog("Ban \(row.caller.handle)?", isPresented: $confirmingBan, titleVisibility: .visible) {
+                    Button("Ban", role: .destructive) { Task { await ban() } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("You can lift it later from this editor.")
                 }
             }
 
@@ -277,6 +298,15 @@ struct CallerEditor: View {
             flagText = row.access.flags.joined(separator: " ")
             title = row.access.title
         }
+    }
+
+    /// The ban's reason and its Ban button, inside the closed reveal. Pressing Ban only asks; the confirm bans.
+    @ViewBuilder private var banControls: some View {
+        TextField("Reason (the crew member sees it)", text: $banReason, axis: .vertical).font(AppFont.body)
+        Button(role: .destructive) { confirmingBan = true } label: {
+            Text("Ban \(row.caller.handle)").font(AppFont.bodyBold)
+        }
+        .disabled(working)
     }
 
     private func run(_ work: () async throws -> Void, done: String) async {
@@ -338,7 +368,8 @@ struct CallerEditor: View {
         await run({
             try await Board.liftBan(row.id, myKey: me)
             row.bans.removeAll { $0.by == me }
-        }, done: "Your ban is lifted.")
+        // REM: GV-122.1, his word 18:2x: "if it cant say {@crewmember} ban is lifted "ban is lifted" is sufficient".
+        }, done: row.caller.handle.isEmpty ? "Ban is lifted." : "\(row.caller.handle)'s ban is lifted.")
     }
 
     private func pardon() async {
