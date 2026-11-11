@@ -18,7 +18,7 @@ enum MenuID: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The menus the Menu Editor lists. REM: GV-106: the Doors Menu folded into Challenges, so nothing opens it now.
-    static var shown: [MenuID] { allCases.filter { $0 != .doors } }
+    static var shown: [MenuID] { allCases.filter { $0 != .doors && !Client.hides($0) } }
 
     var title: String {
         switch self {
@@ -367,6 +367,8 @@ struct ConfiguredMenu<Top: View>: View {
     }
 
     private func shows(_ entry: MenuEntry) -> Bool {
+        // REM: GV-108/109: switched off for the Rep Crew client (Client.swift); the Head Coach's settings for it are kept.
+        if Client.hides(menu, entry.spec.key) { return false }
         guard entry.config.on || entry.spec.essential else { return false }
         if let command = entry.spec.command { return session.can(command) }
         return session.passes(entry.config.rule)

@@ -218,6 +218,9 @@ final class Session: ObservableObject {
     }
 
     /// Your Sign in with Apple ID, kept on this device so a revoked sign-in can be noticed and cleared.
+    /// Signed in with Apple on this device (and Apple hasn't revoked it). GV-102: the Rep Crew client goes straight in.
+    var hasSignIn: Bool { appleUserID != nil }
+
     private var appleUserID: String? {
         get { UserDefaults.standard.string(forKey: "appleUserID") }
         set { UserDefaults.standard.set(newValue, forKey: "appleUserID") }

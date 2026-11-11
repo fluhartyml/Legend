@@ -26,7 +26,17 @@ struct LogonGate: View {
                 }
             case .shuttle:
                 // REM: his word, 2026-11-02: "bring EULA over". Read and agreed before the Shuttle, once per version.
-                if agreedVersion < UserAgreement.version { UserAgreementView() } else { ShuttleLogon() }
+                if agreedVersion < UserAgreement.version { UserAgreementView() }
+                // REM: GV-102/109: the Rep Crew client stays signed in like a bank app that keeps you logged in: once you've
+                // REM: signed in with Apple, a fresh launch goes straight in, no Shuttle. Logoff still brings the Shuttle back.
+                else if Client.staysSignedIn && session.hasSignIn {
+                    VStack(spacing: 16) {
+                        ProgressView()
+                        Text("Connecting to \(systemName.name)…").font(AppFont.body)
+                    }
+                    .task { await session.enterBoard() }
+                }
+                else { ShuttleLogon() }
             case .application:
                 NewUserApplication()
             case .onBoard:

@@ -74,7 +74,7 @@ enum Command: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// The rules Security Levels lists. REM: GV-106: the Doors Menu folded into Challenges; its rule opens nothing now.
-    static var shown: [Command] { allCases.filter { $0 != .doorsMenu } }
+    static var shown: [Command] { allCases.filter { $0 != .doorsMenu && !Client.hides($0) } }
 
     /// CloudKit takes these from the Sysop alone, so a rule letting anyone else in would open a screen that can't save.
     var isSysopOnly: Bool {

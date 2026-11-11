@@ -62,7 +62,8 @@ struct MenuPageEditor: View {
             }
             Section {
                 ForEach($config.items) { $item in
-                    if let spec = menu.spec(for: item.key) {
+                    // REM: GV-108/109: rows off for the Rep Crew client aren't listed; their saved settings stay as they are.
+                    if !Client.hides(menu, item.key), let spec = menu.spec(for: item.key) {
                         let index = config.items.firstIndex(where: { $0.key == item.key }) ?? 0
                         ItemEditor(item: $item, spec: spec, table: $table,
                                    groupAbove: groupAbove(index),
