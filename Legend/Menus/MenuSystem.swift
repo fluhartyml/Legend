@@ -107,6 +107,11 @@ enum MenuID: String, CaseIterable, Identifiable {
                 // REM: his word, 2026-11-01: "build the linchpin". The network every Legend board shares; see Linchpin.swift.
                 MenuItemSpec(key: "network", title: "Network", icon: "network", command: .network, group: "Community") { AnyView(NetworkScreen()) },
                 MenuItemSpec(key: "users", title: "Crew Members", icon: "person.3.fill", renegade: "O", command: .usersMenu, opens: .menuUsers, group: "Community") { AnyView(UsersMenu()) },
+                // REM: GV-110, his word (Legend 177 TestFlight): "the people networking with other people or teams goes here. And
+                // REM: the groups menu should live here too" · 17:5x: people Network "should stay under community". Groups moved
+                // REM: here from the Crew Members menu (key "conferences" kept). The people Network home (Groups, Find a Group,
+                // REM: places to work out together) waits on GV-103, finalizing Groups with him.
+                MenuItemSpec(key: "conferences", title: "Groups", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences, group: "Community") { AnyView(ConferencesScreen()) },
                 // REM: his word, 2026-11-01: "suggestion boc on the main menu" · "yes build the suggestion box". Its own
                 // rule (empty = everyone), set in the Menu Editor.
                 MenuItemSpec(key: "suggestionBox", title: "Suggestion Box", icon: "lightbulb.fill", group: "Community") { AnyView(SuggestionBox()) },
@@ -144,7 +149,7 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "userList", title: "Crew List", icon: "person.text.rectangle.fill", renegade: "OU", group: "People") { AnyView(UserList()) },
                 MenuItemSpec(key: "lastUsers", title: "Last Exercisers", icon: "clock.fill", renegade: "OL", group: "Who's Exercising") { AnyView(LastCallers()) },
                 MenuItemSpec(key: "onlineNow", title: "Exercising Now", icon: "dot.radiowaves.left.and.right", group: "Who's Exercising") { AnyView(OnlineNow()) },
-                MenuItemSpec(key: "conferences", title: "Conferences", icon: "person.3.sequence.fill", renegade: "OR", command: .conferences, group: "People") { AnyView(ConferencesScreen()) },
+                // REM: GV-110: Groups moved to Home → Community (his word: "the groups menu should live here too").
                 MenuItemSpec(key: "events", title: "Events", icon: "pin.fill") { AnyView(EventsBoard()) },
                 // REM: moderators (55) can't open the Sysop Menu (250), so Callers' Media is here too, for whoever passes
                 // Moderate Callers' Media.
