@@ -39,34 +39,51 @@ struct MenuFrame<Rows: View>: View {
         self.page = page; self.image = image; self.glyph = glyph; self.placeholder = placeholder; self.rows = rows()
     }
 
+    @ViewBuilder private var headerPicture: some View {
+        if let image {
+            if images.image(image) == nil, let glyph {
+                Image(systemName: glyph)
+                    .font(.system(size: 56))
+                    .foregroundStyle(.primary)
+                    .frame(width: 88, height: 88)
+                    .accessibilityHidden(true)
+            } else if placeholder && images.image(image) == nil {
+                PicturePlaceholder().frame(width: 88, height: 88)
+            } else {
+                BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88)
+            }
+        } else if let glyph {
+            // A screen with no picture slot of its own (like the Link Tree Menu) still wears its glyph.
+            Image(systemName: glyph)
+                .font(.system(size: 56))
+                .foregroundStyle(.primary)
+                .frame(width: 88, height: 88)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var headerText: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
+            BuildLine()
+            Text(page).font(AppFont.heading).foregroundStyle(.secondary)
+        }
+    }
+
     var body: some View {
         List {
             Section {
-                HStack(spacing: 14) {
-                    if let image {
-                        if images.image(image) == nil, let glyph {
-                            Image(systemName: glyph)
-                                .font(.system(size: 56))
-                                .foregroundStyle(.primary)
-                                .frame(width: 88, height: 88)
-                                .accessibilityHidden(true)
-                        } else if placeholder && images.image(image) == nil {
-                            PicturePlaceholder().frame(width: 88, height: 88)
-                        } else {
-                            BoardImageView(slot: image).frame(maxWidth: 88, maxHeight: 88)
-                        }
-                    } else if let glyph {
-                        // A screen with no picture slot of its own (like the Link Tree Menu) still wears its glyph.
-                        Image(systemName: glyph)
-                            .font(.system(size: 56))
-                            .foregroundStyle(.primary)
-                            .frame(width: 88, height: 88)
-                            .accessibilityHidden(true)
+                // REM: 2026-11-11 his 16e: "Accountabil / ity" split mid-word because the picture squeezed the name into a
+                // REM: narrow column. When the name won't fit beside the picture on one line, the picture goes above it and
+                // REM: the name gets the full width, so it wraps only between words.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        headerPicture
+                        headerText
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(systemName.name).font(AppFont.title).foregroundStyle(.primary)
-                        BuildLine()
-                        Text(page).font(AppFont.heading).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 10) {
+                        headerPicture
+                        headerText
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)

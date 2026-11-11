@@ -242,11 +242,21 @@ struct LogonSequenceView: View {
             MenuFrame(page: "Last Exercisers") {
                 Section {
                     ForEach(list, id: \.0.id) { caller, when in
+                        // REM: 2026-11-11 his 11 Pro: "FluhartyM / L", "the 'l' is orphaned all by itself". The name never
+                        // REM: splits: when name and date don't fit side by side, the date drops under the name.
                         HStack(spacing: 12) {
                             CallerAvatar(key: caller.id)
-                            Text(caller.handle).font(AppFont.bodyBold)
-                            Spacer()
-                            Text(when.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
+                            ViewThatFits(in: .horizontal) {
+                                HStack {
+                                    Text(caller.handle).font(AppFont.bodyBold).fixedSize()
+                                    Spacer()
+                                    Text(when.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary).fixedSize()
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(caller.handle).font(AppFont.bodyBold).lineLimit(1).minimumScaleFactor(0.6)
+                                    Text(when.formatted(date: .abbreviated, time: .shortened)).font(AppFont.body).foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
                 } header: {
