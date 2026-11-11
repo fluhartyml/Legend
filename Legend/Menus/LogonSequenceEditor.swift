@@ -128,7 +128,9 @@ struct LogonSequenceEditor: View {
     @ViewBuilder
     private func stepRow(_ setting: Binding<LogonStepSetting>) -> some View {
         let step = setting.wrappedValue.step
-        if step.isBuilt {
+        if Client.hides(step) {
+            EmptyView()
+        } else if step.isBuilt {
             VStack(alignment: .leading, spacing: 6) {
                 Toggle(isOn: setting.on) { label(step) }
                 if setting.wrappedValue.on, step == .survey || step == .announcements {

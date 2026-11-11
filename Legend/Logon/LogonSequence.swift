@@ -375,6 +375,7 @@ struct LogonSequenceView: View {
                     .sorted { $0.1 > $1.1 }.prefix(10)
                 if !recent.isEmpty { built.append(.lastCallers(Array(recent))) }
             case .oneLiners:
+                if Client.hides(.oneLiners) { break }
                 // Shown even when empty, so the first caller can write the first line.
                 built.append(.oneLiners((try? await Linchpin.oneLiners()) ?? []))
             case .newDoors:

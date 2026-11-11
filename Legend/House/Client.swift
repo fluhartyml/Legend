@@ -32,6 +32,10 @@ enum Client {
     /// sounds too scary and its only an app on their phones" · "that was a Legend BBS remnant").
     static var place: String { isRepCrew ? "the app" : "the system" }
 
+    /// Logon steps on hold for the Rep Crew client. One-Liners run on Legend's cross-system Linchpin network, which Rep Crew
+    /// doesn't use (GV-109). REM: his word 2026-11-11 08:5x on the 11 Pro: "the one liner may need to be put on hold for now".
+    static func hides(_ step: LogonStep) -> Bool { isRepCrew && step == .oneLiners }
+
     /// Rep Crew keeps you signed in between launches, with no Shuttle, until you choose Logoff (GV-102/109).
     static var staysSignedIn: Bool { isRepCrew }
 }
