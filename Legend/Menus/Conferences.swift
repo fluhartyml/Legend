@@ -63,7 +63,7 @@ struct BoardRoster {
             let earned = Earned.level(applied: true, zipVerified: caller.zipVerified, sysopValidated: validated.contains(caller.id),
                                       coSysop: system.coSysops.contains(caller.id), sysop: system.sysop == caller.id)
             let set = access[caller.id] ?? CallerAccess()
-            return Person(caller: caller, level: max(earned, set.level), flags: Set(caller.flags + set.flags))
+            return Person(caller: caller, level: max(earned, set.level), flags: Set(SurveyFlag.combined(caller.flags, set.flags)))
         }
         return BoardRoster(people: people.sorted { $0.caller.handle.localizedCaseInsensitiveCompare($1.caller.handle) == .orderedAscending })
     }

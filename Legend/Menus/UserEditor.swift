@@ -184,8 +184,14 @@ struct CallerEditor: View {
                 Text(row.caller.realName).font(AppFont.body)
                 let level = UserEditor.level(of: row, system: session.system)
                 Text("Level \(level) · \(session.table.name(for: level))").font(AppFont.bodyBold)
-                let flags = SurveyFlag.sorted(Set(row.caller.flags + row.access.flags))
-                if !flags.isEmpty { Text("Flags \(flags.joined(separator: " "))").font(AppFont.body).monospaced() }
+                let flags = SurveyFlag.combined(row.caller.flags, session.isSysop ? setFlags : row.access.flags)
+                if session.isSysop {
+                    // REM: GV-120, his answer 18:2x: "will that "TOO" flag be editable inplace?" → yes: the Flags line itself
+                    // REM: is the editor — each flag a tag with its own remove button, survey flags too, and Add Flag at the end.
+                    FlagTags(flags: flags, survey: Set(row.caller.flags), remove: removeFlag, add: addFlag)
+                } else if !flags.isEmpty {
+                    Text("Flags \(flags.joined(separator: " "))").font(AppFont.body).monospaced()
+                }
                 if !row.access.title.isEmpty { Text(row.access.title).font(AppFont.body) }
             }
 
@@ -193,17 +199,13 @@ struct CallerEditor: View {
                 Section {
                     TextField("Level 0–255", text: $levelText).font(AppFont.body).phoneKeyboard(.numberPad)
                     LevelSnapArrows(levelText: $levelText)   // amber 263
-                    TextField("Flags, like G or AA", text: $flagText)
-                        .font(AppFont.body)
-                        .capitalizeOnPhone(.characters)
-                        .autocorrectionDisabled()
                     TextField("Title", text: $title).font(AppFont.body)
                     // REM: autosaves like every editor (his "yes make them all autosave shake to undo", 2026-11-02).
                     AutosaveStatus(working: working, dirty: accessEdited, ready: levelReads, notReady: "Not saved: the level must be 0 to 255.")
                 } header: {
                     Text("Set by the head coach").font(AppFont.body)
                 } footer: {
-                    Text("Their level is the higher of this and what they've earned. Survey flags are kept too.")
+                    Text("Their level is the higher of this and what they've earned. Flags are edited on the Flags line above.")
                         .font(AppFont.body)
                 }
                 if !isSysopRow {
@@ -295,7 +297,7 @@ struct CallerEditor: View {
                   dirty: session.isSysop && accessEdited, ready: levelReads) { await saveAccess() }
         .onAppear {
             levelText = row.access.level == 0 ? "" : String(row.access.level)
-            flagText = row.access.flags.joined(separator: " ")
+            flagText = SurveyFlag.normalized(row.access.flags).joined(separator: " ")
             title = row.access.title
         }
     }
@@ -323,16 +325,31 @@ struct CallerEditor: View {
         working = false
     }
 
+    /// The head coach's flags being edited, "-FLAG" marks included (GV-120). Kept as text so autosave and undo carry it.
+    private var setFlags: [String] { SurveyFlag.normalized(flagText.split(separator: " ").map(String.init)) }
+
+    private func removeFlag(_ flag: String) {
+        var tokens = setFlags.filter { $0 != flag }
+        if row.caller.flags.contains(flag) { tokens.append("-" + flag) }
+        flagText = SurveyFlag.normalized(tokens).joined(separator: " ")
+    }
+
+    private func addFlag(_ flag: String) {
+        var tokens = setFlags.filter { $0 != "-" + flag }
+        if !row.caller.flags.contains(flag) { tokens.append(flag) }
+        flagText = SurveyFlag.normalized(tokens).joined(separator: " ")
+    }
+
     private var levelReads: Bool { Int(levelText).map { (0...255).contains($0) } ?? levelText.isEmpty }
     private var accessEdited: Bool {
-        (Int(levelText) ?? 0) != row.access.level || SurveyFlag.parse(flagText) != row.access.flags
+        (Int(levelText) ?? 0) != row.access.level || setFlags != SurveyFlag.normalized(row.access.flags)
             || title.trimmingCharacters(in: .whitespaces) != row.access.title
     }
 
     private func saveAccess() async {
         var access = row.access
         access.level = Int(levelText) ?? 0
-        access.flags = SurveyFlag.parse(flagText)
+        access.flags = setFlags
         access.title = title.trimmingCharacters(in: .whitespaces)
         await run({
             try await Board.saveAccess(access, for: row.id)
@@ -382,5 +399,49 @@ struct CallerEditor: View {
             row.access = access
             row.bans = []
         }, done: "Every ban on \(row.caller.handle) is lifted.")
+    }
+}
+
+/// GV-120: the Flags line, editable in place for the head coach — each flag a tag with its own remove button (survey
+/// flags marked), then Add Flag.
+private struct FlagTags: View {
+    let flags: [String]
+    let survey: Set<String>
+    let remove: (String) -> Void
+    let add: (String) -> Void
+    @State private var draft = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(flags.isEmpty ? "Flags: none" : "Flags").font(AppFont.bodyBold)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 8) {
+                ForEach(flags, id: \.self) { flag in
+                    Button { remove(flag) } label: {
+                        Label(survey.contains(flag) ? "\(flag) · survey" : flag, systemImage: "xmark.circle.fill")
+                            .font(AppFont.body).monospaced()
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Remove flag \(flag)")
+                }
+            }
+            #if !os(tvOS)
+            HStack {
+                TextField("Add Flag, like G or AA", text: $draft)
+                    .font(AppFont.body)
+                    .capitalizeOnPhone(.characters)
+                    .autocorrectionDisabled()
+                    .onSubmit(addDraft)
+                Button("Add", action: addDraft)
+                    .font(AppFont.bodyBold)
+                    .disabled(SurveyFlag.parse(draft).isEmpty)
+            }
+            #endif
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func addDraft() {
+        for flag in SurveyFlag.parse(draft) { add(flag) }
+        draft = ""
     }
 }

@@ -125,6 +125,21 @@ enum SurveyFlag {
         return sorted(Set(words.filter(isValid)))
     }
 
+    /// REM: GV-120, his word (Legend 177 TestFlight): "How do i edit flags TOO i cant long press there". Survey flags live on
+    /// REM: the crew member's own record, which only they can write, so the head coach turns one off with a "-FLAG" mark in
+    /// REM: the flags the head coach sets (the same field: nothing new in the iCloud schema). A mark is never a flag itself.
+    static func combined(_ survey: [String], _ set: [String]) -> [String] {
+        let removed = Set(set.filter { $0.hasPrefix("-") }.map { String($0.dropFirst()) })
+        return sorted(Set(survey + set.filter { !$0.hasPrefix("-") }).subtracting(removed))
+    }
+
+    /// The head coach's flags as saved: flags first, then "-FLAG" marks, each sorted, nothing that isn't one or the other.
+    static func normalized(_ tokens: [String]) -> [String] {
+        let added = Set(tokens.filter(isValid))
+        let removed = Set(tokens.filter { $0.hasPrefix("-") && isValid(String($0.dropFirst())) })
+        return sorted(added) + sorted(Set(removed.map { String($0.dropFirst()) })).map { "-" + $0 }
+    }
+
     /// A before Z before AA before AB: shorter first, then alphabetical.
     static func sorted(_ flags: Set<String>) -> [String] {
         flags.sorted { $0.count != $1.count ? $0.count < $1.count : $0 < $1 }
