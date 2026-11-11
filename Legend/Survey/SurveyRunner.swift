@@ -24,6 +24,8 @@ struct SurveyRunner<Header: View>: View {
     @State private var typed: [UUID: String] = [:]
     /// Questions passed with Skip. Answering one later (after Back) takes it off.
     @State private var skipped: Set<UUID> = []
+    /// True for the short beat between tapping a pick-one card and moving on, so a second tap can't jump two steps.
+    @State private var advancing = false
 
     private var current: SurveyQuestion? { trail.last.flatMap(survey.question) }
 
@@ -36,16 +38,23 @@ struct SurveyRunner<Header: View>: View {
                     Text(question.prompt).font(SurveyFont.heading)
                         .fixedSize(horizontal: false, vertical: true)
                 } header: {
-                    Text("Question \(trail.count)").font(SurveyFont.body)
+                    // REM: GV-001 (Gymverse sheet, idea only): a step counter, "3 of 12". Branches change the road ahead,
+                    // REM: so the total is the questions asked so far plus the ones on the road from here; it can move.
+                    Text("\(trail.count) of \(trail.count + stepsAhead(from: question))").font(SurveyFont.body)
+                        .accessibilityLabel("Question \(trail.count) of \(trail.count + stepsAhead(from: question))")
                 }
                 Section { answerRows(question) }
                 Section {
+                    // REM: GV-001: a pick-one card moves on by itself, so Next shows there only once it has an answer
+                    // REM: (coming back with Back), to go on without changing it.
+                    if question.kind != .pickOne || answered(question) {
                     Button(nextStep(after: question) == nil ? "Finish" : "Next") {
                         skipped.remove(question.id)
                         advance(from: question)
                     }
                         .font(SurveyFont.bodyBold)
                         .disabled(!answered(question))
+                    }
                     if trail.count > 1 {
                         Button("Back") { trail.removeLast() }
                             .font(SurveyFont.body)
@@ -83,17 +92,34 @@ struct SurveyRunner<Header: View>: View {
     private func answerRows(_ question: SurveyQuestion) -> some View {
         switch question.kind {
         case .pickOne, .pickSeveral:
+            // REM: GV-001: big tap cards. Tapping a pick-one card moves on by itself after a short beat, so the check
+            // REM: shows first; pick-several cards stay put (more than one can be picked) and use Next.
             ForEach(question.choices) { choice in
                 let chosen = picks[question.id, default: []].contains(choice.id)
-                Button { toggle(choice, in: question) } label: {
-                    HStack {
-                        Text(choice.label).font(SurveyFont.body).foregroundStyle(.primary)
-                        Spacer()
+                Button { tapCard(choice, in: question) } label: {
+                    HStack(spacing: 12) {
+                        Text(choice.label).font(SurveyFont.heading).foregroundStyle(.primary)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 8)
                         Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                             .font(SurveyFont.heading)
                             .foregroundStyle(chosen ? Color.accentColor : .secondary)
                     }
+                    .padding(.vertical, 18)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 14)
+                        .fill(chosen ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 14)
+                        .stroke(chosen ? Color.accentColor : .clear, lineWidth: 2))
+                    .contentShape(RoundedRectangle(cornerRadius: 14))
                 }
+                .buttonStyle(.plain)
+                .disabled(advancing)
+                .listRowBackground(Color.clear)
+                .surveyCardRow()
+                .accessibilityAddTraits(chosen ? .isSelected : [])
             }
         case .shortAnswer:
             TextField("Your answer", text: typedBinding(question.id), axis: .vertical)
@@ -107,6 +133,33 @@ struct SurveyRunner<Header: View>: View {
 
     private func typedBinding(_ id: UUID) -> Binding<String> {
         Binding(get: { typed[id, default: ""] }, set: { typed[id] = $0 })
+    }
+
+    /// A card tap: pick it, and for pick-one move on once the check has shown.
+    private func tapCard(_ choice: SurveyChoice, in question: SurveyQuestion) {
+        toggle(choice, in: question)
+        guard question.kind == .pickOne else { return }
+        advancing = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            advancing = false
+            // The person may have gone Back or ended in the beat; only move on from the question still on screen.
+            guard trail.last == question.id else { return }
+            skipped.remove(question.id)
+            advance(from: question)
+        }
+    }
+
+    /// How many questions lie ahead on the road from this one, following the picks made so far. Never loops.
+    private func stepsAhead(from question: SurveyQuestion) -> Int {
+        var seen = Set(trail)
+        var count = 0
+        var here = question
+        while let next = nextStep(after: here, seen: seen) {
+            count += 1
+            seen.insert(next.id)
+            here = next
+        }
+        return count
     }
 
     private func toggle(_ choice: SurveyChoice, in question: SurveyQuestion) {
@@ -137,6 +190,10 @@ struct SurveyRunner<Header: View>: View {
 
     /// The question after this one, or nil when the survey ends.
     private func nextStep(after question: SurveyQuestion) -> SurveyQuestion? {
+        nextStep(after: question, seen: Set(trail))
+    }
+
+    private func nextStep(after question: SurveyQuestion, seen: Set<UUID>) -> SurveyQuestion? {
         var step = question.next
         if question.kind == .pickOne, !skipped.contains(question.id),
            let picked = picks[question.id]?.first,
@@ -146,7 +203,7 @@ struct SurveyRunner<Header: View>: View {
         }
         guard let next = survey.resolve(step, after: question) else { return nil }
         // REM: a branch back to a question already asked would loop forever, so it ends the survey instead.
-        return trail.contains(next.id) ? nil : next
+        return seen.contains(next.id) ? nil : next
     }
 
     private func advance(from question: SurveyQuestion) {
@@ -193,4 +250,15 @@ enum SurveyFont {
     static let body = Font.custom(sf, size: 18, relativeTo: .body)
     static let bodyBold = Font.custom(sf, size: 18, relativeTo: .body).weight(.semibold)
     static let heading = Font.custom(sf, size: 22, relativeTo: .title3).weight(.semibold)
+}
+
+private extension View {
+    /// A card row with no line under it. tvOS lists draw no separators (and lack the modifier), so it's left as is there.
+    @ViewBuilder func surveyCardRow() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        self.listRowSeparator(.hidden)
+        #endif
+    }
 }
