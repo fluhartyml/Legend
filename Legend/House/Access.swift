@@ -219,7 +219,7 @@ enum Earned {
     static let applied = 6
     /// Application sent, signed in with Apple: verified (minimal). Opens Messages, Doors, Files and the rest.
     static let validated = 11
-    /// + email verified (not built: needs a way to send email).
+    /// + email verified by link (amber A-118, EmailVerification.swift).
     static let emailVerified = 12
     /// + ZIP code read from the phone's location (a typed ZIP doesn't count).
     static let located = 13
@@ -229,11 +229,13 @@ enum Earned {
     static let sysop = 255
 
     /// One sum for everyone (your own level, the User Editor, Conferences).
-    static func level(applied: Bool, zipVerified: Bool, sysopValidated: Bool, coSysop isCo: Bool, sysop isSysop: Bool) -> Int {
+    static func level(applied: Bool, zipVerified: Bool, emailVerified: Bool = false, sysopValidated: Bool, coSysop isCo: Bool, sysop isSysop: Bool) -> Int {
         if isSysop { return sysop }
         if isCo { return coSysop }
         if sysopValidated { return member }
         guard applied else { return 0 }
-        return zipVerified ? located : validated
+        // REM: A-118: email alone is 12; location (with or without email) stays 13, so no one drops a level.
+        if zipVerified { return located }
+        return emailVerified ? Self.emailVerified : validated
     }
 }

@@ -208,7 +208,7 @@ enum Rewards {
 
     /// Every point this device knows you earned, each with the day it was earned.
     @MainActor
-    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = [], locatedOn: Date? = nil) -> [Event] {
+    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = [], locatedOn: Date? = nil, emailVerifiedOn: Date? = nil) -> [Event] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         var events: [Event] = []
@@ -244,9 +244,12 @@ enum Rewards {
         // REM: mailing list", and 2026-11-08: "its a bonus if you do them all then you get more than if you do one at a
         // REM: time" → 10 location, 10 email, +50 for both (70), 100 mailing list. XP = these points (Rep Level).
         // REM: Built: 10 for location, once, on the day your ZIP was first read from your location. Email (10) and the
-        // REM: +50 for both come with email verification (amber 118, held for the end of the sheet). There is no
+        // REM: +50 for both: built 2026-11-13 with email verification (amber 118, EmailVerification.swift). There is no
         // REM: mailing list yet, so its 100 waits for one.
         if let locatedOn { events.append(Event(date: locatedOn, points: 10)) }
+        // REM: A-118: 10 for email, and the +50 bonus on the day the second of the two (location, email) was verified.
+        if let emailVerifiedOn { events.append(Event(date: emailVerifiedOn, points: 10)) }
+        if let locatedOn, let emailVerifiedOn { events.append(Event(date: max(locatedOn, emailVerifiedOn), points: 50)) }
         return events
     }
 
@@ -389,7 +392,12 @@ enum Rewards {
         let lobby = await SharedChallenges.lobbyPosts(crewKey: myID, moderators: SharedChallenges.headCoachIDs) ?? []
         let lobbyDays = Set(lobby.filter { $0.senderID == myID }.map { Calendar.current.startOfDay(for: $0.sentAt) })
         let locatedOn = UserDefaults.standard.object(forKey: locatedOnKey) as? Date
-        let events = events(challenges, lobbyDays: lobbyDays, locatedOn: locatedOn)
+        #if os(tvOS)
+        let emailOn: Date? = nil
+        #else
+        let emailOn = EmailVerification.verifiedOn
+        #endif
+        let events = events(challenges, lobbyDays: lobbyDays, locatedOn: locatedOn, emailVerifiedOn: emailOn)
         let cal = Calendar.current
         let now = Date.now
         let thisWeek = weekKey(now)

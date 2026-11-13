@@ -27,6 +27,8 @@ final class Session: ObservableObject {
     @Published private(set) var isSysop = false
     @Published private(set) var isValidated = false
     @Published private(set) var isCoSysop = false
+    /// Your email is verified by link (amber A-118, EmailVerification.swift).
+    @Published private(set) var emailVerified = false
     /// The board's officers and security level table; nil until there's a Sysop.
     @Published private(set) var system: SystemInfo?
     /// Your level: the higher of what you earned and what the Sysop set.
@@ -486,7 +488,10 @@ final class Session: ObservableObject {
             isValidated = try await Board.validated([key], sysop: system.sysop, myKey: key).contains(key)
         }
         let set = try await Board.access([key], sysop: system.sysop, myKey: key)[key] ?? CallerAccess()
-        let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, sysopValidated: isValidated,
+        #if !os(tvOS)
+        emailVerified = await EmailVerification.isVerified()
+        #endif
+        let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, emailVerified: emailVerified, sysopValidated: isValidated,
                                   coSysop: isCoSysop, sysop: isSysop)
         level = max(earned, set.level)
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off

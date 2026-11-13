@@ -28,6 +28,10 @@ struct CallerSettings: View {
     @AppStorage("expertMode") private var expertMode = false
     @State private var followerAlerts = false
     @State private var contactAddress = ""
+    /// Verify your email (amber A-118): the address to send the link to, and what happened.
+    @State private var verifyAddress = ""
+    @State private var verifySending = false
+    @State private var verifyNote: String?
 
     private var alertsKey: String { "followerAlerts-\(session.myKey ?? "")" }
     private var nameEdited: Bool {
@@ -60,6 +64,47 @@ struct CallerSettings: View {
                 } header: { header("Email") } footer: {
                     Text("Off, only the head coach can reach you by email.").font(AppFont.body)
                 }
+
+                #if !os(tvOS)
+                // REM: AMBER A-118 / CHECKLIST #45, his words: "This should say an email has been sent please verify your
+                // REM: email and sign back in or contact the sysop". The link goes to the address here (Apple's, filled in,
+                // REM: or one you type); tapping it marks you verified, and the next sign-in raises your level (12).
+                Section {
+                    if session.emailVerified {
+                        Label("Your email is verified.", systemImage: "checkmark.seal.fill").font(AppFont.body)
+                    } else {
+                        TextField("Email address", text: $verifyAddress)
+                            .font(AppFont.body)
+                            .textContentType(.emailAddress)
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .accessibilityLabel("Email to verify")
+                        Button(verifySending ? "Sending…" : "Verify My Email") {
+                            let address = verifyAddress.trimmingCharacters(in: .whitespaces)
+                            verifySending = true
+                            verifyNote = nil
+                            Task {
+                                switch await EmailVerification.send(to: address) {
+                                case .sent:
+                                    verifyNote = "An email has been sent to \(address). Please verify your email and sign back in, or contact the head coach."
+                                case .failed(let why):
+                                    verifyNote = why
+                                }
+                                verifySending = false
+                            }
+                        }
+                        .font(AppFont.body)
+                        .disabled(verifySending || !verifyAddress.contains("@"))
+                        .accessibilityLabel("Verify my email")
+                        if let verifyNote { Text(verifyNote).font(AppFont.body) }
+                    }
+                } header: { header("Verify your email") } footer: {
+                    Text("A verified email moves you up a level.").font(AppFont.body)
+                }
+                #endif
 
                 Section {
                     TextField("Phone number or email", text: $contactAddress)
@@ -209,6 +254,7 @@ struct CallerSettings: View {
             followerAlerts = UserDefaults.standard.bool(forKey: alertsKey)
             contactAddress = session.me?.contactAddress ?? ""
             email = await Board.myEmail()
+            if verifyAddress.isEmpty, let email { verifyAddress = email }
             if let all = try? await Board.allCallers() {
                 callers = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             }

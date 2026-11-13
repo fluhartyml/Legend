@@ -21,9 +21,13 @@ struct MainMenu: View {
     private var welcomeLine: String {
         if session.isSysop { return "This is your crew. Coach Mode has every setting." }
         if !session.isValidated {
-            return session.me?.zipVerified == true
-                ? "You're in. When the head coach validates you, you become a Member."
-                : "You're in. Set your ZIP code from your location (Profile → ZIP Code) to go up a level. When the head coach validates you, you become a Member."
+            // REM: A-118: verifying your email is a step up too (12), next to the ZIP from your location (13).
+            var steps: [String] = []
+            if !session.emailVerified { steps.append("verify your email (Profile → Settings)") }
+            if session.me?.zipVerified != true { steps.append("set your ZIP code from your location (Profile → ZIP Code)") }
+            let up = steps.isEmpty ? "" : steps.joined(separator: " and ").prefix(1).uppercased()
+                + steps.joined(separator: " and ").dropFirst() + " to go up a level. "
+            return "You're in. " + up + "When the head coach validates you, you become a Member."
         }
         switch session.level {
         case ..<16: return "You're verified. Post, join challenges and say hello in the Feed. Members get more of the crew."
