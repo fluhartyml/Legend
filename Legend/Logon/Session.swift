@@ -496,6 +496,7 @@ final class Session: ObservableObject {
         level = max(earned, set.level)
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off
         title = set.title
+        await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
     }
 
     /// Logoff. Your caller record stays on the board; this phone forgets the sign-in.

@@ -38,7 +38,7 @@ struct MainMenu: View {
         }
     }
 
-    private var myConferences: [Conference] { (session.system?.conferences ?? []).filter { session.isIn($0) } }
+    private var myConferences: [Conference] { session.allGroups.filter { session.isIn($0) } }
 
     /// "Push-ups: 20 to go · Squats: done".
     private func todayLine(_ challenge: Challenge) -> String {

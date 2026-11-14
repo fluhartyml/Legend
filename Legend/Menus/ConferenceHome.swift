@@ -196,7 +196,7 @@ struct FindConferencesScreen: View {
     @State private var search = ""
 
     private var found: [Conference] {
-        let all = session.system?.conferences ?? []
+        let all = session.allGroups
         let words = search.trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty else { return all }
         return all.filter { $0.name.localizedCaseInsensitiveContains(words) || $0.about.localizedCaseInsensitiveContains(words) }
@@ -221,7 +221,7 @@ struct FindConferencesScreen: View {
                     }
                 }
             } footer: {
-                Text("The head coach sets who's in each one.").font(AppFont.body)
+                Text("Open a group to join it.").font(AppFont.body)
             }
         }
         .searchable(text: $search, prompt: "Group name or what it's about")
@@ -334,11 +334,14 @@ struct ConferenceLookSection: View {
 // MARK: - Invites and Ask to Join (amber 281 part 2)
 
 extension Session {
-    /// In a conference: its rule takes you in, or the Sysop invited or let you in.
+    /// In a group: you tapped Join (or asked and were let in), and its rule or an invite allows you. You're always in a
+    /// group you started. REM: Legend 202, his word 2026-11-13: "they should not be automatically entered in the group
+    /// without their asking to be in it first" (B-101.4: an invite is never a membership). See MemberGroups.swift.
     func isIn(_ conference: Conference) -> Bool {
-        if passes(conference.rule) { return true }
         guard let me = myKey else { return false }
-        return (conference.invited ?? []).contains(me)
+        let groups = MemberGroups.shared
+        if groups.moderator(of: conference.id) == me { return true }
+        return canJoin(conference) && groups.hasJoined(conference.id, me)
     }
 }
 
@@ -442,7 +445,7 @@ struct ConferenceInvites: View {
         } header: {
             Text("Invites and requests").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("Anyone you invite or let in is in it whatever the rule says, and gets a message telling them.").font(AppFont.body)
+            Text("Anyone you invite or let in may join whatever the rule says. An invite is a letter: they tap Join to be in it.").font(AppFont.body)
         }
         .task {
             if let me = session.myKey { requests = (try? await Board.conferenceRequests(myKey: me)) ?? [] }
@@ -456,6 +459,7 @@ struct ConferenceInvites: View {
     private func letIn(_ key: String) {
         guard !invited.contains(key) else { return }
         conference.invited = invited + [key]
+        // REM: they asked, so letting them in puts them in (their request counts as their Join).
         ConferenceInvites.tell(key, conference: conference.name, session: session)
     }
 
@@ -466,6 +470,12 @@ struct ConferenceInvites: View {
 
     private static var declinedIDs: Set<String> {
         Set((UserDefaults.standard.string(forKey: declinedKey) ?? "").split(separator: "\n").map(String.init))
+    }
+
+    /// An invite letter: they decide whether to join (B-101.4: opt-in only).
+    @MainActor static func invite(_ key: String, conference: String, session: Session) {
+        guard let me = session.myKey else { return }
+        Task { _ = await MessageCenter().send("You're invited to join \(conference). Open Groups, then Find a Group, and tap Join if you'd like to.", to: key, myKey: me) }
     }
 
     /// A sealed message from the Sysop (Messages, amber 100 / 275), so it lands in their Inbox with a notification.
@@ -498,7 +508,7 @@ private struct InvitePeopleScreen: View {
                 ForEach(candidates) { person in
                     Button {
                         conference.invited = (conference.invited ?? []) + [person.id]
-                        ConferenceInvites.tell(person.id, conference: conference.name, session: session)
+                        ConferenceInvites.invite(person.id, conference: conference.name, session: session)
                     } label: {
                         Label("Invite \(person.caller.handle)", systemImage: "person.badge.plus").font(AppFont.body)
                     }

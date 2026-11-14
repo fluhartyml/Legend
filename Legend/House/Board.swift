@@ -833,6 +833,65 @@ enum Board {
         .sorted { ($0.sent ?? .distantPast) > ($1.sent ?? .distantPast) }
     }
 
+    // MARK: Member groups and joining (B-101.2–101.4, Legend 202)
+    // REM: his words 2026-11-13: "they should not be automatically entered in the group without their asking to be in it
+    // REM: first" · "any member can start a group that is verified and has had aproval by a coach after they have made the
+    // REM: group" · "it goes into a queue to get any coach approval" · "it also tells the maker of the group it is pending
+    // REM: coach approval so they dont think its broken". Locked 2026-11-06 as B-101.2–101.4 (amber sheet).
+    // REM: Like Ask to Join, each is a SysopMail of its own kind (existing type and fields, so no schema change):
+    // REM:   "group"   a member's group: text = the Conference as JSON; whoever made the record is its moderator.
+    // REM:   "groupok" a coach approved it: text = the group's ID, name and about it approved (a later rename re-queues it).
+    // REM:   "groupno" a coach declined it: text = the group's ID, then the reason.
+    // REM:   "joined"  you tapped Join: text = the group's ID. Leave deletes it. Only your own counts for you.
+    // REM: Every app checks who really made each record (creator), the same way bans and Ask to Join are checked.
+
+    struct GroupMail: Identifiable, Equatable {
+        let id: String
+        let kind: String
+        let text: String
+        let fromKey: String
+        let handle: String
+        let sent: Date?
+        /// Last saved (a moderator's edit changes it).
+        let changed: Date?
+    }
+
+    static let groupMailKinds = ["group", "groupok", "groupno", "joined", "join"]
+
+    /// Every member-group record of these kinds, each with who really made it.
+    static func groupMail(myKey: String) async throws -> [GroupMail] {
+        var all: [GroupMail] = []
+        for kind in groupMailKinds {
+            let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind == %@", kind))
+            let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
+            all += results.compactMap { id, result -> GroupMail? in
+                guard let record = try? result.get(), let from = creator(of: record, myKey: myKey) else { return nil }
+                return GroupMail(id: id.recordName, kind: kind, text: record["text"] as? String ?? "", fromKey: from,
+                                 handle: record["fromHandle"] as? String ?? "", sent: record.creationDate,
+                                 changed: record.modificationDate ?? record.creationDate)
+            }
+        }
+        return all
+    }
+
+    /// Save one (a new record, or your own one replaced).
+    static func saveGroupMail(_ recordName: String, kind: String, text: String, handle: String) async throws {
+        let id = CKRecord.ID(recordName: recordName)
+        let record = (try? await board.record(for: id)) ?? CKRecord(recordType: "SysopMail", recordID: id)
+        record["kind"] = kind
+        record["fromHandle"] = handle
+        record["replyTo"] = ""
+        record["text"] = text
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Remove one of your own (Leave a group, withdraw a pending group).
+    static func deleteGroupMail(_ recordName: String) async throws {
+        do {
+            _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: recordName)])
+        } catch let error as CKError where error.code == .unknownItem {}
+    }
+
     // MARK: Media (public; the Sysop's System Media and Clip Art, each user's own My Media)
 
     /// One library's pictures, newest first, without the pictures themselves (those load one at a time).

@@ -2,7 +2,8 @@
 //  Conferences.swift
 //  Legend
 //
-//  Conferences: groups of users, each with its own rule. Everyone whose level and flags pass a group's rule is in it.
+//  Conferences: groups of users. A group's rule decides who may join it; nobody is in one until they tap Join (Legend 202,
+//  MemberGroups.swift). Members start their own groups too, approved by a coach.
 //  Sysop Menu → Conference Menu makes them; Users Menu → Conferences shows the ones you're in and who's there.
 //  REM: his words, 2026-11-01: "'conferences' are the thing we were looking for to metephorically group the church groups
 //  from the mall walkers to the exercise junkies" · "we should add a conference system so we can group users perhaps by
@@ -46,10 +47,17 @@ struct BoardRoster {
         people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
     }
 
-    /// Its rule's members, plus the ones the Sysop invited or let in (amber 281 part 2).
-    func members(of conference: Conference) -> [Person] {
+    /// Who's in it: everyone who tapped Join (or asked and was let in) and may join by its rule or an invite, plus whoever
+    /// started it. Legend 202: nobody is put in a group without asking.
+    @MainActor func members(of conference: Conference) -> [Person] {
         let invited = Set(conference.invited ?? [])
-        return people.filter { invited.contains($0.id) || AccessRule.allows(conference.rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
+        let groups = MemberGroups.shared
+        let moderator = groups.moderator(of: conference.id)
+        let joined = groups.joiners(conference.id)
+        return people.filter {
+            $0.id == moderator || (joined.contains($0.id)
+                && (invited.contains($0.id) || AccessRule.allows(conference.rule, level: $0.level, flags: $0.flags, zip: $0.zip)))
+        }
     }
 
     /// Same sums as your own level and flags (Session.refreshAccess), done for everyone.
@@ -74,7 +82,7 @@ struct BoardRoster {
 struct ConferencesScreen: View {
     @EnvironmentObject private var session: Session
 
-    private var mine: [Conference] { (session.system?.conferences ?? []).filter { session.isIn($0) } }
+    private var mine: [Conference] { session.allGroups.filter { session.isIn($0) } }
 
     var body: some View {
         MenuFrame(page: "Groups") {
@@ -94,17 +102,33 @@ struct ConferencesScreen: View {
                 }
                 .accessibilityIdentifier("findConference")
             } footer: {
-                Text("The head coach sets who's in each one.").font(AppFont.body)
+                Text("Join any group from Find a Group.").font(AppFont.body)
             }
+            MyPendingGroupsSection()
             // REM: amber 160 / 160.1 (Rep Crew 220: "Why isnt there a plus? How do you make a group?"): a + on this list for
             // REM: whoever may make one. In Legend that's the Sysop (Conferences = Groups, his word 2026-11-08), so the Sysop
             // REM: sees New Conference here; everyone else sees the footer above.
-            if session.isSysop {
-                Section {
+            // REM: Legend 202 (B-101.2, his word 2026-11-13): any member with a verified email starts a group; a coach approves it.
+            Section {
+                NavigationLink { MemberGroupEditor() } label: {
+                    Label("Start a Group", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                }
+                .accessibilityIdentifier("startGroup")
+                if session.isCoach {
+                    NavigationLink { GroupApprovalQueue() } label: {
+                        Label("Groups to Approve (\(MemberGroups.shared.waiting.count))", systemImage: "checkmark.seal").font(AppFont.bodyBold)
+                    }
+                    .accessibilityIdentifier("groupsToApprove")
+                }
+                if session.isSysop {
                     NavigationLink { ConferenceEditor() } label: {
-                        Label("New Group", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
+                        Label("Group Setup", systemImage: "gearshape").font(AppFont.bodyBold)
                     }
                     .accessibilityIdentifier("newConference")
+                }
+            } footer: {
+                if !session.emailVerified && !session.isCoach {
+                    Text("Verify your email in Settings to start a group.").font(AppFont.body)
                 }
             }
         }
@@ -128,9 +152,8 @@ struct ConferenceScreen: View {
             }
             if session.isIn(conference) {
                 MemberSection(roster: roster, conference: conference, problem: problem)
-            } else {
-                AskToJoinConference(conference: conference)   // amber 281 part 2
             }
+            JoinGroupSection(conference: conference)   // Join, Leave, Ask to Join (amber 281 part 2), or Edit Group
         }
         .tint(conference.themeChoice.color)
         .task {
@@ -200,7 +223,8 @@ struct ConferenceEditor: View {
                 } header: {
                     Text("Groups, in order").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 } footer: {
-                    Text("Everyone whose level, ZIP and flags pass a group's rule is in it. Example: zip 775 and G (ZIP codes starting 775, with the G flag). The number is how many are in it now.")
+                    // REM: his word 2026-11-13: "the everyone rule below the add group is TMI and needs to be revised".
+                    Text("Members join a group by asking. The number is how many are in it.")
                         .font(AppFont.body)
                 }
                 Section {
@@ -213,9 +237,9 @@ struct ConferenceEditor: View {
                 }
             }
         }
-        #if os(iOS)
-        .environment(\.editMode, .constant(.active))
-        #endif
+        // REM: his word 2026-11-13: "it only lets me press the red -". Always-on edit mode blocked opening a group to name it,
+        // REM: so editing is an Edit button now (like Security Levels).
+        .toolbar { EditButtonOnPhone().font(AppFont.body) }
         .autosave($conferences, dirty: loaded && conferences != (session.system?.conferences ?? []), ready: !hasBadRule) { await save() }
         .task {
             if !loaded { conferences = session.system?.conferences ?? []; loaded = true }
@@ -259,7 +283,7 @@ private struct ConferencePage: View {
             }
             ConferenceLookSection(conference: $conference)   // amber 281
             Section {
-                RuleField(title: "Who's in it (empty = everyone)", rule: $conference.rule)
+                RuleField(title: "Who may join (empty = everyone)", rule: $conference.rule)
             } header: {
                 Text("Rule").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
