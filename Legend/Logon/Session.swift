@@ -493,6 +493,8 @@ final class Session: ObservableObject {
         let set = try await Board.access([key], sysop: system.sysop, myKey: key)[key] ?? CallerAccess()
         #if !os(tvOS)
         emailVerified = await EmailVerification.isVerified()
+        // His word 2026-11-14: a blacklisted email doesn't count as verified (EmailBlacklist.swift).
+        if emailVerified { emailVerified = await EmailBlacklist.checkIn(info: system, myKey: key, handle: me?.handle ?? "") }
         copyRepCrewOnce()
         #endif
         let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, emailVerified: emailVerified, sysopValidated: isValidated,

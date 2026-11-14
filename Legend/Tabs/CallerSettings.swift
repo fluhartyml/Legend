@@ -87,6 +87,13 @@ struct CallerSettings: View {
                             verifySending = true
                             verifyNote = nil
                             Task {
+                                // His word 2026-11-14: a blacklisted email can't be verified (EmailBlacklist.swift).
+                                if let info = session.system, let key = session.myKey,
+                                   await EmailBlacklist.isBlocked(hash: EmailBlacklist.hash(address), info: info, myKey: key) {
+                                    verifyNote = "That email can't be used here. Contact the head coach."
+                                    verifySending = false
+                                    return
+                                }
                                 switch await EmailVerification.send(to: address) {
                                 case .sent:
                                     verifyNote = "An email has been sent to \(address). Please verify your email and sign back in, or contact the head coach."

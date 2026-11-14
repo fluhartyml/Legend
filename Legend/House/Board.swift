@@ -878,9 +878,9 @@ enum Board {
                                  "baton", "batonok", "comod", "nothanks", "groupreport", "groupsuspend"]
 
     /// Every member-group record of these kinds, each with who really made it.
-    static func groupMail(myKey: String) async throws -> [GroupMail] {
+    static func groupMail(myKey: String, kinds: [String] = groupMailKinds) async throws -> [GroupMail] {
         var all: [GroupMail] = []
-        for kind in groupMailKinds {
+        for kind in kinds {
             let query = CKQuery(recordType: "SysopMail", predicate: NSPredicate(format: "kind == %@", kind))
             let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
             all += results.compactMap { id, result -> GroupMail? in

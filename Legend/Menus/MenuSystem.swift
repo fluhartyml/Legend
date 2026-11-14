@@ -165,6 +165,9 @@ enum MenuID: String, CaseIterable, Identifiable {
                 MenuItemSpec(key: "reports", title: "Reports", icon: "exclamationmark.bubble.fill", command: .reports, group: "Crew Members") { AnyView(ReportsScreen()) },
                 MenuItemSpec(key: "logon", title: "Logon Sequence", icon: "door.left.hand.open", command: .logonSequence, group: "Board Setup") { AnyView(LogonSequenceEditor()) },
                 MenuItemSpec(key: "securityLevels", title: "Security Levels", icon: "list.number", renegade: "*P", command: .securityLevels, group: "Board Setup") { AnyView(SecurityLevels()) },
+                // REM: his word 2026-11-14: "have a sysop menu link where the head coach or coaches ... could ... place or
+                // REM: remove an email address in the previously verified email addresses to blacklist or un-blacklist".
+                MenuItemSpec(key: "emailBlacklist", title: "Email Blacklist", icon: "envelope.badge.shield.half.filled", command: .emailBlacklist, group: "Crew Members") { AnyView(EmailBlacklistScreen()) },
                 MenuItemSpec(key: "coSysops", title: "Coaches", icon: "person.2.badge.gearshape.fill", command: .coSysops, group: "Crew Members") { AnyView(UserEditor(coSysopsOnly: true)) },
                 MenuItemSpec(key: "menuEditor", title: "Menu Editor", icon: "slider.horizontal.3", renegade: "*M", command: .menuEditor, essential: true, opens: .menuEditor, group: "Menus & Media") { AnyView(MenuEditor()) },
                 // REM: his media engine (2026-11-01): System Media (the board's own) and Clip Art (shared with users).

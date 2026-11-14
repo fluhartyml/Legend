@@ -69,7 +69,7 @@ struct CommandAccess: Codable, Equatable {
 /// REM: his ruling, 2026-11-01: every tappable thing is a menu command with a rule, so every Home and Sysop Menu row
 /// is here. The Sysop-only ones are listed so the table is whole, but locked (see isSysopOnly).
 enum Command: String, CaseIterable, Identifiable {
-    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia, incognito, seeIncognito, teleconference, writeNotes, moderateNotes, moderateMedia, postEvents
+    case messageMenu, doorsMenu, filesMenu, linkTreeMenu, network, usersMenu, sysopMenu, userEditor, surveyMenu, conferences, myMedia, incognito, seeIncognito, teleconference, writeNotes, moderateNotes, moderateMedia, postEvents, emailBlacklist
     case validation, sysopMail, systemInfo, reports, securityLevels, coSysops, logonSequence, menuEditor, conferenceMenu, mediaLibrary
     var id: String { rawValue }
 
@@ -112,6 +112,7 @@ enum Command: String, CaseIterable, Identifiable {
         case .moderateNotes: return "Moderate Community Notes"
         case .moderateMedia: return "Moderate Content"
         case .postEvents: return "Post Events"
+        case .emailBlacklist: return "Email Blacklist"
         }
     }
 
@@ -138,6 +139,9 @@ enum Command: String, CaseIterable, Identifiable {
         // REM: his word, 2026-11-02: "bring events over" (from Rep Crew). Verified callers (11) post; everyone reads.
         case .postEvents: return CommandAccess(minLevel: Earned.validated)
         case .sysopMenu, .userEditor: return CommandAccess(minLevel: Earned.coSysop)
+        // REM: his word 2026-11-14: the head coach, "or coaches depending on the head coach's toggled permissions". Head
+        // REM: coach only to start; lowering it to 250 in Security Levels lets the coaches in (EmailBlacklist.swift).
+        case .emailBlacklist: return CommandAccess(minLevel: Earned.sysop)
         case .surveyMenu: return CommandAccess(minLevel: Earned.sysop)
         case .validation, .sysopMail, .systemInfo, .reports, .securityLevels, .coSysops, .logonSequence, .menuEditor, .conferenceMenu,
              .mediaLibrary:
