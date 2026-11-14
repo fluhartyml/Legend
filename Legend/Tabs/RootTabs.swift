@@ -15,8 +15,10 @@ struct RootTabs: View {
     @ObservedObject private var inbox = InboxStore.shared
     @Environment(\.scenePhase) private var scenePhase
     // REM: amber 165 / 170 (Rep Crew 218: "The user should be at their profile page profile tab with their banner"). Legend
-    // REM: opens on Home, its BBS main menu (merge ruling 2026-11-08: Legend wins), and Settings → Open On lets you pick Profile.
-    @AppStorage(RootTabs.startKey) private var startTab = "home"
+    // REM: opened on Home until 2026-11-14 (merge ruling 11-08: Legend wins). HIS WORD 2026-11-14, as tie-breaker: "yes default
+    // REM: to profile" — your profile on top, your timeline below (public, or private = friends only). Settings → Open On
+    // REM: still lets you pick Home. Invite and widget links still open where they point.
+    @AppStorage(RootTabs.startKey) private var startTab = "profile"
     @State private var selection = ""
     static let startKey = "startTab"
 

@@ -18,7 +18,7 @@ import UserNotifications
 struct CallerSettings: View {
     @EnvironmentObject private var session: Session
     @AppStorage(MonthlyRing.goalKey) private var monthlyGoal = 0
-    @AppStorage(RootTabs.startKey) private var startTab = "home"
+    @AppStorage(RootTabs.startKey) private var startTab = "profile"   // his "yes default to profile", 11-14
     @State private var handle = ""
     @State private var realName = ""
     @State private var email: String?
