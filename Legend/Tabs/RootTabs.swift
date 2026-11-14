@@ -15,10 +15,11 @@ struct RootTabs: View {
     @ObservedObject private var inbox = InboxStore.shared
     @Environment(\.scenePhase) private var scenePhase
     // REM: amber 165 / 170 (Rep Crew 218: "The user should be at their profile page profile tab with their banner"). Legend
-    // REM: opened on Home until 2026-11-14 (merge ruling 11-08: Legend wins). HIS WORD 2026-11-14, as tie-breaker: "yes default
-    // REM: to profile" — your profile on top, your timeline below (public, or private = friends only). Settings → Open On
-    // REM: still lets you pick Home. Invite and widget links still open where they point.
-    @AppStorage(RootTabs.startKey) private var startTab = "profile"
+    // REM: HIS RULING 2026-11-14, after mapping it out: "home should be the default then home is geared toards rep crew
+    // REM: accountability and profile is geard more toards social networking". Home = today's reps, challenges and crew;
+    // REM: Profile = your own view of your home page (the public page plus what only you see) and your timeline.
+    // REM: Settings → Open On lets each person pick. (Profile was the default for one build, 213, earlier the same day.)
+    @AppStorage(RootTabs.startKey) private var startTab = "home"
     @State private var selection = ""
     static let startKey = "startTab"
 
