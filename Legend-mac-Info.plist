@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- REM: A-233: the Mac's half of Legend-iOS-Info.plist's URL type, so a tap on the desktop widget opens its challenge. Merged into the generated Info.plist, Mac only. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sandbox.legendapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>legendapp</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

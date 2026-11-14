@@ -26,5 +26,10 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- REM: A-233: the App Group the Home Screen widget shares with the app (Legend Shared/WidgetBoard.swift), his yes 2026-11-13 18:4x. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.sandbox.legendapp</string>
+	</array>
 </dict>
 </plist>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- REM: A-233: Rep Crew's container, read for the boards and written by the + buttons, as the app does (SharedChallenges.swift). -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.accountability.dailyrepcrew</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<!-- REM: A-233: shared with the app, his yes 2026-11-13 18:4x. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.sandbox.legendapp</string>
+	</array>
+	<!-- REM: a Mac extension must be sandboxed; it reaches iCloud over the network. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+</dict>
+</plist>

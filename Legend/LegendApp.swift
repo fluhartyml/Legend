@@ -12,13 +12,22 @@ import SwiftUI
 @main
 struct LegendApp: App {
     // REM: amber 271: Reply / Reply All from a crew message's notification (CrewMessages.swift).
-    init() { CrewReplies.shared.install() }
+    init() {
+        CrewReplies.shared.install()
+        #if !os(tvOS)
+        WidgetSync.listen()   // REM: A-233: + taps on the Home Screen widget (WidgetSync.swift)
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
             // REM: the logon sequence comes first (Shuttle, then the Application for new callers), then the five tabs.
             // His word, 2026-10-30: "lets get legend working on its own". Welcome screens aren't built yet.
             LogonGate()
+                #if !os(tvOS)
+                // REM: A-233: a tap on the widget opens its challenge once the tabs are up (WidgetSync.swift).
+                .onOpenURL { WidgetLink.shared.open($0) }
+                #endif
         }
         // REM: amber 211: challenges live in your private iCloud (ChallengeModels.swift).
         .modelContainer(ChallengeStore.container)

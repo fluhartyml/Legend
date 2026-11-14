@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		LGW0000000000000000000A2 /* Legend Widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = LGW0000000000000000000A1 /* Legend Widget.appex */; platformFilters = (ios, macos, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0BF2CEF2451378E67D38778C /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BE2C41A2C413C650D4286E67 /* Cocoa.framework */; };
 		C5A52AD85290820A842B8F32 /* LegendTVUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE51D56CE2E4A23DDDB69603 /* LegendTVUITests.swift */; };
 		C6DF0636701C21AC5F400919 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 70BD7E269D0E2131B6E586EE /* Foundation.framework */; };
@@ -14,6 +15,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		LGW0000000000000000000A3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = LG0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = LGW0000000000000000000AA;
+			remoteInfo = "Legend Widget";
+		};
 		DE6C349B7C7E78AEF86F4841 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = LG0000000000000000000001 /* Project object */;
@@ -30,7 +38,22 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		LGW0000000000000000000A4 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				LGW0000000000000000000A2 /* Legend Widget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		LGW0000000000000000000A1 /* Legend Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Legend Widget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E5E89CDFEF9953EFFE7AE6D /* LegendUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LegendUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		70BD7E269D0E2131B6E586EE /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		808E76FF9DFBE3FDCF2E5800 /* LegendUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LegendUITests.swift; sourceTree = "<group>"; };
@@ -41,6 +64,16 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		LGW0000000000000000000A5 /* Legend Widget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Legend Widget";
+			sourceTree = "<group>";
+		};
+		LGW0000000000000000000A6 /* Legend Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "Legend Shared";
+			sourceTree = "<group>";
+		};
 		LG0000000000000000000012 /* Legend */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -51,6 +84,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		LGW0000000000000000000A7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1EA4856F94BDD6A43707EE9F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -124,6 +164,8 @@
 			isa = PBXGroup;
 			children = (
 				LG0000000000000000000012 /* Legend */,
+				LGW0000000000000000000A6 /* Legend Shared */,
+				LGW0000000000000000000A5 /* Legend Widget */,
 				LG0000000000000000000003 /* Products */,
 				8BD8630B414C3218F2D6B944 /* Frameworks */,
 				01D0FC00AC840A3E739DBD36 /* LegendUITests */,
@@ -137,6 +179,7 @@
 				LG0000000000000000000011 /* Legend.app */,
 				4E5E89CDFEF9953EFFE7AE6D /* LegendUITests.xctest */,
 				A944EE52C3E374897D125AF8 /* LegendTVUITests.xctest */,
+				LGW0000000000000000000A1 /* Legend Widget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -187,18 +230,42 @@
 				LG0000000000000000000020 /* Sources */,
 				LG0000000000000000000021 /* Frameworks */,
 				LG0000000000000000000022 /* Resources */,
+				LGW0000000000000000000A4 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				LGW0000000000000000000AB /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				LG0000000000000000000012 /* Legend */,
+				LGW0000000000000000000A6 /* Legend Shared */,
+			);
+			name = Legend;
+			productName = Legend;
+			productReference = LG0000000000000000000011 /* Legend.app */;
+			productType = "com.apple.product-type.application";
+		};
+		LGW0000000000000000000AA /* Legend Widget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = LGW0000000000000000000AE /* Build configuration list for PBXNativeTarget "Legend Widget" */;
+			buildPhases = (
+				LGW0000000000000000000A8 /* Sources */,
+				LGW0000000000000000000A7 /* Frameworks */,
+				LGW0000000000000000000A9 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				LG0000000000000000000012 /* Legend */,
+				LGW0000000000000000000A5 /* Legend Widget */,
+				LGW0000000000000000000A6 /* Legend Shared */,
 			);
-			name = Legend;
-			productName = Legend;
-			productReference = LG0000000000000000000011 /* Legend.app */;
-			productType = "com.apple.product-type.application";
+			name = "Legend Widget";
+			productName = "Legend Widget";
+			productReference = LGW0000000000000000000A1 /* Legend Widget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -211,6 +278,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					LG0000000000000000000010 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					LGW0000000000000000000AA = {
 						CreatedOnToolsVersion = 27.1;
 					};
 				};
@@ -232,11 +302,19 @@
 				LG0000000000000000000010 /* Legend */,
 				1A1DC04B5B3A23FA25ACD2BA /* LegendUITests */,
 				E9468F23F8A56AC38A83B60A /* LegendTVUITests */,
+				LGW0000000000000000000AA /* Legend Widget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		LGW0000000000000000000A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1F24C361FC8ACBF4E2A8579 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -261,6 +339,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		LGW0000000000000000000A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6B310B41600AA29DE220B359 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -298,6 +383,15 @@
 			name = Legend;
 			target = LG0000000000000000000010 /* Legend */;
 			targetProxy = EC2D303394742744FC9431D8 /* PBXContainerItemProxy */;
+		};
+		LGW0000000000000000000AB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				ios,
+				macos,
+			);
+			target = LGW0000000000000000000AA /* Legend Widget */;
+			targetProxy = LGW0000000000000000000A3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -417,13 +511,14 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "$(LEGEND_MAC_ENTITLEMENTS:default=Legend.entitlements)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 205;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Legend;
 				"INFOPLIST_FILE[sdk=iphoneos*]" = "Legend-iOS-Info.plist";
 				"INFOPLIST_FILE[sdk=iphonesimulator*]" = "Legend-iOS-Info.plist";
+				"INFOPLIST_FILE[sdk=macosx*]" = "Legend-mac-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo for your post. Only the photo you post is kept.";
@@ -461,13 +556,14 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Legend-iOS.entitlements";
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Legend-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 205;
 				DEVELOPMENT_TEAM = 3X3F6UJ44H;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Legend;
 				"INFOPLIST_FILE[sdk=iphoneos*]" = "Legend-iOS-Info.plist";
 				"INFOPLIST_FILE[sdk=iphonesimulator*]" = "Legend-iOS-Info.plist";
+				"INFOPLIST_FILE[sdk=macosx*]" = "Legend-mac-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
 				INFOPLIST_KEY_NSCameraUsageDescription = "The camera takes a photo for your post. Only the photo you post is kept.";
@@ -490,6 +586,80 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,3";
 				TVOS_DEPLOYMENT_TARGET = 18.0;
+			};
+			name = Release;
+		};
+		LGW0000000000000000000AC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "LegendWidget-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = LegendWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 205;
+				DEVELOPMENT_TEAM = 3X3F6UJ44H;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "LegendWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Crew Board";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sandbox.legendapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		LGW0000000000000000000AD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "LegendWidget-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = LegendWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 205;
+				DEVELOPMENT_TEAM = 3X3F6UJ44H;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "LegendWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Crew Board";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sandbox.legendapp.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -528,6 +698,15 @@
 			buildConfigurations = (
 				LG0000000000000000000034 /* Debug */,
 				LG0000000000000000000035 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		LGW0000000000000000000AE /* Build configuration list for PBXNativeTarget "Legend Widget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				LGW0000000000000000000AC /* Debug */,
+				LGW0000000000000000000AD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

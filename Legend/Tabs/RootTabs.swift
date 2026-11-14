@@ -55,6 +55,9 @@ struct RootTabs: View {
             }
         }
         .modifier(MustReadCover())   // amber 273
+        #if !os(tvOS)
+        .modifier(WidgetSyncer())   // A-233: the Home Screen widget, its + taps, and the challenge it opens (WidgetSync.swift)
+        #endif
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await inbox.refresh(session)

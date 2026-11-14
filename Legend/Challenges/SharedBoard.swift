@@ -106,6 +106,9 @@ struct SharedBoardScreen: View {
                         if let key = await SharedChallenges.crewKey() {
                             myCrewKey = key
                             rows = await SharedChallenges.standings(challenge, day: day, crewKey: key)
+                            #if !os(tvOS)
+                            WidgetSync.saveOthers(crewID: challenge.id, day: day, standings: rows)   // A-233: the widget's board
+                            #endif
                             for row in rows where seals[row.id] == nil {
                                 seals[row.id] = await SharedChallenges.finishedChallenges(row.id, crewKey: key)
                             }
