@@ -102,7 +102,7 @@ struct CallerSettings: View {
                         if let verifyNote { Text(verifyNote).font(AppFont.body) }
                     }
                 } header: { header("Verify your email") } footer: {
-                    Text("A verified email moves you up a level.").font(AppFont.body)
+                    Text("A verified email moves you up a level. If your email changes, verify it again.").font(AppFont.body)
                 }
                 #endif
 

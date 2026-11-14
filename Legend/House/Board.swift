@@ -85,6 +85,14 @@ enum Board {
         _ = try await mine.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 
+    /// Saves a verified address as your email (EmailVerification.swift: a changed email is verified again, his 11-14).
+    static func setMyEmail(_ email: String) async throws {
+        let id = CKRecord.ID(recordName: "account")
+        let record = (try? await mine.record(for: id)) ?? CKRecord(recordType: "Account", recordID: id)
+        record["email"] = email
+        _ = try await mine.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
     /// Your saved email, if Apple ever sent one.
     static func myEmail() async -> String? {
         let record = try? await mine.record(for: CKRecord.ID(recordName: "account"))
