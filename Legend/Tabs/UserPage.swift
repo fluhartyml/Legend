@@ -13,6 +13,10 @@
 //  follows. i want the feed tab to be the public feed of everyone" · "yes build it in legend first".
 // REM: his words (Legend 175 TestFlight, LF-002/004/005/006): "Find legend and replace with rep crew accountability" · "Adjust the nomenclature from bbs to rep crew acountability" · "if i say sysop that is interchangable with head coach and co sysop is interchangable with coach" · say users, never callers. Wording only; code names stay.
 
+// REM: MAPPED WITH HIM 2026-11-14 (in chat, before any coding): each user has ONE home page with two views — the PUBLIC
+// REM: view (what other members see: UserPage, profile on top, then their timeline, public or friends only) and the
+// REM: OWNER'S private view, which is the Profile tab: "the owners private view is the profile page because only the user
+// REM: can see their profile tab". Home is the accountability tab and the default; Profile is the social one (RootTabs).
 import SwiftUI
 
 /// The upper frame: who they are. On your own profile, your handle and real name edit in place, and you set your feed
