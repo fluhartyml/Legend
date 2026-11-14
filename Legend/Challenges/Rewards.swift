@@ -208,7 +208,7 @@ enum Rewards {
 
     /// Every point this device knows you earned, each with the day it was earned.
     @MainActor
-    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = [], locatedOn: Date? = nil, emailVerifiedOn: Date? = nil) -> [Event] {
+    static func events(_ challenges: [Challenge], lobbyDays: Set<Date> = [], weighInDays: Set<Date> = [], locatedOn: Date? = nil, emailVerifiedOn: Date? = nil) -> [Event] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         var events: [Event] = []
@@ -239,6 +239,9 @@ enum Rewards {
         }
         // Rep Crew's 5 points each day you share to the Lobby (amber 283).
         events += lobbyDays.map { Event(date: $0, points: 5) }
+        // REM: his word 2026-11-14 11:1x: "yes 5 points" — 5 points each day you log your weight (once a day, like the
+        // REM: Lobby share). Days come from Log Weight saves on this device (weighInDaysKey).
+        events += weighInDays.map { Event(date: $0, points: 5) }
         // REM: amber 294 (checklist #84), his word 2026-11-02: "maybe they get 5 xp points for each or 10 xp for location
         // REM: verification 10xp for email verification and 50 xp if you do them all and 100xp bonus if you sign up for the
         // REM: mailing list", and 2026-11-08: "its a bonus if you do them all then you get more than if you do one at a
@@ -379,6 +382,21 @@ enum Rewards {
     /// The day you first verified your ZIP from your location, kept so the 10 points are counted once (amber 294).
     static let locatedOnKey = "pointsLocatedOn"
 
+    /// The days you logged your weight in Legend, 5 points each, once a day (his word 2026-11-14).
+    static let weighInDaysKey = "pointsWeighInDays"
+
+    static var weighInDays: Set<Date> {
+        let saved = defaults.array(forKey: weighInDaysKey) as? [Double] ?? []
+        return Set(saved.map { Date(timeIntervalSinceReferenceDate: $0) })
+    }
+
+    /// Called after a weight is saved to Health: marks today as a weigh-in day.
+    static func noteWeighIn(_ date: Date = .now) {
+        var days = weighInDays
+        days.insert(Calendar.current.startOfDay(for: date))
+        defaults.set(days.map(\.timeIntervalSinceReferenceDate).sorted(), forKey: weighInDaysKey)
+    }
+
     /// Works out your points, moves you up or down at the start of a new week, and saves your card.
     @MainActor
     static func sync(_ challenges: [Challenge], handle: String, locationVerified: Bool = false) async {
@@ -397,7 +415,7 @@ enum Rewards {
         #else
         let emailOn = EmailVerification.verifiedOn
         #endif
-        let events = events(challenges, lobbyDays: lobbyDays, locatedOn: locatedOn, emailVerifiedOn: emailOn)
+        let events = events(challenges, lobbyDays: lobbyDays, weighInDays: weighInDays, locatedOn: locatedOn, emailVerifiedOn: emailOn)
         let cal = Calendar.current
         let now = Date.now
         let thisWeek = weekKey(now)
@@ -561,6 +579,7 @@ struct HighScoresExplainers: View {
             earn("A 7-day streak in a challenge", 25)
             earn("A 30-day streak in a challenge", 100)
             earn("Finish a challenge, meeting the goal on at least half its days", 50)
+            earn("Log your weight, once a day", 5)
         } header: {
             Text("How to Earn Points").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {

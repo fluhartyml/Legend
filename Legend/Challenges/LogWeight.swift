@@ -70,6 +70,8 @@ struct LogWeightScreen: View {
             try await HealthSets.store.save(sample)
             last = (value, .now)
             typed = ""
+            // REM: his word 2026-11-14: a weigh-in earns 5 points, once a day (Rewards.weighInDays).
+            Rewards.noteWeighIn()
             note = "Saved to Health."
         } catch {
             note = "It couldn't be saved to Health. Try again."
