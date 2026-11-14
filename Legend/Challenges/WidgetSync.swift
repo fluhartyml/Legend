@@ -147,6 +147,10 @@ struct WidgetSyncer: ViewModifier {
                 guard scenePhase == .active else { return }
                 await WidgetSync.applyTaps(challenges, context: context, handle: handle)   // + taps from the widget first
                 WidgetSync.save(challenges, handle: handle)
+                #if os(iOS)
+                // REM: A-236: the Watch app's list of today's goals changes with the same things (WatchBridge.swift).
+                WatchBridge.shared.sendGoals(challenges)
+                #endif
             }
             .onReceive(NotificationCenter.default.publisher(for: .widgetTapped)) { _ in
                 Task { await WidgetSync.applyTaps(challenges, context: context, handle: handle) }

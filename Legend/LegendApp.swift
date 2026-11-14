@@ -17,6 +17,9 @@ struct LegendApp: App {
         #if !os(tvOS)
         WidgetSync.listen()   // REM: A-233: + taps on the Home Screen widget (WidgetSync.swift)
         #endif
+        #if os(iOS)
+        WatchBridge.shared.start()   // REM: A-236: sets from the Watch app, and today's goals to it (WatchBridge.swift)
+        #endif
     }
 
     var body: some Scene {
