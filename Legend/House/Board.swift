@@ -867,7 +867,15 @@ enum Board {
         let changed: Date?
     }
 
-    static let groupMailKinds = ["group", "groupok", "groupno", "joined", "join"]
+    // REM: B-101.3 / 101.4 (Legend, his "yes build them in legend" 2026-11-14), same SysopMail type, no schema change:
+    // REM:   "baton"        the moderator offers the role: text = group ID, then the member's key (empty = offer withdrawn).
+    // REM:   "batonok"      that member accepts: text = group ID, then the offer's record name. Only then does it pass.
+    // REM:   "comod"        the moderator adds or removes a co-moderator: text = group ID, key, "on" or "off".
+    // REM:   "nothanks"     an invited member says No Thanks: text = group ID, then "block" (no more invites) or "once".
+    // REM:   "groupreport"  anyone reports a group: text = group ID, then the reason. Coaches see it in their queue.
+    // REM:   "groupsuspend" a coach suspends or restores a group: text = group ID, then "on" or "off".
+    static let groupMailKinds = ["group", "groupok", "groupno", "joined", "join",
+                                 "baton", "batonok", "comod", "nothanks", "groupreport", "groupsuspend"]
 
     /// Every member-group record of these kinds, each with who really made it.
     static func groupMail(myKey: String) async throws -> [GroupMail] {
