@@ -1500,6 +1500,17 @@ extension Board {
         return await ContentFilter.screened(try? Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
+    /// Do you have your own picture of this kind? Throws when iCloud can't say, so a caller never mistakes "couldn't
+    /// look" for "none". REM: the Rep Crew copy (RepCrewCopy.swift) fills in a picture only where yours is empty.
+    static func hasOwnCallerPicture(_ kind: CallerPictureKind, myKey: String) async throws -> Bool {
+        do {
+            let record = try await board.record(for: CKRecord.ID(recordName: kind.recordName(myKey)))
+            return creator(of: record, myKey: myKey) == myKey
+        } catch let error as CKError where error.code == .unknownItem {
+            return false
+        }
+    }
+
     /// Your own picture. Pass it through BoardImages.prepared first; nil removes it.
     static func saveCallerPicture(_ kind: CallerPictureKind, _ data: Data?, myKey: String) async throws {
         let id = CKRecord.ID(recordName: kind.recordName(myKey))

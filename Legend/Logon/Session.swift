@@ -29,6 +29,9 @@ final class Session: ObservableObject {
     @Published private(set) var isCoSysop = false
     /// Your email is verified by link (amber A-118, EmailVerification.swift).
     @Published private(set) var emailVerified = false
+    /// This launch copied your challenges or reps in from the Rep Crew app (RepCrewCopy.swift); Home says so once.
+    @Published private(set) var repCrewArrived = false
+    private var copyingRepCrew = false
     /// The board's officers and security level table; nil until there's a Sysop.
     @Published private(set) var system: SystemInfo?
     /// Your level: the higher of what you earned and what the Sysop set.
@@ -490,6 +493,7 @@ final class Session: ObservableObject {
         let set = try await Board.access([key], sysop: system.sysop, myKey: key)[key] ?? CallerAccess()
         #if !os(tvOS)
         emailVerified = await EmailVerification.isVerified()
+        copyRepCrewOnce()
         #endif
         let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, emailVerified: emailVerified, sysopValidated: isValidated,
                                   coSysop: isCoSysop, sysop: isSysop)
@@ -498,6 +502,21 @@ final class Session: ObservableObject {
         title = set.title
         await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
     }
+
+    #if !os(tvOS)
+    /// Once your email is verified, what you have in the Rep Crew app is copied in, once per person (RepCrewCopy.swift).
+    /// REM: his yes, 2026-11-13 19:3x: "after he verified his email and was able to log it it was like he just logged onto
+    /// REM: rep crew accountability". Runs on its own task so the board never waits on it; a failed try runs again on the
+    /// REM: next refresh.
+    private func copyRepCrewOnce() {
+        guard emailVerified, !copyingRepCrew else { return }
+        copyingRepCrew = true
+        Task {
+            if let result = await RepCrewCopy.runIfDue(session: self), result.broughtSomething { repCrewArrived = true }
+            copyingRepCrew = false
+        }
+    }
+    #endif
 
     /// Logoff. Your caller record stays on the board; this phone forgets the sign-in.
     /// One Sysop Log line for me ("%UN" is my handle).
@@ -516,6 +535,7 @@ final class Session: ObservableObject {
         appleUserID = nil
         me = nil
         viewAsLevel = nil
+        repCrewArrived = false
         isSysop = false
         isValidated = false
         isCoSysop = false

@@ -62,6 +62,11 @@ struct MainMenu: View {
                     Text("Hello, \(name)").font(AppFont.heading)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("greeting")
+                    // REM: RepCrewCopy.swift, his yes 2026-11-13 19:3x: once your Rep Crew challenges are copied in, Home says so.
+                    if session.repCrewArrived {
+                        Text("Your challenges and reps from the Rep Crew app are here.").font(AppFont.body)
+                            .accessibilityIdentifier("repCrewArrived")
+                    }
                 }
             }
             // REM: amber 172, his word Oct 29 (Rep Crew): "promote your challenges" — your running challenges first, above
