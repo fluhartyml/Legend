@@ -76,7 +76,7 @@ enum LogonStep: String, Codable, CaseIterable, Identifiable {
         case .sysopScreen: return "A message you write, with a title and text, in the Welcome Message box further down. Every crew member reads it on the way in."
         case .oneLiners: return "The newest one-liners from crew members on every Legend System, and a line to add their own."
         // REM: his feedback, build 57 (2026-11-02, as navyd1ver): "Last users should also be a log in event as well as here".
-        case .lastCallers: return "The last 10 crew members before them, newest first (incognito crew members included, as on the Crew Members menu)."
+        case .lastCallers: return "Up to 10 crew members from the last 24 hours, newest first (incognito crew members included, as on the Crew Members menu)."
         case .newGroups: return "Groups you added since their last visit, with a tap to see each one."
         case .standings: return "Their place in their league group this week, how far it moved since their last visit, and the top three."
         }
@@ -241,6 +241,9 @@ struct LogonSequenceView: View {
         case .lastCallers(let list):
             MenuFrame(page: "Last Exercisers") {
                 Section {
+                    if list.isEmpty {
+                        Text("No one else has exercised in the last 24 hours.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
                     ForEach(list, id: \.0.id) { caller, when in
                         // REM: 2026-11-11 his 11 Pro: "FluhartyM / L", "the 'l' is orphaned all by itself". The name never
                         // REM: splits: when name and date don't fit side by side, the date drops under the name.
@@ -381,9 +384,14 @@ struct LogonSequenceView: View {
             case .lastCallers:
                 let callers = ((try? await Board.allCallers()) ?? []).filter { $0.id != session.myKey && !session.hidden.contains($0.id) }
                 let presence = (try? await Board.presences(callers.map(\.id))) ?? [:]
+                // REM: his word 2026-11-13: "the last exerciser should reset and only show within the last 12 or 24 hours"
+                // REM: → "yes 24 hours but dont skip it because head coach toggled it on in settings". So: the last
+                // REM: 24 hours only, and the screen still shows when it's empty (the head coach turned it on).
+                let since = Date.now.addingTimeInterval(-24 * 60 * 60)
                 let recent = callers.compactMap { c in presence[c.id]?.lastLogon.map { (c, $0) } }
+                    .filter { $0.1 >= since }
                     .sorted { $0.1 > $1.1 }.prefix(10)
-                if !recent.isEmpty { built.append(.lastCallers(Array(recent))) }
+                built.append(.lastCallers(Array(recent)))
             case .oneLiners:
                 if Client.hides(.oneLiners) { break }
                 // Shown even when empty, so the first caller can write the first line.
