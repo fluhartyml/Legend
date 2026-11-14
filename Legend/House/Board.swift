@@ -281,11 +281,12 @@ enum Board {
     static func posts(ids: [String], myKey: String) async throws -> [Post] {
         guard !ids.isEmpty else { return [] }
         let results = try await board.records(for: ids.map { CKRecord.ID(recordName: $0) })
-        return results.compactMap { _, result -> Post? in
+        let found = results.compactMap { _, result -> Post? in
             guard let record = try? result.get() else { return nil }
             return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+        return await ContentFilter.screened(found)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     static func writeNote(_ text: String, on post: String, myKey: String) async throws {
@@ -746,7 +747,7 @@ enum Board {
             let record = try await board.record(for: CKRecord.ID(recordName: slot.recordName))
             guard creator(of: record, myKey: myKey) == sysop,
                   let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
-            return try Data(contentsOf: url)
+            return try await ContentFilter.screened(Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
         } catch let error as CKError where error.code == .unknownItem {
             return nil
         }
@@ -754,6 +755,7 @@ enum Board {
 
     /// The Sysop sets a slot's picture.
     static func saveImage(_ slot: BoardImageSlot, _ data: Data) async throws {
+        try await ContentFilter.check(data)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(slot.rawValue)-\(UUID().uuidString).png")
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -780,7 +782,7 @@ enum Board {
         guard let record = try? await board.record(for: CKRecord.ID(recordName: recordName)),
               creator(of: record, myKey: myKey) == sysop,
               let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
-        return try? Data(contentsOf: url)
+        return await ContentFilter.screened(try? Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     /// The Sysop sets (or, with nil, removes) a conference picture. Pass it through BoardImages.prepared first.
@@ -790,6 +792,7 @@ enum Board {
             do { _ = try await board.modifyRecords(saving: [], deleting: [id]) } catch let error as CKError where error.code == .unknownItem {}
             return
         }
+        try await ContentFilter.check(data)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(recordName)-\(UUID().uuidString).png")
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -916,11 +919,12 @@ enum Board {
     static func mediaData(_ id: String) async throws -> Data? {
         let record = try await board.record(for: CKRecord.ID(recordName: id))
         guard let url = (record["picture"] as? CKAsset)?.fileURL else { return nil }
-        return try Data(contentsOf: url)
+        return try await ContentFilter.screened(Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     /// Adds a picture to a library. Pass it through BoardImages.prepared first.
     static func addMedia(_ library: MediaLibrary, title: String, data: Data) async throws -> MediaItem {
+        try await ContentFilter.check(data)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let id = "media-\(UUID().uuidString)"
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(id).png")
         try data.write(to: file)
@@ -982,15 +986,17 @@ enum Board {
     static func posts(by author: String, myKey: String) async throws -> [Post] {
         let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author == %@", author))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
-        return results.compactMap { _, result -> Post? in
+        let found = results.compactMap { _, result -> Post? in
             guard let record = try? result.get() else { return nil }
             return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+        return await ContentFilter.screened(found)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     /// I post to my own feed, with a picture if I chose one (pass it through BoardImages.prepared first).
     static func post(_ text: String, image: Data? = nil, pictureOf: String? = nil, handle: String, myKey: String) async throws {
+        if let image { try await ContentFilter.check(image) }   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let record = CKRecord(recordType: "Post", recordID: CKRecord.ID(recordName: "post-\(UUID().uuidString)"))
         record["author"] = myKey
         record["handle"] = handle
@@ -1019,11 +1025,12 @@ enum Board {
         guard !authors.isEmpty else { return [] }
         let query = CKQuery(recordType: "Post", predicate: NSPredicate(format: "author IN %@", authors))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
-        return results.compactMap { _, result -> Post? in
+        let found = results.compactMap { _, result -> Post? in
             guard let record = try? result.get() else { return nil }
             return post(from: record, myKey: myKey)
         }
         .sorted { ($0.posted ?? .distantPast) > ($1.posted ?? .distantPast) }
+        return await ContentFilter.screened(found)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     // MARK: Friends engine (follows and blocks that both sides honor)
@@ -1490,7 +1497,7 @@ extension Board {
         guard let record = try? await board.record(for: CKRecord.ID(recordName: kind.recordName(key))),
               creator(of: record, myKey: myKey) == key,
               let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
-        return try? Data(contentsOf: url)
+        return await ContentFilter.screened(try? Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     /// Your own picture. Pass it through BoardImages.prepared first; nil removes it.
@@ -1501,6 +1508,7 @@ extension Board {
             catch let error as CKError where error.code == .unknownItem {}
             return
         }
+        try await ContentFilter.check(data)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(kind.rawValue)-\(UUID().uuidString).png")
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
@@ -1526,7 +1534,7 @@ extension Board {
         guard let record = try? await board.record(for: CKRecord.ID(recordName: name)),
               creator(of: record, myKey: myKey) == sysop,
               let url = (record["image"] as? CKAsset)?.fileURL else { return nil }
-        return try? Data(contentsOf: url)
+        return await ContentFilter.screened(try? Data(contentsOf: url))   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture isn't shown.
     }
 
     /// Sysop only: set this caller's picture (pass it through BoardImages.prepared first), or nil to take yours off.
@@ -1537,6 +1545,7 @@ extension Board {
             catch let error as CKError where error.code == .unknownItem {}
             return
         }
+        try await ContentFilter.check(data)   // REM: A-269: Apple's on-device picture check (ContentFilter.swift): a flagged picture can't be posted.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("sysop-avatar-\(UUID().uuidString).png")
         try data.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
