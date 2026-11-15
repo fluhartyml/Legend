@@ -279,12 +279,14 @@ struct MenusConfig: Codable, Equatable {
 }
 
 /// A menu as the Sysop arranged it: its picture and title on top, then its rows in order, each behind its rule.
-struct ConfiguredMenu<Top: View>: View {
+struct ConfiguredMenu<Top: View, Bottom: View>: View {
     @EnvironmentObject private var session: Session
     let menu: MenuID
     /// A heading over the first block of rows (Home's "My Memberships", amber 288). Nil shows none, as before.
     var firstHeading: String? = nil
     @ViewBuilder var top: Top
+    /// Below every row (Home's feeds, his 11-15 hybrid: Feed folded into Home and Profile).
+    @ViewBuilder var bottom: Bottom
 
     var body: some View {
         let menus = session.system?.menus ?? MenusConfig()
@@ -336,6 +338,7 @@ struct ConfiguredMenu<Top: View>: View {
                     }
                 }
             }
+            bottom
         }
     }
 
@@ -374,15 +377,24 @@ struct ConfiguredMenu<Top: View>: View {
         }
     }
 
-    private func shows(_ entry: MenuEntry) -> Bool {
-        // REM: GV-108/109: switched off for the Rep Crew client (Client.swift); the Head Coach's settings for it are kept.
-        if Client.hides(menu, entry.spec.key) { return false }
-        guard entry.config.on || entry.spec.essential else { return false }
-        if let command = entry.spec.command { return session.can(command) }
-        return session.passes(entry.config.rule)
+    private func shows(_ entry: MenuEntry) -> Bool { menuShows(entry, in: menu, session: session) }
+}
+
+/// Whether a menu row shows for this user — the menus and Spotlight search (SpotlightSearch.swift) ask the same thing.
+@MainActor func menuShows(_ entry: MenuEntry, in menu: MenuID, session: Session) -> Bool {
+    // REM: GV-108/109: switched off for the Rep Crew client (Client.swift); the Head Coach's settings for it are kept.
+    if Client.hides(menu, entry.spec.key) { return false }
+    guard entry.config.on || entry.spec.essential else { return false }
+    if let command = entry.spec.command { return session.can(command) }
+    return session.passes(entry.config.rule)
+}
+
+extension ConfiguredMenu where Bottom == EmptyView {
+    init(menu: MenuID, firstHeading: String? = nil, @ViewBuilder top: () -> Top) {
+        self.init(menu: menu, firstHeading: firstHeading, top: top, bottom: { EmptyView() })
     }
 }
 
-extension ConfiguredMenu where Top == EmptyView {
-    init(menu: MenuID) { self.init(menu: menu) { EmptyView() } }
+extension ConfiguredMenu where Top == EmptyView, Bottom == EmptyView {
+    init(menu: MenuID) { self.init(menu: menu, top: { EmptyView() }, bottom: { EmptyView() }) }
 }

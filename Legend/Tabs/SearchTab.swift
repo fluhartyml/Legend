@@ -2,7 +2,9 @@
 //  SearchTab.swift
 //  Legend
 //
-//  The round Search button beside the tab bar: find anyone on the board by handle or real name, and open their page.
+//  Mac and Apple TV: the Search tab, which is Spotlight search (SpotlightSearch.swift).
+//  ⚠️ 2026-11-15: the REM below did not hold on his iPhone — iOS counted the search tab as a sixth and made "More"
+//  (Legend 216 TestFlight). iPhone/iPad now open search from a magnifying glass on each tab (SearchButton).
 //
 //  REM: amber 006 / 006.1, his word 2026-11-06: "all three apps" — a floating tab bar "with a separate round button beside
 //  REM: it for the main action (+ or search)" (Daylio IMG_0794, FilmNoir IMG_0798), never a "More" tab.
@@ -15,77 +17,9 @@
 
 import SwiftUI
 
-/// iPhone/iPad: Search as a magnifying glass at the top of each of the five tabs (RootTabs.swift says why). Elsewhere
-/// it adds nothing — Mac and Apple TV keep the Search tab.
-struct SearchButton: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        content.toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink { SearchTab() } label: { Label("Search", systemImage: "magnifyingglass") }
-            }
-        }
-        #else
-        content
-        #endif
-    }
-}
-
+/// Mac and Apple TV: the Search tab is Spotlight search (SpotlightSearch.swift). iPhone/iPad open the same search from
+/// the magnifying glass at the top of each tab instead.
+/// REM: 11-15, his Spotlight idea: finding members by name (what this tab did) is now the People group of that search.
 struct SearchTab: View {
-    @EnvironmentObject private var session: Session
-    @State private var query = ""
-    @State private var callers: [Caller] = []
-    @State private var loaded = false
-    @State private var problem: String?
-
-    /// Blocked both ways stays hidden here too (his word, 2026-11-02: "dead to me").
-    private var matches: [Caller] {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let visible = callers.filter { !session.hidden.contains($0.id) }
-        guard !text.isEmpty else { return [] }
-        return visible.filter { $0.handle.localizedCaseInsensitiveContains(text) || $0.realName.localizedCaseInsensitiveContains(text) }
-    }
-
-    var body: some View {
-        MenuFrame(page: "Search") {
-            Section {
-                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Label("Type a crew member name or a real name to find someone in the crew.", systemImage: "magnifyingglass")
-                        .font(AppFont.body).foregroundStyle(.secondary)
-                } else if loaded && matches.isEmpty {
-                    Label("No one matches “\(query)”.", systemImage: "person.fill.questionmark")
-                        .font(AppFont.body).foregroundStyle(.secondary)
-                }
-                ForEach(matches) { caller in
-                    NavigationLink { UserCard(caller: caller) } label: {
-                        HStack(spacing: 12) {
-                            CallerAvatar(key: caller.id)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
-                                if !caller.realName.isEmpty {
-                                    Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if let problem {
-                Section { Text(problem).font(AppFont.body).foregroundStyle(.red) }
-            }
-        }
-        .searchable(text: $query, prompt: "Crew member name or real name")
-        .task { if !loaded { await load() } }
-        .refreshable { await load() }
-    }
-
-    private func load() async {
-        do {
-            callers = try await Board.allCallers().sorted { $0.handle.localizedCompare($1.handle) == .orderedAscending }
-            problem = nil
-        } catch {
-            problem = Board.explain(error)
-        }
-        loaded = true
-    }
+    var body: some View { SpotlightSearch() }
 }

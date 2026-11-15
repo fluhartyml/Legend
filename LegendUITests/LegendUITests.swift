@@ -276,11 +276,12 @@ final class LegendUITests: XCTestCase {
         }
     }
 
+    // REM: 11-15, his hybrid: no Feed tab — Home's lower frame holds Public / Following / Your Level (HomeFeeds).
     func test05_Feed() {
-        tab("Feed")
-        check("#14", "Everything / Following switch", text("Everything") && text("Following"))
-        check("#48", "Compose bar on Feed (Post + Picture)", app.buttons["Post"].exists && app.buttons["Picture"].exists)
-        snapshot("05-feed"); audit("Feed")
+        tab("Home")
+        check("#14", "Public / Following switch on Home", text("Public") && text("Following"))
+        check("#48", "New Post button above Home's feeds", app.buttons["New Post"].exists)
+        snapshot("05-feed"); audit("Home feeds")
         check("#15", "Community-note buttons under posts (if any posts)",
               app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'community note' OR label CONTAINS[c] 'request a note'")).firstMatch.exists
               || textContaining("No posts"))
@@ -289,7 +290,7 @@ final class LegendUITests: XCTestCase {
     func test06_Profile() {
         tab("Profile")
         check("#48", "New Post button on Profile", app.buttons["New Post"].exists)
-        check("#22", "My Posts / My Posts with Others", text("My Posts") && text("My Posts with Others"))
+        check("#22", "Private / Public feeds on Profile (11-15)", text("Private") && text("Public"))
         check("#4", "Choose / Change Profile Picture", textContaining("Profile Picture"))
         snapshot("06-profile"); audit("Profile")
         if tap("Your Stats") {

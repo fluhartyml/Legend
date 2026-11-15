@@ -146,7 +146,7 @@ struct ProfileFrame: View {
             if isMe {
                 Text(shown.feedPrivate
                      ? "Only your friends see your posts. A friend is someone you follow who follows you back."
-                     : "Everyone on \(Client.place) sees your posts, in the Feed tab and on your page.")
+                     : "Everyone on \(Client.place) sees your posts, in the feed on Home and on your page.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
         }
@@ -320,7 +320,7 @@ struct FeedFrame: View {
             } footer: {
                 Text(session.me?.feedPrivate == true
                      ? "Your posts show here and to your friends."
-                     : "Your posts show here, on your page, and in the Feed tab.")
+                     : "Your posts show here, on your page, and in the feed on Home.")
                     .font(AppFont.body).foregroundStyle(.primary)
             }
         }

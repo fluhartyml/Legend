@@ -4,7 +4,8 @@
 //
 //  The five tabs ARE the BBS's main menu. They stay on screen; the menus change in the frame above them.
 //  REM: Hannah's suggestion via him, 2026-10-29 (tabs along the bottom), settled to five: Home, Leaderboard,
-//  Feed, Chat, Profile (Chat renamed Comms, his word 2026-10-30). His word, 2026-10-30: "it was meant to be the main menue page of the bbs and all sub
+//  Feed, Chat, Profile (Chat renamed Comms, his word 2026-10-30). 2026-11-15: Feed folded into Home and Profile (his
+//  hybrid), so FOUR: Home, Leaderboard, Comms, Profile. His rule: "tab bar can only have five tabs no more than five". His word, 2026-10-30: "it was meant to be the main menue page of the bbs and all sub
 //  menues appear above the five tabs are persistant and menus change in the frame above". "build it".
 //  REM: each tab keeps its own NavigationStack, so a menu opened in one tab is still there when you come back.
 
@@ -31,11 +32,10 @@ struct RootTabs: View {
             Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
                 NavigationStack { LeaderboardTab().modifier(SearchButton()) }
             }
-            // REM: his word 11-15 "change the feed icon" — the two speech bubbles read as messages, so he tapped Feed
-            // REM: expecting Comms (Legend 216 TestFlight: "This is supposed to be the comms tab"). Newspaper = a feed.
-            Tab("Feed", systemImage: "newspaper.fill", value: "feed") {
-                NavigationStack { FeedTab().modifier(SearchButton()) }
-            }
+            // REM: NO FEED TAB — his hybrid 11-15: "removing a dedicated feed tab and adding four feeds to two bottom frames".
+            // REM: Home's lower frame has Public and Following (FeedTab.swift → HomeFeeds); Profile's has Private and
+            // REM: Public (ProfileTab.swift). (Earlier the same morning Feed got a newspaper icon, his "change the feed
+            // REM: icon", after he tapped its speech bubbles expecting Comms.)
             Tab("Comms", systemImage: "envelope.fill", value: "comms") {
                 NavigationStack { CommsTab().modifier(SearchButton()) }
             }

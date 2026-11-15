@@ -30,7 +30,7 @@ struct MainMenu: View {
             return "You're in. " + up + "When the head coach validates you, you become a Member."
         }
         switch session.level {
-        case ..<16: return "You're verified. Post, join challenges and say hello in the Feed. Members get more of the crew."
+        case ..<16: return "You're verified. Post, join challenges and say hello in the feed below. Members get more of the crew."
         case 16..<50: return "Welcome, Member. The whole crew is open to you: challenges, groups, events and messages."
         case 50..<55: return "You can read and write in the message bases."
         case 55..<250: return "You help keep the crew friendly: you can take down pictures and one-liners that break the rules."
@@ -166,8 +166,14 @@ struct MainMenu: View {
                     }
                 }
             }
+        } bottom: {
+            // REM: his hybrid 11-15: Home's lower frame is the feeds — Public and Following (FeedTab.swift).
+            HomeFeeds()
         }
-        .refreshable { try? await session.refreshAccess() }
+        .refreshable {
+            try? await session.refreshAccess()
+            await session.loadFriends()   // the feeds' follow lists (the Feed tab refreshed these)
+        }
         // REM: amber 171 (Rep Crew's top bar: ⓘ About, ⚙ Settings, Leaderboards, + New challenge). Legend already shows the
         // REM: board name as the parent title on every screen and has Leaderboard as a tab, so the bar adds About,
         // REM: Settings and + New Challenge on Home. Each is its own button (no "…" menu, his rule 11-05).

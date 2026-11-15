@@ -2,8 +2,8 @@
 //  ProfileTab.swift
 //  Legend
 //
-//  Your page, two frames: your profile on top (edits in place), your personal feed below (you, plus the people you follow
-//  whose switch is on). Between them: new followers, Followers / Following, and the settings that belong to you.
+//  Your page, two frames: your profile on top (edits in place), your two feeds below — Private (you, plus the people you
+//  follow whose switch is on) and Public (your page as others see it). Between them: new followers, Followers / Following, and the settings that belong to you.
 //  REM: his word, 2026-10-30: a profile is "a design language" shared by users, events, challenges and groups.
 //  REM: his words, 2026-11-02: "the profile being in two frames the top frame being the actual profile being editable in
 //  place and the feed underneath. i want that feed to be that users \"personal\" feed of only her and her friends she
@@ -20,7 +20,8 @@ struct ProfileTab: View {
     @EnvironmentObject private var session: Session
     @State private var email: String?
     @State private var callers: [String: Caller] = [:]
-    @AppStorage("profileFeedOthers") private var showOthers = false
+    /// Which of your two feeds shows below: Private first (his order, 11-15).
+    @AppStorage("profileFeedPublic") private var showPublic = false
     @State private var posted = 0
 
     var body: some View {
@@ -82,19 +83,30 @@ struct ProfileTab: View {
                         MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
                     }
                 }
-                // REM: his words, 2026-11-02: "the personal feed on the users page should have two tabs too personal posts
-                // and other posts" → "my posts | my posts with others?". My Posts = your own; My Posts with Others = yours plus
-                // people you follow (switch on), both with the post box.
+                // REM: HIS HYBRID 2026-11-15: Profile's lower frame holds your two feeds — "your private feed ( for your eyes
+                // REM: and your friends eyes but your personal feed) and your personalized public eyes feed". Private =
+                // REM: you plus the people you follow (switch on); Public = your page as others see it.
+                // REM: Was "My Posts | My Posts with Others" (his words 2026-11-02). Who can see your posts stays the one
+                // REM: switch in your profile above (Public / Friends only) — no per-post choice exists.
                 Section {
-                    Picker("Your feed", selection: $showOthers) {
-                        Text("My Posts").tag(false)
-                        Text("My Posts with Others").tag(true)
+                    Picker("Your feed", selection: $showPublic) {
+                        Text("Private").tag(false)
+                        Text("Public").tag(true)
                     }
                     .pickerStyle(.segmented)
                     .listRowBackground(Color.clear)
+                } header: {
+                    Text("Your Feeds").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                        .accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text(showPublic
+                         ? (me.feedPrivate ? "Your page as others see it. Your posts are set to friends only, above."
+                                           : "Your page as everyone sees it.")
+                         : "You and the people you follow.")
+                        .font(AppFont.body)
                 }
-                FeedFrame(kind: showOthers ? .personal : .page(me))
-                    .id("\(showOthers)-\(posted)")
+                FeedFrame(kind: showPublic ? .page(me) : .personal)
+                    .id("\(showPublic)-\(posted)")
             } else {
                 Section { ProgressView() }
             }

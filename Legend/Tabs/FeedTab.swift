@@ -2,26 +2,30 @@
 //  FeedTab.swift
 //  Legend
 //
-//  The public feed: every public post on the system, newest first. Your own page (profile + personal feed) is the
-//  Profile tab.
+//  Home's feeds — the lower frame of the Home tab. There is no Feed tab any more.
+//  REM: HIS HYBRID, 2026-11-15: "removing a dedicated feed tab and adding four feeds to two bottom frames" — Home's lower
+//  REM: frame holds the public feed and the people-you-follow feed; Profile's lower frame holds your private feed and
+//  REM: your public one (ProfileTab.swift). "home would have the home content on the top frame and the public feed /
+//  REM: friends you follow feed". The bar stays at five tabs or fewer, so no "More" (RootTabs.swift).
 //  REM: his words, 2026-11-02: "i want the feed tab to be the public feed of everyone in the smitty bunch app or legend
-//  app or the metephoracal bullitin board members". (Build 50 had Feed as your own page; that moved to Profile.)
+//  REM: app or the metephoracal bullitin board members". That public feed is now Home's "Public".
+//  REM: Your Level (amber 283) was the Feed tab's third switch; it stays, as the third switch here — not his to lose
+//  REM: without asking.
 
 import PhotosUI
 import SwiftUI
 
-struct FeedTab: View {
+struct HomeFeeds: View {
     @EnvironmentObject private var session: Session
-    /// REM: his feedback, build 56 (2026-11-02): "The feed tab should have two feed tabs nested. Everything feeds and a
-    /// people you follow feed".
+    /// REM: his feedback, build 56 (2026-11-02): "Everything feeds and a people you follow feed". "Everything" is
+    /// REM: "Public" now, his word 11-15 ("the public feed / friends you follow feed").
     @AppStorage("feedTabFollowing") private var following = false
-    /// REM: amber 283 (Rep Crew 662decc, the Lobby): a third tab, Your Level, the shared feed filtered by fitness level
-    /// REM: (LevelFeed.swift). Its own switch, so the Everything/Following choice is kept when you come back from it.
+    /// REM: amber 283 (Rep Crew 662decc, the Lobby): Your Level, the shared feed filtered by fitness level (LevelFeed.swift).
     @AppStorage("feedTabLevel") private var byLevel = false
     @State private var posted = 0
 
     private var pick: Binding<String> {
-        Binding(get: { byLevel ? "level" : (following ? "following" : "everything") },
+        Binding(get: { byLevel ? "level" : (following ? "following" : "public") },
                 set: { value in
                     byLevel = value == "level"
                     if value != "level" { following = value == "following" }
@@ -29,101 +33,39 @@ struct FeedTab: View {
     }
 
     var body: some View {
-        MenuFrame(page: "Feed") {
-            if session.me != nil {
-                // REM: amber 153 / 153.1, Legend 65 (Nov 2): "Tabs at top feed in middle and text box to compose a message
-                // REM: and post button below. Use highlight color." The New Post button moved to the compose bar below.
-                Section {
-                    Picker("Feed", selection: pick) {
-                        Text("Everything").tag("everything")
-                        Text("Following").tag("following")
-                        Text("Your Level").tag("level")
-                    }
-                    .accessibilityIdentifier("feedPicker")
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
+        if session.me != nil {
+            Section {
+                Picker("Feed", selection: pick) {
+                    Text("Public").tag("public")
+                    Text("Following").tag("following")
+                    Text("Your Level").tag("level")
                 }
-                if byLevel {
-                    LevelFeed()
-                } else {
-                    if session.can(.writeNotes) {
-                        Section {
-                            NavigationLink { NotesRequested() } label: {
-                                MenuRow(title: "Community Notes Requested", icon: "flag.fill")   // REM: LF-008: "'notes' is too vague"
-                            }
+                .accessibilityIdentifier("feedPicker")
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+            } header: {
+                Text("Feeds").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if byLevel {
+                LevelFeed()   // shares through its own Share at Your Level button
+            } else {
+                NewPostButton(posted: $posted)
+                if session.can(.writeNotes) {
+                    Section {
+                        NavigationLink { NotesRequested() } label: {
+                            MenuRow(title: "Community Notes Requested", icon: "flag.fill")   // REM: LF-008: "'notes' is too vague"
                         }
                     }
-                    FeedFrame(kind: following ? .following : .everyone)
-                        .id("\(following)-\(posted)")
                 }
-            } else {
-                Section { ProgressView() }
+                FeedFrame(kind: following ? .following : .everyone)
+                    .id("\(following)-\(posted)")
             }
         }
-        .refreshable { await session.loadFriends() }
-        #if !os(tvOS)
-        .safeAreaInset(edge: .bottom) {
-            // Your Level shares through its own Share at Your Level button (a topic and your level go with each post).
-            if session.me != nil && !byLevel { FeedComposeBar(posted: $posted) }
-        }
-        #endif
     }
 }
 
-#if !os(tvOS)
-/// Amber 153: the compose box along the bottom of the Feed, with Post below it in the highlight color.
-/// A picture still goes through the full New Post sheet (the photo button opens it).
-struct FeedComposeBar: View {
-    @EnvironmentObject private var session: Session
-    @Binding var posted: Int
-    @State private var draft = ""
-    @State private var working = false
-    @State private var composing = false
-    @State private var problem: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            TextField("What's new?", text: $draft, axis: .vertical)
-                .font(AppFont.body).lineLimit(1...5)
-                .padding(10)
-                .background(.background, in: RoundedRectangle(cornerRadius: 10))
-                .accessibilityIdentifier("feedCompose")
-            HStack {
-                Button { composing = true } label: { Label("Picture", systemImage: "photo").font(AppFont.body) }
-                    .buttonStyle(.bordered).tint(ButtonBlue.text)
-                Spacer()
-                if working { ProgressView() }
-                Button { Task { await post() } } label: {
-                    Label("Post", systemImage: "paperplane.fill").font(AppFont.bodyBold)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(ButtonBlue.filled)
-                .disabled(working || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
-        }
-        .padding(12)
-        .background(.bar)
-        .sheet(isPresented: $composing) { ComposePost { posted += 1 } }
-    }
-
-    private func post() async {
-        guard let me = session.me, let key = session.myKey else { return }
-        working = true
-        do {
-            try await Board.post(draft.trimmingCharacters(in: .whitespacesAndNewlines), handle: me.handle, myKey: key)
-            draft = ""
-            posted += 1
-            problem = nil
-        } catch {
-            problem = Board.explain(error)
-        }
-        working = false
-    }
-}
-#endif
-
-/// A big New Post button and its compose sheet, at the top of the Feed and Profile tabs.
+/// A big New Post button and its compose sheet, above Home's feeds and on the Profile tab.
 /// REM: his feedback, build 57 (2026-11-02, as navyd1ver): "This post is burried and not conspicuous. It should be on the
 /// feed tab and in the profile tab."
 struct NewPostButton: View {
@@ -147,7 +89,7 @@ struct NewPostButton: View {
 }
 
 #if !os(tvOS)
-private struct ComposePost: View {
+struct ComposePost: View {
     @EnvironmentObject private var session: Session
     @Environment(\.dismiss) private var dismiss
     let done: () -> Void
@@ -172,7 +114,7 @@ private struct ComposePost: View {
                 } footer: {
                     Text(session.me?.feedPrivate == true
                          ? "Your posts show on your page and to your friends."
-                         : "Your posts show on your page and in the Feed tab for everyone.")
+                         : "Your posts show on your page and in the public feed on Home.")
                         .font(AppFont.body)
                 }
                 Section {
