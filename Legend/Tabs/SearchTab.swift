@@ -15,6 +15,22 @@
 
 import SwiftUI
 
+/// iPhone/iPad: Search as a magnifying glass at the top of each of the five tabs (RootTabs.swift says why). Elsewhere
+/// it adds nothing — Mac and Apple TV keep the Search tab.
+struct SearchButton: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink { SearchTab() } label: { Label("Search", systemImage: "magnifyingglass") }
+            }
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 struct SearchTab: View {
     @EnvironmentObject private var session: Session
     @State private var query = ""

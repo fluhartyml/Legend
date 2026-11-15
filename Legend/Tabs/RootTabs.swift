@@ -26,16 +26,18 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: Binding(get: { selection.isEmpty ? startTab : selection }, set: { selection = $0 })) {
             Tab("Home", systemImage: "house.fill", value: "home") {
-                NavigationStack { MainMenu() }
+                NavigationStack { MainMenu().modifier(SearchButton()) }
             }
             Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
-                NavigationStack { LeaderboardTab() }
+                NavigationStack { LeaderboardTab().modifier(SearchButton()) }
             }
-            Tab("Feed", systemImage: "bubble.left.and.bubble.right.fill", value: "feed") {
-                NavigationStack { FeedTab() }
+            // REM: his word 11-15 "change the feed icon" — the two speech bubbles read as messages, so he tapped Feed
+            // REM: expecting Comms (Legend 216 TestFlight: "This is supposed to be the comms tab"). Newspaper = a feed.
+            Tab("Feed", systemImage: "newspaper.fill", value: "feed") {
+                NavigationStack { FeedTab().modifier(SearchButton()) }
             }
             Tab("Comms", systemImage: "envelope.fill", value: "comms") {
-                NavigationStack { CommsTab() }
+                NavigationStack { CommsTab().modifier(SearchButton()) }
             }
             #if !os(tvOS)
             .badge(inbox.unread)   // amber 274: Inbox items not seen yet
@@ -48,14 +50,20 @@ struct RootTabs: View {
             }
             #else
             Tab("Profile", systemImage: "person.crop.circle.fill", value: "profile") {
-                NavigationStack { ProfileTab() }
+                NavigationStack { ProfileTab().modifier(SearchButton()) }
             }
             .badge(session.newFollowers.count)
             #endif
-            // REM: amber 006: the separate round button beside the floating bar (SearchTab.swift).
+            // REM: amber 006 meant Search as the separate round button beside the floating bar — but on his iPhone
+            // REM: (Legend 216 TestFlight, 11-14 22:17, "The dot dot dot tab needs to go") iOS counted it as a sixth tab and
+            // REM: hid Comms and Profile behind "More". His "yes build it" 11-15: on iPhone/iPad Search is a magnifying
+            // REM: glass at the top of every tab (SearchButton, SearchTab.swift), so the bar is exactly the five tabs.
+            // REM: Mac and Apple TV have no five-tab limit and keep the Search tab.
+            #if !os(iOS)
             Tab(value: "search", role: .search) {
                 NavigationStack { SearchTab() }
             }
+            #endif
         }
         .modifier(MustReadCover())   // amber 273
         #if !os(tvOS)
