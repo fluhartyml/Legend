@@ -155,3 +155,11 @@ In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's ow
 | 94 | Find a Group: + New Group for level 11 and up (230) | f3010e4 | ⚠️ (Legend Conferences) | [ ] |
 | 95 | New Group: swipe down keeps work, Cancel asks; live card preview with samples (231) | b8c927d | ➖ | [ ] |
 
+
+## 11. Rep Crew TestFlight feedback fixed in Legend (added 2026-11-18)
+> His word 11-18: "legend gets the fix so it comes back to rep crew accountability fixed" · "make sure the feedback doesnt come back later".
+> Each row is a Rep Crew complaint fixed only in Legend. After the move, test it in the moved app; if it shows again → `❌ again` and fix before shipping.
+
+| # | Feedback (his words) | Fixed in Legend | Test after the move | After move |
+|---|---|---|---|---|
+| 96 | "If wastes screen real estate" — Rep Crew Home as one narrow column (Lobby · Challenges · My Week · Library, then Head Coach rows) on the iPhone Duo. Rep Crew ASC feedback, Nov 18 2026 7:22 AM. Verified from source: Rep Crew `ContentView.swift` ("N active") + `HomeTiers.swift`; Legend has no such screen. | Legend 219 `e761839`: at 700 pt wide or more, Home = menu in a side column, feeds (then the picked page) beside it (`HomeRoot`, RootTabs.swift). | Open Duo, iPad and a wide Mac window: Home shows two columns, no wasted band; tap a row → its page opens on the right. Duo closed / iPhone: one column as before. ⚠️ Not yet known whether the open Duo is 700 pt wide in portrait — check on his Duo. | [ ] |
