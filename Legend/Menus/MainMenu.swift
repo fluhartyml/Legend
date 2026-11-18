@@ -13,6 +13,8 @@ import SwiftUI
 
 struct MainMenu: View {
     @EnvironmentObject private var session: Session
+    /// False on big screens: the feeds sit in their own column beside the menu (HomeRoot, RootTabs.swift).
+    var feedsBelow = true
     @State private var creating = false
     @State private var applying = false
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
@@ -168,7 +170,8 @@ struct MainMenu: View {
             }
         } bottom: {
             // REM: his hybrid 11-15: Home's lower frame is the feeds — Public and Following (FeedTab.swift).
-            HomeFeeds()
+            // REM: On big screens they move to the column beside the menu instead (HomeRoot, his 11-18 word).
+            if feedsBelow { HomeFeeds() }
         }
         .refreshable {
             try? await session.refreshAccess()

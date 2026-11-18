@@ -27,7 +27,7 @@ struct RootTabs: View {
     var body: some View {
         TabView(selection: Binding(get: { selection.isEmpty ? startTab : selection }, set: { selection = $0 })) {
             Tab("Home", systemImage: "house.fill", value: "home") {
-                NavigationStack { MainMenu().modifier(SearchButton()) }
+                HomeRoot()
             }
             Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
                 NavigationStack { LeaderboardTab().modifier(SearchButton()) }
@@ -74,5 +74,43 @@ struct RootTabs: View {
             await inbox.refresh(session)
             await SharedChallenges.subscribeAllCrews()   // amber 278, once per launch
         }
+    }
+}
+
+/// The Home tab. Phones: one column, the menu with the feeds under it. Big screens: the menu in a side column and,
+/// beside it, the feeds until you pick a row; the row's page then opens in that column.
+/// REM: his Rep Crew TestFlight note, 2026-11-18 7:22 AM (Home as one narrow column): "If wastes screen real estate".
+/// REM: his word 11-18 17:1x: "legend gets the fix so it comes back to rep crew accountability fixed". Same rule as
+/// REM: CryoTunes 87: 700 pt wide or more (iPad, the open Duo, a wide Mac window), measured from the width, not size classes.
+struct HomeRoot: View {
+    @EnvironmentObject private var session: Session
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        #if os(tvOS)
+        NavigationStack { MainMenu().modifier(SearchButton()) }
+        #else
+        GeometryReader { geo in
+            Group {
+                if width >= 700 {
+                    NavigationSplitView {
+                        MainMenu(feedsBelow: false).modifier(SearchButton())
+                            .navigationSplitViewColumnWidth(min: 340, ideal: 400, max: 480)
+                    } detail: {
+                        NavigationStack {
+                            List { HomeFeeds() }
+                                .inlineTitleOnPhone()
+                                .refreshable { await session.loadFriends() }
+                        }
+                    }
+                    .navigationSplitViewStyle(.balanced)
+                } else {
+                    NavigationStack { MainMenu().modifier(SearchButton()) }
+                }
+            }
+            .onAppear { width = geo.size.width }
+            .onChange(of: geo.size.width) { _, w in width = w }
+        }
+        #endif
     }
 }
