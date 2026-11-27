@@ -39,6 +39,10 @@ final class RepCrewGroups: ObservableObject {
     /// Blueprint 1.4 / 2.1: each group's working weekdays (Calendar 1 = Sunday … 7), from its leader's GroupSettings.
     /// A group with no settings works every day.
     @Published private(set) var schedules: [String: Set<Int>] = [:]
+    /// Blueprint 3.5: groups whose leader turned the group leaderboard on (off by default).
+    @Published private(set) var leaderboards: Set<String> = []
+    /// group ID → member ID → name, read with the members.
+    @Published private(set) var memberIDs: [String: [String: String]] = [:]
 
     private func writer(of record: CKRecord) -> String? {
         guard let name = record.creatorUserRecordID?.recordName else { return nil }
@@ -121,13 +125,16 @@ final class RepCrewGroups: ObservableObject {
         let query = CKQuery(recordType: LegendTypes.groupSettings, predicate: NSPredicate(value: true))
         guard let (results, _) = try? await db.records(matching: query, resultsLimit: 300) else { return }
         var found: [String: Set<Int>] = [:]
+        var boards: Set<String> = []
         for record in results.compactMap({ try? $0.1.get() }) {
             guard let groupID = record["groupID"] as? String,
                   let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID,
                   writer(of: record) == leader else { continue }
             found[groupID] = Set((record["weekdays"] as? [Int] ?? []).filter { (1...7).contains($0) })
+            if (record["leaderboard"] as? Int ?? 0) == 1 { boards.insert(groupID) }
         }
         schedules = found
+        leaderboards = boards
     }
 
     /// The weekdays a group works; every day when its leader hasn't set any.
@@ -210,11 +217,30 @@ final class RepCrewGroups: ObservableObject {
         plans[groupID, default: [:]][key] = plan
     }
 
+    /// Leader only (blueprint 3.5). Turns the group leaderboard on or off; keeps the schedule as it is.
+    func saveLeaderboard(_ groupID: String, on: Bool) async throws {
+        guard let myID, conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID == myID else { return }
+        let id = Self.settingsID(groupID)
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.groupSettings, recordID: id)
+        record["groupID"] = groupID
+        record["leaderID"] = myID
+        record["leaderboard"] = on ? 1 : 0
+        record["updatedAt"] = Date.now
+        _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        if on { leaderboards.insert(groupID) } else { leaderboards.remove(groupID) }
+    }
+
     /// Who's in a group: Memberships each person wrote for themselves (Rep Crew groupMembers()).
     func loadMembers(_ groupID: String) async {
         let query = CKQuery(recordType: RepCrewReadOnly.membership, predicate: NSPredicate(format: "crewID == %@", groupID))
         guard let (results, _) = try? await db.records(matching: query, resultsLimit: 300) else { return }
-        members[groupID] = results.compactMap { try? $0.1.get() }.compactMap { record -> String? in
+        let records = results.compactMap { try? $0.1.get() }
+        var ids: [String: String] = [:]
+        for record in records {
+            if let id = record["memberID"] as? String, writer(of: record) == id { ids[id] = record["name"] as? String ?? "Crew member" }
+        }
+        memberIDs[groupID] = ids
+        members[groupID] = records.compactMap { record -> String? in
             guard let id = record["memberID"] as? String, writer(of: record) == id else { return nil }
             return id == myID ? "\(record["name"] as? String ?? "Crew member") (you)" : record["name"] as? String ?? "Crew member"
         }

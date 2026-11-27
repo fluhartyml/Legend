@@ -192,6 +192,7 @@ private struct RepCrewGroupSection: View {
         }
         GroupScheduleSection(conference: conference, groupID: groupID)
         GroupWeekPlansSection(groupID: groupID)   // Blueprint 2.2
+        GroupLeaderboardSection(conference: conference, groupID: groupID)   // Blueprint 3.5
         // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
         // challenges yet (joining is blueprint 1.5).
         Section {
@@ -271,6 +272,76 @@ private struct GroupTodaySection: View {
             guard let day = challenge.dayNumber else { continue }
             let rows = await SharedChallenges.standings(challenge, day: day, crewKey: key).filter { !$0.disqualified }
             today[challenge.id] = (rows.filter(\.complete).map { $0.name.isEmpty ? "A member" : $0.name }, rows.count)
+        }
+    }
+}
+
+/// Blueprint 3.5 (C-006): a group leaderboard, off by default; the leader turns it on.
+/// REM: Smitty said "not really like a leaderboard", so it starts off. When on it follows his Q4 ruling (locked 2026-11-26
+/// REM: 19:23, which replaces C-006's "resets each morning"): members rank by points (Rewards.swift cards), nothing resets
+/// REM: automatically, and a "This Week" view counts only this week (it never subtracts). No places or medals (his
+/// REM: 2026-10-22 rule; Rewards REM "No place labels").
+private struct GroupLeaderboardSection: View {
+    let conference: Conference
+    let groupID: String
+    @ObservedObject private var groups = RepCrewGroups.shared
+    @State private var cards: [String: RewardCard] = [:]
+    @State private var thisWeek = false
+    @State private var problem: String?
+
+    private var isLeader: Bool { groups.myCrewID != nil && groups.myCrewID == conference.leaderID }
+    private var isOn: Bool { groups.leaderboards.contains(groupID) }
+
+    private var rows: [(name: String, points: Int)] {
+        let week = Rewards.weekKey(.now)
+        return (groups.memberIDs[groupID] ?? [:]).map { id, name in
+            let card = cards[id] ?? RewardCard()
+            return (name, thisWeek ? (card.week == week ? card.weekPoints : 0) : card.total)
+        }
+        .sorted { $0.points != $1.points ? $0.points > $1.points : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    var body: some View {
+        if isLeader || isOn {
+            Section {
+                if isLeader {
+                    Toggle(isOn: Binding(get: { isOn }, set: { on in
+                        Task {
+                            do { try await groups.saveLeaderboard(groupID, on: on); problem = nil }
+                            catch { problem = "Couldn't save it: \(error.localizedDescription)" }
+                        }
+                    })) {
+                        Text("Group Leaderboard").font(AppFont.bodyBold)
+                    }
+                }
+                if isOn {
+                    Picker(selection: $thisWeek) {
+                        Text("All Time").tag(false)
+                        Text("This Week").tag(true)
+                    } label: {
+                        Text("Points").font(AppFont.bodyBold)
+                    }
+                    .pickerStyle(.segmented)
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in   // two members may share a name
+                        HStack {
+                            Text(row.name).font(AppFont.bodyBold)
+                            Spacer()
+                            Text("\(row.points) points").font(AppFont.body).monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            } header: {
+                Text("Leaderboard").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            } footer: {
+                if isLeader && !isOn { Text("Off: your group sees no leaderboard.").font(AppFont.body) }
+            }
+            .task(id: isOn) {
+                guard isOn, let key = await SharedChallenges.crewKey() else { return }
+                await groups.loadMembers(groupID)
+                cards = Dictionary(await Rewards.loadCards(crewKey: key).map { ($0.id, $0.card) }, uniquingKeysWith: { a, _ in a })
+            }
         }
     }
 }
