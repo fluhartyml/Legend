@@ -119,6 +119,13 @@ struct SurveyScreen: View {
                     Button { newSurvey() } label: {
                         MenuRow(title: "New Survey", icon: "plus.circle.fill")
                     }
+                    // Blueprint 5.1: the readiness survey, ready-made, for the head coach to edit and put to a use.
+                    if session.isSysop {
+                        Button { addReadiness() } label: {
+                            MenuRow(title: "Add the Readiness Survey", icon: "figure.walk")
+                        }
+                        .accessibilityIdentifier("addReadinessSurvey")
+                    }
                 }
                 Section {
                     HStack {
@@ -153,6 +160,13 @@ struct SurveyScreen: View {
     /// A new survey opens straight away; it sits under Not in Use until it's put to a use.
     private func newSurvey() {
         let survey = SavedSurvey()
+        store.library.surveys.insert(survey, at: 0)
+        opened = survey.id
+    }
+
+    /// Blueprint 5.1: a copy of the readiness survey opens straight away, under Not in Use until he puts it to a use.
+    private func addReadiness() {
+        let survey = ReadinessSurvey.make()
         store.library.surveys.insert(survey, at: 0)
         opened = survey.id
     }

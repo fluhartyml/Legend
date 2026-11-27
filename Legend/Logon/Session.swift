@@ -505,6 +505,7 @@ final class Session: ObservableObject {
                                   coSysop: isCoSysop, sysop: isSysop)
         level = max(earned, set.level)
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off
+        FitnessLevel.applySurvey(flags)   // Blueprint 5.3: the survey suggests your level once; you can change it
         title = set.title
         await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
         await RepCrewGroups.shared.refresh()      // Blueprint 1.1: Rep Crew's groups, read-only

@@ -87,8 +87,12 @@ enum FitnessLevel: CaseIterable, Identifiable, RawRepresentable {
 
 /// Settings → Your Level.
 struct FitnessLevelSection: View {
+    @EnvironmentObject private var session: Session
     @AppStorage(FitnessLevel.key) private var stored = FitnessLevel.beginner.rawValue
     private var level: FitnessLevel { FitnessLevel(rawValue: stored) ?? .beginner }
+    /// Blueprint 5.2 / 5.3: what your survey answers say.
+    private var categories: [String] { ReadinessSurvey.categories(session.flags) }
+    private var suggested: FitnessLevel? { ReadinessSurvey.suggestedLevel(session.flags) }
 
     var body: some View {
         Section {
@@ -99,6 +103,16 @@ struct FitnessLevelSection: View {
             }
             .accessibilityIdentifier("fitnessLevel")
             Text(level.blurb).font(AppFont.body).foregroundStyle(.secondary)
+            if let suggested {
+                Text("Your survey suggests \(suggested.title).").font(AppFont.body)
+                if suggested != level {
+                    Button("Use \(suggested.title)") { stored = suggested.rawValue }.font(AppFont.bodyBold)
+                }
+            }
+            if !categories.isEmpty {
+                Text("Your categories: \(categories.joined(separator: ", "))").font(AppFont.body)
+                    .accessibilityIdentifier("surveyCategories")
+            }
         } header: {
             Text("Your Level").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
