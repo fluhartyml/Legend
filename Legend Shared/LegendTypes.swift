@@ -42,6 +42,7 @@ enum LegendTypes {
 /// REM: a write always goes through LegendTypes above. Queries only.
 enum RepCrewReadOnly {
     static let crewMessage: CKRecord.RecordType = "CrewMessage"
+    static let crewChallenge: CKRecord.RecordType = "CrewChallenge"
     static let crewPhoto: CKRecord.RecordType = "CrewPhoto"
     static let membership: CKRecord.RecordType = "Membership"
     static let messageRemoval: CKRecord.RecordType = "MessageRemoval"

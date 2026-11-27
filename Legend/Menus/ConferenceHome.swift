@@ -11,8 +11,9 @@
 //  "yes they can be in multiple groups swipe right and left between your groups you are in" · "maybe the groups have
 //  home pages with banners and an avatar" · fonts and colors.
 //  REM: Legend wins where they differ ("legend bbs is the tie breaker"): the Sysop makes conferences and sets their look
-//  (Rep Crew's crew leader did); membership stays the conference's rule. Rep Crew's group challenges aren't carried:
-//  a Legend conference holds no challenges.
+//  (Rep Crew's crew leader did); membership stays the conference's rule.
+//  REM: OVERTURNED 2026-11-27 by merge blueprint 1.2 (amber C-003, locked 2026-11-26): "a Legend conference holds no
+//  REM: challenges" no longer holds. A group read from Rep Crew shows its leader and its challenges (RepCrewGroups.swift).
 //  REM: Part 2: invites and Ask to Join, Legend's way. The Sysop's invite or yes puts the person on the conference's
 //  REM: invited list, so they're in at once (Legend has no accept step: pass the rule or be let in, you're in), and a
 //  REM: message tells them. Asking is a SysopMail of kind "join" (Board.askToJoin). To leave a conference they were let

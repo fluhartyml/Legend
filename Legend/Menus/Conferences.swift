@@ -189,6 +189,27 @@ private struct RepCrewGroupSection: View {
         } header: {
             Text("Leader").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
+        // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
+        // challenges yet (joining is blueprint 1.5).
+        Section {
+            if let list = groups.challenges[groupID] {
+                if list.isEmpty { EmptyLine("No challenges yet.", icon: "flag") }
+                ForEach(list) { challenge in
+                    NavigationLink { SharedBoardScreen(challenge: challenge, showsJoin: false) } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(challenge.title).font(AppFont.bodyBold)
+                            Text(challenge.status).font(AppFont.body).foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            } else {
+                ProgressView()
+            }
+        } header: {
+            Text("Challenges").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        .task { await groups.loadChallenges(conference) }
         Section {
             if let names = groups.members[groupID] {
                 if names.isEmpty { EmptyLine("Nobody yet.", icon: "person.2") }

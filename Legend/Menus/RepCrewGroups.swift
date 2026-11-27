@@ -113,6 +113,24 @@ final class RepCrewGroups: ObservableObject {
         .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
+    /// Blueprint 1.2: a group's challenges, read from Rep Crew's own CrewChallenge records (by the IDs in its details),
+    /// in the group's order. Read-only: these are Smitty's records.
+    @Published private(set) var challenges: [String: [SharedChallenge]] = [:]
+
+    func loadChallenges(_ conference: Conference) async {
+        guard let groupID = conference.repCrewGroupID, let ids = conference.challengeIDs, !ids.isEmpty,
+              let crewKey = await SharedChallenges.crewKey() else {
+            if let groupID = conference.repCrewGroupID { challenges[groupID] = [] }
+            return
+        }
+        guard let found = try? await db.records(for: ids.map { CKRecord.ID(recordName: $0) }) else { return }
+        challenges[groupID] = ids.compactMap { id in
+            guard let record = try? found[CKRecord.ID(recordName: id)]?.get(), record.recordType == RepCrewReadOnly.crewChallenge
+            else { return nil }
+            return SharedChallenges.shared(from: record, crewKey: crewKey)
+        }
+    }
+
     /// A group's newest banner ("groupbanner.<id>") or avatar ("groupavatar.<id>"), only if its leader posted it.
     func photo(_ board: String) async -> Data? {
         let groupID = board.replacingOccurrences(of: "groupbanner.", with: "").replacingOccurrences(of: "groupavatar.", with: "")
