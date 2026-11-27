@@ -35,6 +35,7 @@ extension SharedChallenges {
             let ids = results.compactMap { try? $0.1.get() }
                 .filter { creator(of: $0, crewKey: crewKey) == crewKey }
                 .compactMap { $0["crewID"] as? String }.filter { found[$0] == nil }
+                .filter { !$0.hasPrefix("group.") }   // Blueprint 5.7: a group membership isn't a challenge
             if !ids.isEmpty, let records = try? await space.records(for: ids.map { CKRecord.ID(recordName: $0) }) {
                 for (_, result) in records {
                     if let record = try? result.get(), let shared = shared(from: record, crewKey: crewKey) { found[shared.id] = shared }

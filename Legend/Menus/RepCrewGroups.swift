@@ -111,7 +111,139 @@ final class RepCrewGroups: ObservableObject {
             if let (results, _) = try? await db.records(matching: mineQuery, resultsLimit: 300) {
                 mine = Set(results.compactMap { try? $0.1.get() }.compactMap { $0["crewID"] as? String }.filter { $0.hasPrefix("group.") })
             }
+            mine.formUnion(await joinApprovedGroups(myID))   // Blueprint 5.7
         }
+    }
+
+    // MARK: Asking to join a group (blueprint 5.7)
+    // REM: amber D-008: a member asks to join a (harder) group and THAT GROUP'S LEADER approves or declines, not the Sysop.
+    // REM: Rep Crew's pattern (Rep Crew/Groups.swift:262-299) in Legend-only types, so Smitty's Membership records are
+    // REM: never written:
+    // REM:   LegendJoinRequest join.<group>.<member>        written by the member (leaderID = the group's leader)
+    // REM:   LegendCrewMessage groupjoin.<group>.<member>   the leader's answer: kind "welcome" (approve) notifies the
+    // REM:                                                  member (AskToJoin.subscribeToJoins); "groupJoinDeclined" says no
+    // REM:   LegendMembership  <group>.<member>             written by the member once approved, so lists include them
+    // REM: Each counts only from its rightful writer (CloudKit's creator). A Legend membership counts only while the
+    // REM: leader's latest answer for that member is an approval.
+
+    static let approved = "welcome"
+    static let declined = "groupJoinDeclined"
+
+    /// The groups whose leader approved me. Writes my membership for any approval I haven't joined yet (I asked, so
+    /// joining on the yes is what I asked for).
+    private func joinApprovedGroups(_ myID: String) async -> Set<String> {
+        let query = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "toID == %@ AND kind == %@", myID, Self.approved))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 200) else { return [] }
+        let groups = Set(results.compactMap { try? $0.1.get() }.compactMap { record -> String? in
+            guard let groupID = record["crewID"] as? String, groupID.hasPrefix("group."),
+                  record.recordID.recordName == "groupjoin.\(groupID).\(myID)",
+                  let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID,
+                  writer(of: record) == leader else { return nil }
+            return groupID
+        })
+        let mineQuery = CKQuery(recordType: LegendTypes.membership, predicate: NSPredicate(format: "memberID == %@", myID))
+        let have = Set(((try? await db.records(matching: mineQuery, resultsLimit: 300))?.0 ?? [])
+            .compactMap { try? $0.1.get() }.filter { writer(of: $0) == myID }.compactMap { $0["crewID"] as? String })
+        let name = UserDefaults.standard.string(forKey: CrewReplies.senderNameKey) ?? "Crew member"
+        let missing = groups.subtracting(have).map { groupID -> CKRecord in
+            let record = CKRecord(recordType: LegendTypes.membership, recordID: CKRecord.ID(recordName: "\(groupID).\(myID)"))
+            record["crewID"] = groupID
+            record["memberID"] = myID
+            record["name"] = name
+            record["leaderID"] = conferences.first { $0.repCrewGroupID == groupID }?.leaderID
+            record["crewNumber"] = 0
+            return record
+        }
+        if !missing.isEmpty { _ = try? await db.modifyRecords(saving: missing, deleting: [], savePolicy: .allKeys) }
+        return groups
+    }
+
+    /// Legend members of a group: their own LegendMembership, while the leader's latest answer for them is a yes.
+    private func legendMembers(_ groupID: String) async -> [String: String] {
+        guard let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID else { return [:] }
+        let answers = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "crewID == %@ AND kind == %@", groupID, Self.approved))
+        let yes = Set(((try? await db.records(matching: answers, resultsLimit: 300))?.0 ?? []).compactMap { try? $0.1.get() }
+            .filter { writer(of: $0) == leader }.compactMap { $0["toID"] as? String })
+        guard !yes.isEmpty else { return [:] }
+        let query = CKQuery(recordType: LegendTypes.membership, predicate: NSPredicate(format: "crewID == %@", groupID))
+        var found: [String: String] = [:]
+        for record in ((try? await db.records(matching: query, resultsLimit: 300))?.0 ?? []).compactMap({ try? $0.1.get() }) {
+            if let id = record["memberID"] as? String, writer(of: record) == id, yes.contains(id) {
+                found[id] = record["name"] as? String ?? "Crew member"
+            }
+        }
+        return found
+    }
+
+    struct GroupJoinRequest: Identifiable {
+        let id: String
+        let requesterID: String
+        let name: String
+    }
+
+    enum JoinStanding { case canAsk, asked, declined }
+
+    /// Me, on a group I'm not in.
+    func joinStanding(_ groupID: String) async -> JoinStanding {
+        guard let myID else { return .canAsk }
+        let request = try? await db.record(for: CKRecord.ID(recordName: "join.\(groupID).\(myID)"))
+        let answer = try? await db.record(for: CKRecord.ID(recordName: "groupjoin.\(groupID).\(myID)"))
+        guard let request, writer(of: request) == myID else { return .canAsk }
+        let leader = conferences.first { $0.repCrewGroupID == groupID }?.leaderID
+        if let answer, writer(of: answer) == leader, answer["kind"] as? String == Self.declined,
+           (answer["sentAt"] as? Date ?? .distantPast) >= (request["requestedAt"] as? Date ?? .distantPast) { return .declined }
+        return .asked
+    }
+
+    /// Asking again replaces the first ask.
+    func askToJoin(_ conference: Conference, name: String) async throws {
+        guard let myID, let groupID = conference.repCrewGroupID, let leader = conference.leaderID, leader != myID else { return }
+        let id = CKRecord.ID(recordName: "join.\(groupID).\(myID)")
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.joinRequest, recordID: id)
+        record["crewID"] = groupID
+        record["leaderID"] = leader
+        record["requesterID"] = myID
+        record["name"] = name
+        record["crewNumber"] = 0
+        record["title"] = conference.name
+        record["requestedAt"] = Date.now
+        _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+    }
+
+    /// Leader: asks not answered since they were made, from people not already in.
+    func joinRequests(_ groupID: String) async -> [GroupJoinRequest] {
+        guard let myID, conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID == myID else { return [] }
+        let query = CKQuery(recordType: LegendTypes.joinRequest, predicate: NSPredicate(format: "crewID == %@", groupID))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 200) else { return [] }
+        let inGroup = Set((memberIDs[groupID] ?? [:]).keys)
+        let answers = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "crewID == %@ AND senderID == %@", groupID, myID))
+        var answeredAt: [String: Date] = [:]
+        for record in ((try? await db.records(matching: answers, resultsLimit: 300))?.0 ?? []).compactMap({ try? $0.1.get() })
+            where writer(of: record) == myID {
+            if let to = record["toID"] as? String { answeredAt[to] = record["sentAt"] as? Date ?? .distantPast }
+        }
+        return results.compactMap { try? $0.1.get() }.compactMap { record in
+            guard let id = record["requesterID"] as? String, writer(of: record) == id, !inGroup.contains(id),
+                  (record["requestedAt"] as? Date ?? .distantPast) > (answeredAt[id] ?? .distantPast) else { return nil }
+            return GroupJoinRequest(id: record.recordID.recordName, requesterID: id, name: record["name"] as? String ?? "Crew member")
+        }
+    }
+
+    /// Leader: Approve or Decline. Approve notifies the member, who is then in.
+    func answer(_ request: GroupJoinRequest, groupID: String, approve: Bool, leaderName: String) async throws {
+        guard let myID, let conference = conferences.first(where: { $0.repCrewGroupID == groupID }), conference.leaderID == myID else { return }
+        let id = CKRecord.ID(recordName: "groupjoin.\(groupID).\(request.requesterID)")
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.crewMessage, recordID: id)
+        record["crewID"] = groupID
+        record["kind"] = approve ? Self.approved : Self.declined
+        record["senderID"] = myID
+        record["senderName"] = leaderName
+        record["toID"] = request.requesterID
+        record["sentAt"] = Date.now
+        record["title"] = approve ? "👥 You're in \(conference.name)" : "👥 \(conference.name)"
+        record["text"] = approve ? "\(leaderName) approved your ask to join \(conference.name)."
+                                 : "\(leaderName) didn't approve your ask to join \(conference.name) this time."
+        _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
     // MARK: Group settings (blueprint 1.4)
@@ -239,12 +371,10 @@ final class RepCrewGroups: ObservableObject {
         for record in records {
             if let id = record["memberID"] as? String, writer(of: record) == id { ids[id] = record["name"] as? String ?? "Crew member" }
         }
+        for (id, name) in await legendMembers(groupID) where ids[id] == nil { ids[id] = name }   // Blueprint 5.7
         memberIDs[groupID] = ids
-        members[groupID] = records.compactMap { record -> String? in
-            guard let id = record["memberID"] as? String, writer(of: record) == id else { return nil }
-            return id == myID ? "\(record["name"] as? String ?? "Crew member") (you)" : record["name"] as? String ?? "Crew member"
-        }
-        .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        members[groupID] = ids.map { id, name in id == myID ? "\(name) (you)" : name }
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
     /// Blueprint 1.2: a group's challenges, read from Rep Crew's own CrewChallenge records (by the IDs in its details),

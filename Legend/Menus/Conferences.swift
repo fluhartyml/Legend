@@ -159,8 +159,8 @@ struct ConferenceScreen: View {
                 }
             }
             if let groupID = conference.repCrewGroupID {
-                // Blueprint 1.1: a Rep Crew group, read-only. Its leader and members come from Rep Crew's own records;
-                // joining it from Legend is blueprint 1.5, so no Join button here yet.
+                // Blueprint 1.1: a Rep Crew group, read-only. Its leader and members come from Rep Crew's own records.
+                // Blueprint 5.7: joining it from Legend is Ask to Join, answered by its leader (Legend-only records).
                 RepCrewGroupSection(conference: conference, groupID: groupID)
             } else {
                 if session.isIn(conference) {
@@ -194,6 +194,7 @@ private struct RepCrewGroupSection: View {
         GroupWeekPlansSection(groupID: groupID)   // Blueprint 2.2
         GroupLeaderboardSection(conference: conference, groupID: groupID)   // Blueprint 3.5
         GroupThreadsSection(conference: conference, groupID: groupID)   // Blueprint 4.1 / 4.2 (C-008)
+        GroupJoinSection(conference: conference, groupID: groupID)      // Blueprint 5.7 (D-008)
         // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
         // challenges yet (joining is blueprint 1.5).
         Section {
@@ -227,6 +228,88 @@ private struct RepCrewGroupSection: View {
                 .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         .task { await groups.loadMembers(groupID) }
+    }
+}
+
+/// Blueprint 5.7 (D-008): ask to join a group; its leader (not the head coach) approves or declines.
+private struct GroupJoinSection: View {
+    let conference: Conference
+    let groupID: String
+    @EnvironmentObject private var session: Session
+    @ObservedObject private var groups = RepCrewGroups.shared
+    @State private var standing: RepCrewGroups.JoinStanding?
+    @State private var requests: [RepCrewGroups.GroupJoinRequest] = []
+    @State private var working = false
+    @State private var problem: String?
+
+    private var isLeader: Bool { groups.myCrewID != nil && groups.myCrewID == conference.leaderID }
+    private var isIn: Bool { groups.mine.contains(groupID) }
+    private var myName: String { session.me?.handle ?? "Crew member" }
+
+    var body: some View {
+        if isLeader {
+            Section {
+                if requests.isEmpty { EmptyLine("Nobody is asking to join.", icon: "person.badge.plus") }
+                ForEach(requests) { request in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(request.name).font(AppFont.bodyBold)
+                        HStack(spacing: 20) {
+                            Button("Approve") { Task { await answer(request, approve: true) } }.font(AppFont.bodyBold)
+                                .accessibilityIdentifier("approveGroupJoin")
+                            Button("Decline") { Task { await answer(request, approve: false) } }.font(AppFont.bodyBold)
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(working)
+                    }
+                    .padding(.vertical, 4)
+                }
+                if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            } header: {
+                Text("Asking to Join").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            }
+            .task { await groups.loadMembers(groupID); requests = await groups.joinRequests(groupID) }
+        } else if !isIn {
+            Section {
+                switch standing {
+                case nil:
+                    ProgressView()
+                case .asked:
+                    Text("You asked to join. The group's leader will answer.").font(AppFont.body)
+                case .canAsk, .declined:
+                    if standing == .declined {
+                        Text("The leader didn't approve your last ask. You can ask again.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    Button { Task { await ask() } } label: {
+                        Label("Ask to Join", systemImage: "person.badge.plus").font(AppFont.bodyBold)
+                    }
+                    .disabled(working)
+                    .accessibilityIdentifier("askToJoinGroup")
+                }
+                if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            } footer: {
+                Text("The group's leader gets your ask and approves or declines it. You'll get a notice when you're in.").font(AppFont.body)
+            }
+            .task { standing = await groups.joinStanding(groupID) }
+        }
+    }
+
+    private func ask() async {
+        working = true
+        do { try await groups.askToJoin(conference, name: myName); standing = .asked; problem = nil }
+        catch { problem = "Couldn't send your ask: \(error.localizedDescription)" }
+        working = false
+    }
+
+    private func answer(_ request: RepCrewGroups.GroupJoinRequest, approve: Bool) async {
+        working = true
+        do {
+            try await groups.answer(request, groupID: groupID, approve: approve, leaderName: myName)
+            requests.removeAll { $0.id == request.id }
+            problem = nil
+        } catch {
+            problem = "Couldn't send your answer: \(error.localizedDescription)"
+        }
+        working = false
     }
 }
 
