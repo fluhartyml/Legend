@@ -219,6 +219,8 @@ struct ChallengeDetail: View {
     @State private var confirmArchive = false
     /// What the last Mark Whole Workout Done tap logged, so Undo takes back exactly that (blueprint 3.1).
     @State private var wholeWorkout: [RepEntry] = []
+    /// Blueprint 6.1: the Mixed Timed Workout sheet.
+    @State private var mixedWorkout = false
     @AppStorage("crewKey") private var crewKey = ""
 
     var body: some View {
@@ -242,6 +244,15 @@ struct ChallengeDetail: View {
                     .buttonStyle(.borderedProminent)
                     .tint(ButtonBlue.filled)
                     .listRowBackground(Color.clear)
+                    // REM: blueprint 6.1 (amber D-006): timed rounds of the same exercises (MixedTimedWorkout.swift).
+                    Button { mixedWorkout = true } label: {
+                        Label("Mixed Timed Workout", systemImage: "timer").font(AppFont.bodyBold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ButtonBlue.text)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("mixedTimedWorkout")
                     // REM: blueprint 3.1 (amber C-004): one check per exercise stays; this also logs every exercise's
                     // REM: daily goal in one tap. Undo takes back exactly what that tap logged.
                     Button { markWholeWorkoutDone() } label: {
@@ -357,6 +368,7 @@ struct ChallengeDetail: View {
             await SharedChallenges.postProgress(challenge, crewKey: key, handle: session.me?.handle ?? "")
         }
         .sheet(isPresented: $routine) { RoutineView(challenge: challenge) }
+        .sheet(isPresented: $mixedWorkout) { MixedTimedWorkoutView(challenge: challenge) }   // Blueprint 6.1
         #if !os(tvOS)
         .sheet(isPresented: $editing) { EditExercises(challenge: challenge) }
         #endif
