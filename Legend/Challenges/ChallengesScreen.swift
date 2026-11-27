@@ -253,6 +253,11 @@ struct ChallengeDetail: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            // REM: blueprint 3.2 (amber C-005): after finishing, an optional short comment ("I could have done more") goes to
+            // REM: the crew, as a CrewMessage (LegendCrewMessage while testing). Today's Entry note stays on the device.
+            if challenge.isComplete(on: .now), let listing = sharedListing, !crewKey.isEmpty, let day = challenge.dayNumber() {
+                FinishedCommentSection(crewID: listing.id, day: day, crewKey: crewKey)
+            }
             if !wholeWorkout.isEmpty && challenge.isComplete(on: .now) {
                 Section {
                     Button { undoWholeWorkout() } label: {
@@ -446,6 +451,50 @@ struct ChallengeDetail: View {
             return challenge.isComplete(on: .now) ? "Day \(day) of \(challenge.days). Today is done." : "Day \(day) of \(challenge.days). \(challenge.dateRange)."
         }
         return challenge.hasStarted ? "Finished. \(challenge.dateRange)." : "Starts \(challenge.startDate.formatted(date: .complete, time: .omitted))."
+    }
+}
+
+/// Blueprint 3.2: one optional comment per challenge day, after the day is done.
+private struct FinishedCommentSection: View {
+    @EnvironmentObject private var session: Session
+    let crewID: String
+    let day: Int
+    let crewKey: String
+    @State private var text = ""
+    @State private var sending = false
+    @State private var problem: String?
+    @AppStorage private var sent: Bool
+
+    init(crewID: String, day: Int, crewKey: String) {
+        self.crewID = crewID
+        self.day = day
+        self.crewKey = crewKey
+        _sent = AppStorage(wrappedValue: false, "legend-finished-comment.\(crewID).\(day)")
+    }
+
+    var body: some View {
+        Section {
+            if sent {
+                Label("Your comment went to the crew.", systemImage: "checkmark.bubble.fill").font(AppFont.body)
+            } else {
+                TextField("How did it go? (optional)", text: $text, axis: .vertical).font(AppFont.body).lineLimit(1...4)
+                Button {
+                    sending = true
+                    Task {
+                        defer { sending = false }
+                        let ok = await SharedChallenges.sendMessage(text.trimmingCharacters(in: .whitespacesAndNewlines), crewID: crewID,
+                                                                    kind: .message, senderName: session.me?.handle ?? "A member", crewKey: crewKey)
+                        if ok { sent = true; problem = nil } else { problem = "Couldn't send it. Check your connection and try again." }
+                    }
+                } label: {
+                    Label("Send to the Crew", systemImage: "paperplane.fill").font(AppFont.bodyBold)
+                }
+                .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            }
+        } header: {
+            Text("Done for Today").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
     }
 }
 
