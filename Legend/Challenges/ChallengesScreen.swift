@@ -217,6 +217,8 @@ struct ChallengeDetail: View {
     @State private var routine = false
     @State private var editing = false
     @State private var confirmArchive = false
+    /// What the last Mark Whole Workout Done tap logged, so Undo takes back exactly that (blueprint 3.1).
+    @State private var wholeWorkout: [RepEntry] = []
     @AppStorage("crewKey") private var crewKey = ""
 
     var body: some View {
@@ -240,6 +242,23 @@ struct ChallengeDetail: View {
                     .buttonStyle(.borderedProminent)
                     .tint(ButtonBlue.filled)
                     .listRowBackground(Color.clear)
+                    // REM: blueprint 3.1 (amber C-004): one check per exercise stays; this also logs every exercise's
+                    // REM: daily goal in one tap. Undo takes back exactly what that tap logged.
+                    Button { markWholeWorkoutDone() } label: {
+                        Label("Mark Whole Workout Done", systemImage: "checkmark.circle.fill").font(AppFont.bodyBold)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(ButtonBlue.text)
+                    .listRowBackground(Color.clear)
+                }
+            }
+            if !wholeWorkout.isEmpty && challenge.isComplete(on: .now) {
+                Section {
+                    Button { undoWholeWorkout() } label: {
+                        Label("Undo Whole Workout", systemImage: "arrow.uturn.backward").font(AppFont.bodyBold)
+                    }
+                    .tint(ButtonBlue.text)
                 }
             }
             #if !os(tvOS)
@@ -393,6 +412,26 @@ struct ChallengeDetail: View {
         guard joinable else { return challenge.todaysResults }
         return challenge.todaysResults + "\n\nJoin me:\n1. Install Rep Crew with TestFlight: \(SharedChallenges.installLink)\n"
             + "2. Open it, find \(challenge.title) in the challenges list, and tap Ask to Join."
+    }
+
+    private func markWholeWorkoutDone() {
+        var logged: [RepEntry] = []
+        for goal in challenge.sortedGoals {
+            let left = goal.remaining(on: .now)
+            guard left > 0 else { continue }
+            let entry = RepEntry(count: left)
+            entry.goal = goal
+            context.insert(entry)
+            logged.append(entry)
+        }
+        try? context.save()
+        wholeWorkout = logged
+    }
+
+    private func undoWholeWorkout() {
+        for entry in wholeWorkout { context.delete(entry) }
+        try? context.save()
+        wholeWorkout = []
     }
 
     /// This challenge as everyone sees it, for its board.
