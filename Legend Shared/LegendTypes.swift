@@ -35,6 +35,8 @@ enum LegendTypes {
     static let progress = named("Progress")
     static let startOver = named("StartOver")
     static let startOverDone = named("StartOverDone")
+    /// Blueprint 1.4: Legend's own record from the start (Rep Crew has no such type), so it keeps its name at the changeover.
+    static let groupSettings: CKRecord.RecordType = "GroupSettings"
 }
 
 /// Rep Crew's real type names, for READING Smitty's records (blueprint 1.1: "Read Rep Crew's groups, read-only").

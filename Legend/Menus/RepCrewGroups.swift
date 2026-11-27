@@ -30,10 +30,15 @@ final class RepCrewGroups: ObservableObject {
     @Published private(set) var members: [String: [String]] = [:]
 
     /// Him (Rep Crew GodMode.ids; the same ID as LegendSeal.developerID).
-    private static let owner = LegendSeal.developerID
+    private static let owner = "_9c345d5e0487de171f04792dc4b88366"   // LegendSeal.developerID (not on tvOS)
     private static let groupsBoard = "groups"
     private var db: CKDatabase { SharedChallenges.space }
     private var myID: String?
+    /// This iCloud account's ID in Rep Crew's container, for "am I this group's leader?".
+    @Published private(set) var myCrewID: String?
+    /// Blueprint 1.4 / 2.1: each group's working weekdays (Calendar 1 = Sunday … 7), from its leader's GroupSettings.
+    /// A group with no settings works every day.
+    @Published private(set) var schedules: [String: Set<Int>] = [:]
 
     private func writer(of record: CKRecord) -> String? {
         guard let name = record.creatorUserRecordID?.recordName else { return nil }
@@ -50,6 +55,7 @@ final class RepCrewGroups: ObservableObject {
 
     func refresh() async {
         myID = await SharedChallenges.crewKey()
+        myCrewID = myID
         // Coaches: CoachGrants he wrote (Rep Crew GodMode.loadCoaches).
         var coaches: Set<String> = [Self.owner]
         if let (results, _) = try? await db.records(matching: CKQuery(recordType: RepCrewReadOnly.coachGrant, predicate: NSPredicate(value: true)),
@@ -93,6 +99,7 @@ final class RepCrewGroups: ObservableObject {
             return conference
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        await loadSettings()
         // The groups I'm in: my Membership records whose crewID is a group (Rep Crew myGroups()).
         if let myID {
             let mineQuery = CKQuery(recordType: RepCrewReadOnly.membership, predicate: NSPredicate(format: "memberID == %@", myID))
@@ -100,6 +107,45 @@ final class RepCrewGroups: ObservableObject {
                 mine = Set(results.compactMap { try? $0.1.get() }.compactMap { $0["crewID"] as? String }.filter { $0.hasPrefix("group.") })
             }
         }
+    }
+
+    // MARK: Group settings (blueprint 1.4)
+    // REM: Smitty's group records can't be edited by Legend (B-001), so everything Legend adds to a group lives in a new
+    // REM: GroupSettings record, named groupsettings.<group ID>, created by the group's leader. It counts only when the
+    // REM: group's leader wrote it (CloudKit's creator), the same rule Rep Crew uses for a group's photos.
+
+    private static func settingsID(_ groupID: String) -> CKRecord.ID { CKRecord.ID(recordName: "groupsettings.\(groupID)") }
+
+    func loadSettings() async {
+        let query = CKQuery(recordType: LegendTypes.groupSettings, predicate: NSPredicate(value: true))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 300) else { return }
+        var found: [String: Set<Int>] = [:]
+        for record in results.compactMap({ try? $0.1.get() }) {
+            guard let groupID = record["groupID"] as? String,
+                  let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID,
+                  writer(of: record) == leader else { continue }
+            found[groupID] = Set((record["weekdays"] as? [Int] ?? []).filter { (1...7).contains($0) })
+        }
+        schedules = found
+    }
+
+    /// The weekdays a group works; every day when its leader hasn't set any.
+    func schedule(_ groupID: String) -> Set<Int> {
+        let days = schedules[groupID] ?? []
+        return days.isEmpty ? Set(1...7) : days
+    }
+
+    /// Leader only. Saves the group's working weekdays (at least one).
+    func saveSchedule(_ groupID: String, weekdays: Set<Int>) async throws {
+        guard let myID, conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID == myID, !weekdays.isEmpty else { return }
+        let id = Self.settingsID(groupID)
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.groupSettings, recordID: id)
+        record["groupID"] = groupID
+        record["leaderID"] = myID
+        record["weekdays"] = weekdays.sorted()
+        record["updatedAt"] = Date.now
+        _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        schedules[groupID] = weekdays
     }
 
     /// Who's in a group: Memberships each person wrote for themselves (Rep Crew groupMembers()).

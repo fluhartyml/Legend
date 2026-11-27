@@ -44,6 +44,9 @@ struct MyWeekScreen: View {
     /// Calendar weekday shown, 1 = Sunday. Opens on today.
     @State private var weekday = Calendar.current.component(.weekday, from: .now)
     @State private var picking: PickDay?
+    /// Blueprint 2.1: your groups' workout days, shown beside your own challenges (never replacing them).
+    @ObservedObject private var groups = RepCrewGroups.shared
+    private var myGroups: [Conference] { groups.conferences.filter { groups.mine.contains($0.repCrewGroupID ?? "") } }
 
     private var current: [Challenge] { challenges.filter { !$0.isFinished } }
     private var unplanned: [Challenge] { current.filter { $0.scheduledWeekdays.isEmpty } }
@@ -111,6 +114,20 @@ struct MyWeekScreen: View {
             } footer: {
                 if current.isEmpty {
                     EmptyLine("Start or join a challenge first, then pick the days you do it.", icon: "calendar")
+                }
+            }
+            // REM: blueprint 2.1 (C-002): "a member's My Week shows the group working only those days and the other days as
+            // REM: rest". Your week stays personal: a group's schedule sits beside your challenges, it never changes them.
+            if !myGroups.isEmpty {
+                Section {
+                    ForEach(myGroups) { group in
+                        let works = groups.schedule(group.repCrewGroupID ?? "").contains(day)
+                        Label("\(group.name): \(works ? "workout day" : "rest day")",
+                              systemImage: works ? "figure.strengthtraining.traditional" : "moon.zzz.fill")
+                            .font(AppFont.bodyBold)
+                    }
+                } header: {
+                    Text("Your Groups").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
             }
         }

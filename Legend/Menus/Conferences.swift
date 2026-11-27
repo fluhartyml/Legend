@@ -189,6 +189,7 @@ private struct RepCrewGroupSection: View {
         } header: {
             Text("Leader").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
+        GroupScheduleSection(conference: conference, groupID: groupID)
         // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
         // challenges yet (joining is blueprint 1.5).
         Section {
@@ -222,6 +223,47 @@ private struct RepCrewGroupSection: View {
                 .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         .task { await groups.loadMembers(groupID) }
+    }
+}
+
+/// Blueprint 2.1 (C-002): the days the group works. The leader picks them (default all seven); everyone else sees them.
+/// REM: Michael 2026-11-26: each group sets its own schedule (Mon/Wed/Fri, every other day; rest days show as rest days),
+/// REM: default Monday to Sunday, built on My Week, not from scratch. "Yes to each it's own".
+private struct GroupScheduleSection: View {
+    let conference: Conference
+    let groupID: String
+    @ObservedObject private var groups = RepCrewGroups.shared
+    @State private var problem: String?
+
+    private var isLeader: Bool { groups.myCrewID != nil && groups.myCrewID == conference.leaderID }
+    private var days: Set<Int> { groups.schedule(groupID) }
+
+    var body: some View {
+        Section {
+            if isLeader {
+                ForEach(1...7, id: \.self) { day in
+                    Toggle(isOn: Binding(get: { days.contains(day) }, set: { on in
+                        var next = days
+                        if on { next.insert(day) } else { next.remove(day) }
+                        guard !next.isEmpty else { return }   // A group works at least one day.
+                        Task {
+                            do { try await groups.saveSchedule(groupID, weekdays: next); problem = nil }
+                            catch { problem = "Couldn't save the schedule: \(error.localizedDescription)" }
+                        }
+                    })) {
+                        Text(Calendar.current.weekdaySymbols[day - 1]).font(AppFont.bodyBold)
+                    }
+                }
+            } else {
+                Text(days.count == 7 ? "Every day" : days.sorted().map { Calendar.current.weekdaySymbols[$0 - 1] }.joined(separator: ", "))
+                    .font(AppFont.bodyBold)
+            }
+            if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+        } header: {
+            Text("Workout Days").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        } footer: {
+            if isLeader { Text("The other days show as rest days on your members' My Week.").font(AppFont.body) }
+        }
     }
 }
 
