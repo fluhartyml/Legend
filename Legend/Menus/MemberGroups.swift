@@ -207,7 +207,8 @@ extension Session {
     var isCoach: Bool { isSysop || isCoSysop }
 
     /// The head coach's groups and the approved member groups.
-    var allGroups: [Conference] { (system?.conferences ?? []) + MemberGroups.shared.approved }
+    /// Blueprint 1.1: plus Rep Crew's groups, read-only (RepCrewGroups.swift).
+    var allGroups: [Conference] { (system?.conferences ?? []) + MemberGroups.shared.approved + RepCrewGroups.shared.conferences }
 
     /// May you tap Join? Its rule lets you see it, or you were invited or let in.
     func canJoin(_ conference: Conference) -> Bool {

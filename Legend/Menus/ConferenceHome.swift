@@ -60,8 +60,9 @@ enum ConferenceFont: String, CaseIterable, Identifiable {
 extension Conference {
     var themeChoice: ConferenceTheme { theme.flatMap(ConferenceTheme.init) ?? .olive }
     var fontChoice: ConferenceFont { font.flatMap(ConferenceFont.init) ?? .standard }
-    var bannerRecord: String { "conf-banner-\(id.uuidString)" }
-    var avatarRecord: String { "conf-avatar-\(id.uuidString)" }
+    // Blueprint 1.1: a Rep Crew group's pictures are its leader's CrewPhotos (read in RepCrewGroups.photo).
+    var bannerRecord: String { repCrewGroupID.map { "groupbanner.\($0)" } ?? "conf-banner-\(id.uuidString)" }
+    var avatarRecord: String { repCrewGroupID.map { "groupavatar.\($0)" } ?? "conf-avatar-\(id.uuidString)" }
 }
 
 /// Conference pictures, kept once seen so swiping doesn't refetch.
@@ -74,7 +75,9 @@ final class ConferencePictures: ObservableObject {
     func load(_ recordName: String, sysop: String, myKey: String, again: Bool = false) async {
         guard again || !loaded.contains(recordName) else { return }
         loaded.insert(recordName)
-        let data = await Board.conferenceImage(recordName, sysop: sysop, myKey: myKey)
+        let data = recordName.hasPrefix("groupbanner.") || recordName.hasPrefix("groupavatar.")
+            ? await RepCrewGroups.shared.photo(recordName)
+            : await Board.conferenceImage(recordName, sysop: sysop, myKey: myKey)
         images[recordName] = data.flatMap(BoardImages.cgImage)
     }
 
@@ -338,6 +341,8 @@ extension Session {
     /// group you started. REM: Legend 202, his word 2026-11-13: "they should not be automatically entered in the group
     /// without their asking to be in it first" (B-101.4: an invite is never a membership). See MemberGroups.swift.
     func isIn(_ conference: Conference) -> Bool {
+        // Blueprint 1.1: a Rep Crew group's members are its Rep Crew Memberships.
+        if let groupID = conference.repCrewGroupID { return RepCrewGroups.shared.mine.contains(groupID) }
         guard let me = myKey else { return false }
         let groups = MemberGroups.shared
         if groups.moderator(of: conference.id) == me { return true }

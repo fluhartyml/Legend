@@ -31,6 +31,12 @@ struct Conference: Codable, Equatable, Identifiable {
     var invitedOn: [String: Date]?
     /// When the head coach added it, for the sign-in routine's New Groups (GV-128). Optional: groups made before have none.
     var created: Date? = Date()
+    /// Blueprint 1.1: set only on a group read from Rep Crew (its Rep Crew ID, group.<UUID>), with its leader and challenges.
+    /// Optional, so older saves still load. Read-only: Legend never writes these back to Rep Crew.
+    var repCrewGroupID: String?
+    var leaderID: String?
+    var leaderName: String?
+    var challengeIDs: [String]?
 }
 
 /// Everyone on the board with their level and flags, read once, so any rule can be tried against them.
@@ -152,15 +158,49 @@ struct ConferenceScreen: View {
                     Text(conference.about).font(AppFont.body).fontDesign(conference.fontChoice.design).foregroundStyle(.primary)
                 }
             }
-            if session.isIn(conference) {
-                MemberSection(roster: roster, conference: conference, problem: problem)
+            if let groupID = conference.repCrewGroupID {
+                // Blueprint 1.1: a Rep Crew group, read-only. Its leader and members come from Rep Crew's own records;
+                // joining it from Legend is blueprint 1.5, so no Join button here yet.
+                RepCrewGroupSection(conference: conference, groupID: groupID)
+            } else {
+                if session.isIn(conference) {
+                    MemberSection(roster: roster, conference: conference, problem: problem)
+                }
+                JoinGroupSection(conference: conference)   // Join, Leave, Ask to Join (amber 281 part 2), or Edit Group
             }
-            JoinGroupSection(conference: conference)   // Join, Leave, Ask to Join (amber 281 part 2), or Edit Group
         }
         .tint(conference.themeChoice.color)
         .task {
+            guard !conference.isRepCrewGroup else { return }
             do { roster = try await BoardRoster.load(session) } catch { problem = Board.explain(error) }
         }
+    }
+}
+
+/// A Rep Crew group's leader and members, as Rep Crew lists them.
+private struct RepCrewGroupSection: View {
+    let conference: Conference
+    let groupID: String
+    @ObservedObject private var groups = RepCrewGroups.shared
+
+    var body: some View {
+        Section {
+            Label(conference.leaderName ?? "Crew leader", systemImage: "star.fill").font(AppFont.bodyBold)
+        } header: {
+            Text("Leader").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        Section {
+            if let names = groups.members[groupID] {
+                if names.isEmpty { EmptyLine("Nobody yet.", icon: "person.2") }
+                ForEach(names, id: \.self) { Text($0).font(AppFont.bodyBold) }
+            } else {
+                ProgressView()
+            }
+        } header: {
+            Text(groups.members[groupID].map { "Members (\($0.count))" } ?? "Members")
+                .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        .task { await groups.loadMembers(groupID) }
     }
 }
 

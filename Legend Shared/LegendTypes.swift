@@ -36,3 +36,14 @@ enum LegendTypes {
     static let startOver = named("StartOver")
     static let startOverDone = named("StartOverDone")
 }
+
+/// Rep Crew's real type names, for READING Smitty's records (blueprint 1.1: "Read Rep Crew's groups, read-only").
+/// REM: Michael 2026-11-27: "its supposed to be read only for crew rep". Never build a CKRecord or a save with these:
+/// REM: a write always goes through LegendTypes above. Queries only.
+enum RepCrewReadOnly {
+    static let crewMessage: CKRecord.RecordType = "CrewMessage"
+    static let crewPhoto: CKRecord.RecordType = "CrewPhoto"
+    static let membership: CKRecord.RecordType = "Membership"
+    static let messageRemoval: CKRecord.RecordType = "MessageRemoval"
+    static let coachGrant: CKRecord.RecordType = "CoachGrant"
+}

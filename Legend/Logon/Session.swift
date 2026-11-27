@@ -507,6 +507,7 @@ final class Session: ObservableObject {
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off
         title = set.title
         await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
+        await RepCrewGroups.shared.refresh()      // Blueprint 1.1: Rep Crew's groups, read-only
     }
 
     #if !os(tvOS)

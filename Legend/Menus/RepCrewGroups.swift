@@ -1,0 +1,133 @@
+//
+//  RepCrewGroups.swift
+//  Legend
+//
+//  Merge blueprint 1.1 (amber C-003): read Rep Crew's groups into Legend's Groups, READ-ONLY.
+//  REM: Michael 2026-11-27: "its supposed to be read only for crew rep for you to write to legend app" · "you are wiring
+//  REM: everyting into rep crews icloud container above where smitty can see today so your guys edits dont effect smittys
+//  REM: app useage today". This file only queries; it never saves or deletes. Joining a Rep Crew group from Legend is
+//  REM: blueprint 1.5, not here, so a Rep Crew group's page shows no Join button yet.
+//  REM: How Rep Crew stores a group (Rep Crew/Rep Crew/Groups.swift:11-21): a CrewMessage named group.<UUID> on board
+//  REM: "groups", kind "group", details as JSON in `text`; it counts only when its creator is the senderID it names.
+//  REM: Belonging = Membership (crewID = the group's ID). Banner/avatar = CrewPhoto on board groupbanner.<id> /
+//  REM: groupavatar.<id>, honored only from the leader. A coach hides a group with a MessageRemoval on board "groups";
+//  REM: it counts when the leader, a coach (CoachGrant written by him) or he wrote it (Rep Crew GodMode.swift:54-71).
+//  REM: Same rules here, so Legend shows exactly the groups Rep Crew shows.
+//
+
+import CloudKit
+import SwiftUI
+
+@MainActor
+final class RepCrewGroups: ObservableObject {
+    static let shared = RepCrewGroups()
+
+    /// Every Rep Crew group Rep Crew itself would list, as Legend conferences.
+    @Published private(set) var conferences: [Conference] = []
+    /// The Rep Crew groups this iCloud account belongs to (their Rep Crew IDs, group.<UUID>).
+    @Published private(set) var mine: Set<String> = []
+    /// Member names per group, read when a group's page opens.
+    @Published private(set) var members: [String: [String]] = [:]
+
+    /// Him (Rep Crew GodMode.ids; the same ID as LegendSeal.developerID).
+    private static let owner = LegendSeal.developerID
+    private static let groupsBoard = "groups"
+    private var db: CKDatabase { SharedChallenges.space }
+    private var myID: String?
+
+    private func writer(of record: CKRecord) -> String? {
+        guard let name = record.creatorUserRecordID?.recordName else { return nil }
+        return name == CKCurrentUserDefaultName ? myID : name
+    }
+
+    private struct Details: Decodable {
+        var name = ""
+        var about = ""
+        var theme: String?
+        var font: String?
+        var challengeIDs: [String]?
+    }
+
+    func refresh() async {
+        myID = await SharedChallenges.crewKey()
+        // Coaches: CoachGrants he wrote (Rep Crew GodMode.loadCoaches).
+        var coaches: Set<String> = [Self.owner]
+        if let (results, _) = try? await db.records(matching: CKQuery(recordType: RepCrewReadOnly.coachGrant, predicate: NSPredicate(value: true)),
+                                                    resultsLimit: 200) {
+            for record in results.compactMap({ try? $0.1.get() }) where writer(of: record) == Self.owner {
+                if let id = record["coachID"] as? String { coaches.insert(id) }
+            }
+        }
+        let groupsQuery = CKQuery(recordType: RepCrewReadOnly.crewMessage, predicate: NSPredicate(format: "crewID == %@", Self.groupsBoard))
+        guard let (results, _) = try? await db.records(matching: groupsQuery, resultsLimit: 300) else { return }
+        let records = results.compactMap { try? $0.1.get() }
+        // Removals by a coach or him hide a group (a group's own leader can't be told apart before the group is read).
+        var removed: Set<String> = []
+        let removalQuery = CKQuery(recordType: RepCrewReadOnly.messageRemoval, predicate: NSPredicate(format: "crewID == %@", Self.groupsBoard))
+        if let (removals, _) = try? await db.records(matching: removalQuery) {
+            for record in removals.compactMap({ try? $0.1.get() }) {
+                guard let id = record["messageID"] as? String else { continue }
+                let by = writer(of: record)
+                let leader = records.first { $0.recordID.recordName == id }?["senderID"] as? String
+                if let by, coaches.contains(by) || by == leader { removed.insert(id) }
+            }
+        }
+        conferences = records.compactMap { record -> Conference? in
+            let id = record.recordID.recordName
+            guard record["kind"] as? String == "group", let leader = record["senderID"] as? String, writer(of: record) == leader,
+                  !removed.contains(id), id.hasPrefix("group."), let uuid = UUID(uuidString: String(id.dropFirst("group.".count))),
+                  let text = record["text"] as? String, let details = try? JSONDecoder().decode(Details.self, from: Data(text.utf8))
+            else { return nil }
+            var conference = Conference()
+            conference.id = uuid
+            conference.name = details.name
+            conference.about = details.about
+            conference.icon = "person.3.fill"
+            conference.theme = details.theme      // Same theme and font names in both apps (olive, ocean, …).
+            conference.font = details.font
+            conference.created = record.creationDate
+            conference.repCrewGroupID = id
+            conference.leaderID = leader
+            conference.leaderName = record["senderName"] as? String ?? "Crew leader"
+            conference.challengeIDs = details.challengeIDs ?? []
+            return conference
+        }
+        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        // The groups I'm in: my Membership records whose crewID is a group (Rep Crew myGroups()).
+        if let myID {
+            let mineQuery = CKQuery(recordType: RepCrewReadOnly.membership, predicate: NSPredicate(format: "memberID == %@", myID))
+            if let (results, _) = try? await db.records(matching: mineQuery, resultsLimit: 300) {
+                mine = Set(results.compactMap { try? $0.1.get() }.compactMap { $0["crewID"] as? String }.filter { $0.hasPrefix("group.") })
+            }
+        }
+    }
+
+    /// Who's in a group: Memberships each person wrote for themselves (Rep Crew groupMembers()).
+    func loadMembers(_ groupID: String) async {
+        let query = CKQuery(recordType: RepCrewReadOnly.membership, predicate: NSPredicate(format: "crewID == %@", groupID))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 300) else { return }
+        members[groupID] = results.compactMap { try? $0.1.get() }.compactMap { record -> String? in
+            guard let id = record["memberID"] as? String, writer(of: record) == id else { return nil }
+            return id == myID ? "\(record["name"] as? String ?? "Crew member") (you)" : record["name"] as? String ?? "Crew member"
+        }
+        .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    /// A group's newest banner ("groupbanner.<id>") or avatar ("groupavatar.<id>"), only if its leader posted it.
+    func photo(_ board: String) async -> Data? {
+        let groupID = board.replacingOccurrences(of: "groupbanner.", with: "").replacingOccurrences(of: "groupavatar.", with: "")
+        guard let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID else { return nil }
+        let query = CKQuery(recordType: RepCrewReadOnly.crewPhoto, predicate: NSPredicate(format: "crewID == %@", board))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 20) else { return nil }
+        let newest = results.compactMap { try? $0.1.get() }.filter { writer(of: $0) == leader }
+            .max { ($0["takenAt"] as? Date ?? .distantPast) < ($1["takenAt"] as? Date ?? .distantPast) }
+        let key = board.hasPrefix("groupavatar.") ? "thumb" : "image"
+        guard let url = (newest?[key] as? CKAsset)?.fileURL else { return nil }
+        return try? Data(contentsOf: url)
+    }
+}
+
+extension Conference {
+    /// A group that lives in Rep Crew (read-only in Legend until blueprint 1.5).
+    var isRepCrewGroup: Bool { repCrewGroupID != nil }
+}
