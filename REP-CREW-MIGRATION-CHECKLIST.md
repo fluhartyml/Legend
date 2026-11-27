@@ -120,7 +120,7 @@
 | 78 | Home layout: My Memberships, Head Coach, Coach, Crew Leader; Log Weight row | 9e42d48, f83e6d2, 98ddd47 | ✅ Legend 163 (amber 288): Crew Leader section, My Memberships heading; Head Coach/Coach links stay in the Sysop Menu | [ ] |
 | 79 | Leaving the app: ask once, remember; Links Outside Rep Crew | 0a5fe32 | ✅ Legend 164 (amber 289): Links Outside Legend | [ ] |
 | 80 | About: build number, Need help? link + email | 7d3ca92, 9e4fea5 | ✅ Legend 165 (amber 290): Email Support; support page waits for his yes | [ ] |
-| 81 | Apple TV board (read-only): announcements, week, boards | c2a1b18, 03a6e7e | ✅ (Legend runs on Apple TV) | [ ] |
+| 81 | Apple TV board (read-only): announcements, week, boards | c2a1b18, 03a6e7e | ✅ brought over (7.2): Apple TV → Board tab, Rep Crew's three stages (center press to go on, left/right between boards, Menu back) — `TVBoard.swift`; no TVCloud/TVShare needed (your challenges already sync to Apple TV) | [ ] |
 | 82 | Accent olive green 61%; app icon light/dark; official words (Crew, Crewmate, My Memberships) | 702ebe1, 987ab26, 0ea19eb | ✅ amber 292: Legend keeps its own accent and icon (tie breaker); words below | [ ] |
 
 ### Official words (row 82, amber 292)

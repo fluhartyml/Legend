@@ -32,6 +32,13 @@ struct RootTabs: View {
             Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
                 NavigationStack { LeaderboardTab().modifier(SearchButton()) }
             }
+            #if os(tvOS)
+            // REM: blueprint 7.2 (Q7): Rep Crew's Apple TV board — announcements, your week, then the boards (TVBoard.swift).
+            // REM: Apple TV only, so the tab count stays within his five ("tab bar can only have five tabs no more than five").
+            Tab("Board", systemImage: "sportscourt.fill", value: "tvBoard") {
+                TVBoardView()
+            }
+            #endif
             // REM: NO FEED TAB — his hybrid 11-15: "removing a dedicated feed tab and adding four feeds to two bottom frames".
             // REM: Home's lower frame has Public and Following (FeedTab.swift → HomeFeeds); Profile's has Private and
             // REM: Public (ProfileTab.swift). (Earlier the same morning Feed got a newspaper icon, his "change the feed
