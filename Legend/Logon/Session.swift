@@ -38,6 +38,10 @@ final class Session: ObservableObject {
     @Published private(set) var level = 0
     /// Your flags: the survey's and the Sysop's together.
     @Published private(set) var flags: [String] = []
+    /// Blueprint 5.6 (SECURITY-AUDIT H4 fix): only the flags the head coach set on your Access record. Survey flags are
+    /// written by you, so they place you (groups, levels, content preferences) but never GRANT a command.
+    /// REM: Michael 2026-11-26: "Honor system it highest security level and their dad wins any conflict".
+    @Published private(set) var grantedFlags: [String] = []
     @Published private(set) var title = ""
     /// Sysop only: View Home As (amber 270, ViewHomeAs.swift). Every level check answers for this level while it's set.
     @Published private(set) var viewAsLevel: Int?
@@ -199,7 +203,9 @@ final class Session: ObservableObject {
     func can(_ command: Command) -> Bool {
         if isSysop && viewAsLevel == nil { return true }
         if command.isSysopOnly { return false }
-        return table.access(command).allows(level: viewAsLevel ?? level, flags: viewAsLevel == nil ? Set(flags) : [], zip: me?.zip)
+        // Blueprint 5.6: a command (Incognito "level 61 or I", See Incognito "level 200 or W", …) opens only on the head
+        // coach's flags, so editing your own survey flags can't open one. Content and groups still read all your flags.
+        return table.access(command).allows(level: viewAsLevel ?? level, flags: viewAsLevel == nil ? Set(grantedFlags) : [], zip: me?.zip)
     }
 
     /// Sysop only: try the board at another level (nil stops). Memory only.
@@ -482,7 +488,7 @@ final class Session: ObservableObject {
             }
         }
         guard let system else {
-            isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []
+            isSysop = false; isCoSysop = false; isValidated = false; level = 0; flags = me?.flags ?? []; grantedFlags = []
             return
         }
         isSysop = system.sysop == key
@@ -505,6 +511,7 @@ final class Session: ObservableObject {
                                   coSysop: isCoSysop, sysop: isSysop)
         level = max(earned, set.level)
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off
+        grantedFlags = SurveyFlag.combined([], set.flags)       // Blueprint 5.6: the head coach's flags alone
         FitnessLevel.applySurvey(flags)   // Blueprint 5.3: the survey suggests your level once; you can change it
         title = set.title
         await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
@@ -550,6 +557,7 @@ final class Session: ObservableObject {
         system = nil
         level = 0
         flags = []
+        grantedFlags = []
         title = ""
         blocked = []
         following = [:]
