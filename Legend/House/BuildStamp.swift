@@ -8,9 +8,9 @@
 import Foundation
 
 enum BuildStamp {
-    static let commit = "c60b62b+"
+    static let commit = "6e54848+"
     static let branch = "main"
-    static let built = "2026-11-26 20:26"
+    static let built = "2026-11-27 15:45"
 
     static var number: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"

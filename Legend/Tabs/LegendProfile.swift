@@ -15,11 +15,17 @@
 //  HOW THE SEAL WORKS (ported from Rep Crew's ContactSeal.swift):
 //    Each device keeps one Curve25519 key in iCloud Keychain (it follows the person to a new device). A Sysop-only phone
 //    leaves the record's plain `phone` field and goes into `sealed`: one envelope per reader — a fresh key agreement
-//    with the reader's public key → HKDF-SHA256 → ChaChaPoly over the JSON. Readers: the owner, and the Sysop.
+//    with the reader's public key → HKDF-SHA256 → ChaChaPoly over the JSON. Readers: the owner, the Sysop, every coach.
 //    The Sysop's public key is the LegendKey record (`legendkey.<Rep Crew ID>`) whose CloudKit CREATOR is the developer
 //    account — the Sysop is him, and CloudKit (not the record's own words) says who wrote it, so it can't be faked.
 //    (Developer user record in Rep Crew's container, Development: _9c345d5e0487de171f04792dc4b88366, read 2026-11-09 with
-//    the server key, users/current.) Co-Sysops as readers come later.
+//    the server key, users/current.)
+//  REM: BLUEPRINT 7.2 / CHECKLIST #41 (Rep Crew 0154be9, 689c875), his yes 2026-11-27 17:3x: "yes build all seven in legend".
+//  REM: Rep Crew's rule, his words 2026-10-23: "every textbox has a privacy toggle but the coache or coaches can overide the
+//  REM: toggle and see". So every coach is a reader too: each coach's LegendKey counts only when CloudKit says that coach
+//  REM: wrote it and the System record still lists them as a coach. A hidden email (Show my email off) is sealed the same way.
+//  REM: Like Rep Crew, a profile re-seals when the readers change, so a new coach can read it once its owner opens Settings,
+//  REM: and a removed coach gets no new copies. FaceTime has no hidden value in Legend (listing is opt-in), so nothing to seal.
 //
 //  RECORDS (Rep Crew's container, public database) — made in Development by the first Debug save; Deploy Schema
 //  Changes is his click before TestFlight builds can use them:
@@ -112,29 +118,52 @@ enum LegendSeal {
         _ = try? await database.save(record)
     }
 
-    /// Who a profile is sealed to: its owner, and the Sysop's key — only if CloudKit says the developer wrote it.
-    static func readers(ownerID: String) async -> [String: Data] {
+    /// Who a profile is sealed to: its owner, the Sysop's key — only if CloudKit says the developer wrote it — and each
+    /// coach's key, only if CloudKit says that coach wrote it (checklist #41). `coaches` = the System record's coSysops.
+    static func readers(ownerID: String, coaches: [String] = []) async -> [String: Data] {
         var readers: [String: Data] = [:]
         if let key = myKey() { readers[ownerID] = key.publicKey.rawRepresentation }
-        if let sysop = try? await database.record(for: CKRecord.ID(recordName: "legendkey.\(developerID)")),
-           sysop.creatorUserRecordID?.recordName == developerID || (sysop.creatorUserRecordID?.recordName == CKCurrentUserDefaultName && ownerID == developerID),
-           let raw = sysop["publicKey"] as? Data {
-            readers[developerID] = raw
+        for reader in [developerID] + coaches where readers[reader] == nil {
+            guard let record = try? await database.record(for: CKRecord.ID(recordName: "legendkey.\(reader)")),
+                  wrote(record, reader, ownerID: ownerID), let raw = record["publicKey"] as? Data else { continue }
+            readers[reader] = raw
         }
         return readers
     }
+
+    /// CloudKit's creator is the reader (CKCurrentUserDefaultName when the reader is this device's owner).
+    private static func wrote(_ record: CKRecord, _ reader: String, ownerID: String) -> Bool {
+        let creator = record.creatorUserRecordID?.recordName
+        return creator == reader || (creator == CKCurrentUserDefaultName && ownerID == reader)
+    }
+
+    /// Who a sealed blob was sealed to, so a change in coaches can re-seal it.
+    static func recipients(_ sealed: Data) -> Set<String> {
+        Set((try? JSONDecoder().decode([Envelope].self, from: sealed))?.map(\.to) ?? [])
+    }
 }
 
-struct LegendPrivate: Codable { var phone: String? }
+/// The fields only the owner and the coaches can read. Nil = not hidden.
+struct LegendPrivate: Codable, Equatable {
+    var phone: String?
+    /// Checklist #41: the email, when Show my email is off.
+    var email: String? = nil
+    var isEmpty: Bool { phone == nil && email == nil }
+}
 
-/// Settings → Phone: the number, and Sysop only (on by default).
+/// Settings → Phone: the number, and Coaches only (on by default). Also seals a hidden email for the coaches (#41).
 struct LegendPhoneSection: View {
     let legendKey: String
+    /// The System record's coaches (coSysops), who can read the hidden fields.
+    var coaches: [String] = []
+    /// Your email when Show my email is off, so the coaches can still read it. Nil = shown on your page, or none.
+    var hiddenEmail: String? = nil
     @AppStorage("legendPhoneSysopOnly") private var sysopOnly = true
     @State private var phone = ""
     @State private var saved = ""
     @State private var status: String?
     @State private var working = false
+    @State private var loaded = false
 
     var body: some View {
         Section {
@@ -147,7 +176,7 @@ struct LegendPhoneSection: View {
                 .accessibilityLabel("Your phone number")
                 .accessibilityIdentifier("legendPhone")
             Toggle(isOn: Binding(get: { sysopOnly }, set: { sysopOnly = $0; Task { await save() } })) {
-                Text("Head coach only").font(AppFont.body)
+                Text("Coaches only").font(AppFont.body)
             }
             .accessibilityIdentifier("legendPhoneSysopOnly")
             if phone.trimmingCharacters(in: .whitespaces) != saved {
@@ -158,21 +187,36 @@ struct LegendPhoneSection: View {
         } header: {
             Text("Phone").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text(sysopOnly ? "Locked so only you and the head coach can read it." : "Any crew member can see it on your page.").font(AppFont.body)
+            Text(sysopOnly ? "Locked so only you and the coaches can read it." : "Any crew member can see it on your page.").font(AppFont.body)
         }
         .task { await load() }
+        // A change in coaches or in Show my email re-seals (Rep Crew's coachKeysSignature, ContactSeal.swift).
+        .onChange(of: "\(coaches.sorted())|\(hiddenEmail ?? "")") { _, _ in if loaded { Task { await save(quiet: true) } } }
     }
 
     private func load() async {
         await LegendSeal.publishMyKey()
-        guard let id = await LegendSeal.myID(),
-              let record = try? await LegendSeal.database.record(for: CKRecord.ID(recordName: "legendprofile.\(legendKey)")) else { return }
-        if let plain = record["phone"] as? String { phone = plain }
-        else if let sealed = record["sealed"] as? Data, let p = LegendSeal.open(LegendPrivate.self, sealed, as: id) { phone = p.phone ?? "" }
+        guard let id = await LegendSeal.myID() else { return }
+        let record = try? await LegendSeal.database.record(for: CKRecord.ID(recordName: "legendprofile.\(legendKey)"))
+        var opened: LegendPrivate?
+        if let sealed = record?["sealed"] as? Data { opened = LegendSeal.open(LegendPrivate.self, sealed, as: id) }
+        if let plain = record?["phone"] as? String { phone = plain } else { phone = opened?.phone ?? "" }
         saved = phone
+        loaded = true
+        // Re-seal when the readers or the hidden email changed since the last save.
+        let wanted = await LegendSeal.readers(ownerID: id, coaches: coaches)
+        let sealedTo = (record?["sealed"] as? Data).map(LegendSeal.recipients) ?? []
+        let hidden = privateFields(phone.trimmingCharacters(in: .whitespaces))
+        if hidden.isEmpty ? record?["sealed"] != nil : (sealedTo != Set(wanted.keys) || opened != hidden) {
+            await save(quiet: true)
+        }
     }
 
-    private func save() async {
+    private func privateFields(_ text: String) -> LegendPrivate {
+        LegendPrivate(phone: sysopOnly && !text.isEmpty ? text : nil, email: hiddenEmail)
+    }
+
+    private func save(quiet: Bool = false) async {
         working = true
         defer { working = false }
         guard let id = await LegendSeal.myID() else { status = "Sign in to iCloud to save your phone number."; return }
@@ -181,30 +225,32 @@ struct LegendPhoneSection: View {
         let record = (try? await LegendSeal.database.record(for: recordID)) ?? CKRecord(recordType: "LegendProfile", recordID: recordID)
         record["owner"] = id
         record["updatedAt"] = Date.now
-        if text.isEmpty {
-            record["phone"] = nil; record["sealed"] = nil
-        } else if sysopOnly {
-            guard let sealed = LegendSeal.seal(LegendPrivate(phone: text), to: await LegendSeal.readers(ownerID: id)) else {
-                status = "Couldn't lock the number on this device, so it wasn't saved."; return
-            }
-            record["phone"] = nil; record["sealed"] = sealed
+        record["phone"] = !sysopOnly && !text.isEmpty ? text : nil
+        let hidden = privateFields(text)
+        if hidden.isEmpty {
+            record["sealed"] = nil
         } else {
-            record["phone"] = text; record["sealed"] = nil
+            guard let sealed = LegendSeal.seal(hidden, to: await LegendSeal.readers(ownerID: id, coaches: coaches)) else {
+                status = "Couldn't lock it on this device, so it wasn't saved."; return
+            }
+            record["sealed"] = sealed
         }
         do {
             _ = try await LegendSeal.database.save(record)
             saved = text
-            status = text.isEmpty ? "Phone number removed." : "Saved."
+            if !quiet { status = text.isEmpty ? "Phone number removed." : "Saved." }
         } catch {
             status = "Couldn't save it: \(error.localizedDescription)"
         }
     }
 }
 
-/// A user's page: their phone — plain if they share it, unlocked if this device is a reader (them, or the Sysop).
+/// A user's page: their phone — plain if they share it, unlocked if this device is a reader (them, the Sysop, a coach) —
+/// and their hidden email, for readers only (#41).
 struct LegendPhoneRow: View {
     let legendKey: String
     @State private var phone: String?
+    @State private var email: String?
 
     var body: some View {
         Group {
@@ -212,13 +258,18 @@ struct LegendPhoneRow: View {
                 LabeledContent { Text(phone).font(AppFont.body).textSelection(.enabled) } label: { Text("Phone").font(AppFont.body) }
                     .accessibilityIdentifier("userPhone")
             }
+            if let email {
+                LabeledContent { Text(email).font(AppFont.body).textSelection(.enabled) } label: { Text("Email, coaches only").font(AppFont.body) }
+                    .accessibilityIdentifier("userSealedEmail")
+            }
         }
         .task {
             guard let record = try? await LegendSeal.database.record(for: CKRecord.ID(recordName: "legendprofile.\(legendKey)")) else { return }
-            if let plain = record["phone"] as? String { phone = plain; return }
+            if let plain = record["phone"] as? String { phone = plain }
             guard let sealed = record["sealed"] as? Data, let me = await LegendSeal.myID(),
-                  let p = LegendSeal.open(LegendPrivate.self, sealed, as: me == LegendSeal.developerID ? LegendSeal.developerID : me) else { return }
-            phone = p.phone
+                  let p = LegendSeal.open(LegendPrivate.self, sealed, as: me) else { return }
+            if phone == nil { phone = p.phone }
+            email = p.email
         }
     }
 }

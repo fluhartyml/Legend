@@ -62,7 +62,7 @@ struct CallerSettings: View {
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Email") } footer: {
-                    Text("Off, only the head coach can reach you by email.").font(AppFont.body)
+                    Text("Off, only you and the coaches can see it.").font(AppFont.body)
                 }
 
                 #if !os(tvOS)
@@ -136,7 +136,9 @@ struct CallerSettings: View {
 
                 #if !os(tvOS)
                 // REM: amber A-251: a separate phone, Sysop only by default (LegendProfile.swift, Rep Crew's container).
-                LegendPhoneSection(legendKey: me.id)
+                // REM: checklist #41 (blueprint 7.2): every coach reads it too, and a hidden email is sealed to them the same way.
+                LegendPhoneSection(legendKey: me.id, coaches: session.system?.coSysops ?? [],
+                                   hiddenEmail: me.publicEmail == nil ? email : nil)
                 #endif
 
                 Section {

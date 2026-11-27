@@ -17,7 +17,7 @@
 | 3 | Delete in ··· menu; Send to Crew shares today's results | b0b7645 | ➖ | [ ] |
 | 4 | Public/private challenges; everyone sees every board | 0bf1bc5, b1ae23c | ➖ | [ ] |
 | 5 | Ask to Join → leader Approve/Decline, notifications both ways | 798dbd3 | ➖ | [ ] |
-| 6 | Share Challenge with progress + join link | bb2e19f, ccb713c | ➖ | [ ] |
+| 6 | Share Challenge with progress + join link | bb2e19f, ccb713c | ✅ already covered (7.2): Rep Crew retired the repcrew:// link in 88735cc ("the words aren't blue"); its text is TestFlight link + Ask to Join, which Legend's Share Challenge already sends | [ ] |
 | 7 | Challenges live in iCloud; lost ones rebuild from the crew's copy | 942e74e | ➖ | [ ] |
 | 8 | Past challenges + Start Again | 58ad607 | ➖ | [ ] |
 | 9 | Start Routine; dates + last activity on rows | 37490da | ➖ | [ ] |
@@ -64,7 +64,7 @@
 | 38 | Approve applicants (head coach, or coaches when allowed); Already verified | 12fae00, e668814 | ✅ (Legend Validation) | [ ] |
 | 39 | Start Over at Next Launch (head coach long-press) | 97a8ad6 | ➖ | [ ] |
 | 40 | Real user numbers, two digits (01, 02…) | 6af6dfc, d664ca0 | ➖ | [ ] |
-| 41 | Profiles: photo, phone, email, FaceTime; Coaches-only sealed fields | 0154be9, 689c875 | ⚠️ (Legend: picture/banner, Show my email) | [ ] |
+| 41 | Profiles: photo, phone, email, FaceTime; Coaches-only sealed fields | 0154be9, 689c875 | ✅ brought over (7.2): phone "Coaches only" sealed to every coach + head coach; hidden email sealed to them too; re-seals when coaches change (LegendProfile.swift) | [ ] |
 | 42 | Profile banner + timeline (posts, YouTube, finished challenges) | b152235 | ✅ (Legend banner + personal feed) | [ ] |
 | 43 | Full-size photo view that screenshots black out | ec6b9db | ➖ | [ ] |
 | 44 | Banner above photo in profile editor (build 219) | 50fbca2 | ✅ | [ ] |
