@@ -661,3 +661,22 @@ DEFINE SCHEMA
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
     );
+
+    // ── Blueprint 1.4: everything Legend adds to a group (schedule, leaderboard switch). Keyed by the group's ID,
+    // written by its leader. Rep Crew never reads it, and Smitty's group record stays untouched.
+    RECORD TYPE GroupSettings (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        groupID         STRING QUERYABLE SEARCHABLE SORTABLE,
+        leaderID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        leaderboard     INT64,
+        updatedAt       TIMESTAMP QUERYABLE SORTABLE,
+        weekdays        LIST<INT64>,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
