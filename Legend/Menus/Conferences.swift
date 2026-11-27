@@ -190,6 +190,7 @@ private struct RepCrewGroupSection: View {
             Text("Leader").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         GroupScheduleSection(conference: conference, groupID: groupID)
+        GroupWeekPlansSection(groupID: groupID)   // Blueprint 2.2
         // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
         // challenges yet (joining is blueprint 1.5).
         Section {
@@ -259,6 +260,12 @@ private struct GroupScheduleSection: View {
                     .font(AppFont.bodyBold)
             }
             if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+            if isLeader {
+                // Blueprint 2.3: the leader plans the week from one screen.
+                NavigationLink { PlanWeekScreen(conference: conference, groupID: groupID) } label: {
+                    Label("Plan the Week", systemImage: "calendar.badge.plus").font(AppFont.bodyBold)
+                }
+            }
         } header: {
             Text("Workout Days").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {

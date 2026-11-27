@@ -37,6 +37,8 @@ enum LegendTypes {
     static let startOverDone = named("StartOverDone")
     /// Blueprint 1.4: Legend's own record from the start (Rep Crew has no such type), so it keeps its name at the changeover.
     static let groupSettings: CKRecord.RecordType = "GroupSettings"
+    /// Blueprint 2.2: a group's workout for one date. Legend's own record, keeps its name at the changeover.
+    static let dayPlan: CKRecord.RecordType = "DayPlan"
 }
 
 /// Rep Crew's real type names, for READING Smitty's records (blueprint 1.1: "Read Rep Crew's groups, read-only").

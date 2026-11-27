@@ -121,10 +121,19 @@ struct MyWeekScreen: View {
             if !myGroups.isEmpty {
                 Section {
                     ForEach(myGroups) { group in
-                        let works = groups.schedule(group.repCrewGroupID ?? "").contains(day)
-                        Label("\(group.name): \(works ? "workout day" : "rest day")",
-                              systemImage: works ? "figure.strengthtraining.traditional" : "moon.zzz.fill")
-                            .font(AppFont.bodyBold)
+                        let groupID = group.repCrewGroupID ?? ""
+                        let works = groups.schedule(groupID).contains(day)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("\(group.name): \(works ? "workout day" : "rest day")",
+                                  systemImage: works ? "figure.strengthtraining.traditional" : "moon.zzz.fill")
+                                .font(AppFont.bodyBold)
+                            // Blueprint 2.2: this week's plan for that weekday's date, when the leader posted one.
+                            if let plan = groups.plan(groupID, on: RepCrewGroups.date(weekday: day)) {
+                                if !plan.title.isEmpty { Text(plan.title).font(AppFont.bodyBold) }
+                                if !plan.exercises.isEmpty { Text(plan.exercises).font(AppFont.body).foregroundStyle(.secondary) }
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
                     }
                 } header: {
                     Text("Your Groups").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)

@@ -100,6 +100,7 @@ final class RepCrewGroups: ObservableObject {
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         await loadSettings()
+        await loadPlans()
         // The groups I'm in: my Membership records whose crewID is a group (Rep Crew myGroups()).
         if let myID {
             let mineQuery = CKQuery(recordType: RepCrewReadOnly.membership, predicate: NSPredicate(format: "memberID == %@", myID))
@@ -146,6 +147,67 @@ final class RepCrewGroups: ObservableObject {
         record["updatedAt"] = Date.now
         _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
         schedules[groupID] = weekdays
+    }
+
+    // MARK: Day plans (blueprint 2.2 / 2.3)
+    // REM: blueprint 2.2 (C-002, C-007): the leader posts a different workout per date (dayplan.<group>.<YYYY-MM-DD>).
+    // REM: My Week stays personal (MyWeek.swift REM: "your week never changes the leader's challenge"): a plan shows
+    // REM: BESIDE a member's own challenges, never replacing them. 2.3: the leader plans the week from one screen.
+
+    struct DayPlan: Equatable {
+        var title = ""
+        var exercises = ""
+        var isEmpty: Bool { title.trimmingCharacters(in: .whitespaces).isEmpty && exercises.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
+    /// group ID → date (YYYY-MM-DD) → plan, from this week's Sunday on.
+    @Published private(set) var plans: [String: [String: DayPlan]] = [:]
+
+    static func dayKey(_ date: Date) -> String {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// The date of `weekday` (1 = Sunday) in the week `offset` weeks from this one.
+    static func date(weekday: Int, weekOffset: Int = 0) -> Date {
+        let calendar = Calendar.current
+        let start = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
+        let sunday = calendar.date(byAdding: .day, value: 1 - calendar.component(.weekday, from: start), to: start) ?? start
+        return calendar.date(byAdding: .day, value: (weekday - 1) + 7 * weekOffset, to: sunday) ?? sunday
+    }
+
+    func loadPlans() async {
+        let from = Self.dayKey(Self.date(weekday: 1))
+        let query = CKQuery(recordType: LegendTypes.dayPlan, predicate: NSPredicate(format: "date >= %@", from))
+        guard let (results, _) = try? await db.records(matching: query, resultsLimit: 400) else { return }
+        var found: [String: [String: DayPlan]] = [:]
+        for record in results.compactMap({ try? $0.1.get() }) {
+            guard let groupID = record["groupID"] as? String, let date = record["date"] as? String,
+                  let leader = conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID,
+                  writer(of: record) == leader else { continue }
+            found[groupID, default: [:]][date] = DayPlan(title: record["title"] as? String ?? "", exercises: record["exercises"] as? String ?? "")
+        }
+        plans = found
+    }
+
+    func plan(_ groupID: String, on date: Date) -> DayPlan? {
+        plans[groupID]?[Self.dayKey(date)].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Leader only. Posts (or clears, when empty) the group's plan for one date.
+    func savePlan(_ groupID: String, date: Date, plan: DayPlan) async throws {
+        guard let myID, conferences.first(where: { $0.repCrewGroupID == groupID })?.leaderID == myID else { return }
+        let key = Self.dayKey(date)
+        let id = CKRecord.ID(recordName: "dayplan.\(groupID).\(key)")
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.dayPlan, recordID: id)
+        record["groupID"] = groupID
+        record["date"] = key
+        record["leaderID"] = myID
+        record["title"] = plan.title
+        record["exercises"] = plan.exercises
+        record["updatedAt"] = Date.now
+        _ = try await db.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        plans[groupID, default: [:]][key] = plan
     }
 
     /// Who's in a group: Memberships each person wrote for themselves (Rep Crew groupMembers()).

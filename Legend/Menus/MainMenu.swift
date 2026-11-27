@@ -71,6 +71,27 @@ struct MainMenu: View {
                     }
                 }
             }
+            // REM: blueprint 2.2 (C-002): "Members see the day's plan on the matching My Week sheet and on Home." Beside
+            // REM: your own challenges, never replacing them. Only groups whose leader posted a plan for today.
+            let todaysPlans = myConferences.compactMap { group -> (Conference, RepCrewGroups.DayPlan)? in
+                guard let id = group.repCrewGroupID, let plan = RepCrewGroups.shared.plan(id, on: .now) else { return nil }
+                return (group, plan)
+            }
+            if !todaysPlans.isEmpty {
+                Section {
+                    ForEach(todaysPlans, id: \.0.id) { group, plan in
+                        NavigationLink { ConferenceScreen(conference: group) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(plan.title.isEmpty ? group.name : "\(group.name): \(plan.title)").font(AppFont.bodyBold)
+                                if !plan.exercises.isEmpty { Text(plan.exercises).font(AppFont.body).foregroundStyle(.secondary) }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                } header: {
+                    Text("Today's Group Workouts").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+                }
+            }
             // REM: amber 172, his word Oct 29 (Rep Crew): "promote your challenges" — your running challenges first, above
             // REM: the menu, each with what's left today. Tap one to log reps.
             // REM: amber 177 (Rep Crew Home #6): "Join Your First Challenge" when you have none running.

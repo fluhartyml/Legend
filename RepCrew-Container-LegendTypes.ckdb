@@ -680,3 +680,23 @@ DEFINE SCHEMA
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
     );
+
+    // ── Blueprint 2.2: a group's workout for one date (YYYY-MM-DD), posted by its leader. Legend-only; named
+    // dayplan.<group ID>.<date>. Counted only when the group's leader wrote it.
+    RECORD TYPE DayPlan (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        date            STRING QUERYABLE SEARCHABLE SORTABLE,
+        exercises       STRING,
+        groupID         STRING QUERYABLE SEARCHABLE SORTABLE,
+        leaderID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        title           STRING,
+        updatedAt       TIMESTAMP QUERYABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
