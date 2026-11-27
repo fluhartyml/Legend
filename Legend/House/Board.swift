@@ -2,7 +2,14 @@
 //  Board.swift
 //  Legend
 //
-//  The board's storage: CloudKit, container iCloud.com.sandbox.playground. Written fresh, nothing from Rep Crew.
+//  The board's storage: CloudKit, container iCloud.com.accountability.dailyrepcrew (Rep Crew's). Written fresh, nothing from Rep Crew.
+//  REM: Merge blueprint 0.3 (G-001, B-002), approved 2026-11-26 via Grok: "Michael approved the Legend Merge Blueprint".
+//  Was iCloud.com.sandbox.playground. Old sandbox test data stays behind, clean start (blueprint Q2, his 11-09:
+//  "i dont want to have to make them in icloud sandbox and then have to make them in icloud repcrew all over again").
+//  ⚠️ The FIRST account to save "system" in this container becomes Sysop (SECURITY-AUDIT C3): Michael signs in first.
+//  REM: Every board type here is a name Rep Crew never uses, so nothing the board adds shows in Smitty's app
+//  (his 2026-11-26 7:11 PM: "If it's added it better not be seen by smittrys group"). The one clash, Report, is
+//  renamed BoardReport (blueprint 0.2): Rep Crew's Report has a different shape and Smitty's stay untouched.
 //  REM: his word, 2026-10-30: "no from scratch first bring over only as the element comes up with explicit concent".
 //
 //  Public database (every caller can read):
@@ -57,7 +64,7 @@ struct Caller: Identifiable, Hashable {
 }
 
 enum Board {
-    static let containerID = "iCloud.com.sandbox.playground"
+    static let containerID = "iCloud.com.accountability.dailyrepcrew"
     private static let container = CKContainer(identifier: containerID)
     private static var board: CKDatabase { container.publicCloudDatabase }
     private static var mine: CKDatabase { container.privateCloudDatabase }
@@ -1228,7 +1235,8 @@ enum Board {
     /// A user reports another user. It goes to the Sysop alone, like Contact the Sysop, so a Co-Sysop who is
     /// reported can't stand in its way.
     static func sendReport(on reported: Caller, from: String, reason: String) async throws {
-        let record = CKRecord(recordType: "Report", recordID: CKRecord.ID(recordName: "report-\(UUID().uuidString)"))
+        // REM: "BoardReport", not "Report": Rep Crew's Report is a different record (blueprint 0.2).
+        let record = CKRecord(recordType: "BoardReport", recordID: CKRecord.ID(recordName: "report-\(UUID().uuidString)"))
         record["kind"] = "report"
         record["reported"] = reported.id
         record["reportedHandle"] = reported.handle
@@ -1238,7 +1246,7 @@ enum Board {
     }
 
     static func reports() async throws -> [Report] {
-        let query = CKQuery(recordType: "Report", predicate: NSPredicate(format: "kind == %@", "report"))
+        let query = CKQuery(recordType: "BoardReport", predicate: NSPredicate(format: "kind == %@", "report"))
         let (results, _) = try await board.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
         return results.compactMap { id, result in
             guard let record = try? result.get() else { return nil }
