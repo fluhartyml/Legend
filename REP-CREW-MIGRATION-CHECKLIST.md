@@ -143,6 +143,8 @@ In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's ow
 | 86 | "Email given" must live in iCloud, not only on the phone | L491–499 | 🛡 covered by Legend: email kept in the private Account record in iCloud (`Board.saveAccount`). Verify after move. [ ] |
 
 ## 10. Builds 221–231 (added 2026-11-08)
+
+> **Blueprint 7.1 re-diff, 2026-11-27 15:5x (read-only):** Rep Crew's newest commit is still `b8c927d` (build 231, 2026-11-08), row 95. No Rep Crew change since has no row. Nothing added.
 | # | Feature | First commit | In Legend? | After move |
 |---|---|---|---|---|
 | 87 | Setup screen explains Notifications and Health before Apple asks, check mark once on (221) | 3df6ee9 | ➖ | [ ] |
