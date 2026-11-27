@@ -126,6 +126,7 @@ extension SharedChallenges {
             await subscribeToMessages(crewID: crewID, crewKey: crewKey, on: notifies(crewID))
         }
         await subscribeToJoins(crewKey: crewKey)
+        await GroupThreads.subscribe(crewKey: crewKey)   // Blueprint 4.1: invites and answers to a leader
     }
 
     /// REM: amber 279 + 277's Coach-only switch: the Head Coach (Legend's Sysop) can hear who finished today on a public
@@ -239,8 +240,28 @@ final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
 // MARK: - On a challenge's page
 
 struct CrewMessagesSection: View {
-    let challenge: SharedChallenge
+    /// The thread: a challenge's ID, or a group-to-group thread's ID (blueprint 4.2).
+    let crewID: String
+    let leaderID: String
     let crewKey: String
+    /// Blueprint 4.2: a group-to-group thread has no announcements; everyone just talks.
+    var announces = true
+    var header = "Crew Messages"
+
+    init(challenge: SharedChallenge, crewKey: String) {
+        crewID = challenge.id
+        leaderID = challenge.leaderID
+        self.crewKey = crewKey
+    }
+
+    /// Blueprint 4.2 (C-008): the shared thread between two groups, with the same list and reply code.
+    init(threadID: String, leaderID: String, crewKey: String, header: String) {
+        crewID = threadID
+        self.leaderID = leaderID
+        self.crewKey = crewKey
+        announces = false
+        self.header = header
+    }
     @EnvironmentObject private var session: Session
     @State private var messages: [CrewMessage] = []
     @State private var draft = ""
@@ -256,7 +277,7 @@ struct CrewMessagesSection: View {
     @State private var problem: String?
     @State private var notify = true
 
-    private var isLeader: Bool { challenge.leaderID == crewKey }
+    private var isLeader: Bool { announces && leaderID == crewKey }
     private var handle: String { session.me?.handle ?? "A member" }
 
     var body: some View {
@@ -298,7 +319,7 @@ struct CrewMessagesSection: View {
                         Button("Cancel Reply") { replyingTo = nil; replyAll = false; replyAllTo = nil }.font(AppFont.body).buttonStyle(.borderless)
                     }
                 }
-                TextField(replyingTo != nil || replyAll ? "Your reply" : isLeader ? "Your announcement" : "Your message to the crew",
+                TextField(replyingTo != nil || replyAll ? "Your reply" : isLeader ? "Your announcement" : announces ? "Your message to the crew" : "Your message to both groups",
                           text: $draft, axis: .vertical)
                     .font(AppFont.body)
                     .accessibilityIdentifier("crewMessageDraft")
@@ -307,7 +328,7 @@ struct CrewMessagesSection: View {
                         .accessibilityIdentifier("allowReplies")
                 }
                 Button { Task { await send() } } label: {
-                    Label(replyingTo != nil || replyAll ? "Send Reply" : isLeader ? "Send an Announcement" : "Message the Crew",
+                    Label(replyingTo != nil || replyAll ? "Send Reply" : isLeader ? "Send an Announcement" : announces ? "Message the Crew" : "Message Both Groups",
                           systemImage: isLeader && replyingTo == nil && !replyAll ? "megaphone.fill" : "paperplane.fill")
                         .font(AppFont.bodyBold)
                 }
@@ -318,18 +339,18 @@ struct CrewMessagesSection: View {
             #if !os(tvOS)
             Toggle(isOn: $notify) { Text("Notify Me").font(AppFont.bodyBold) }
                 .onChange(of: notify) { _, on in
-                    UserDefaults.standard.set(on, forKey: SharedChallenges.notifyKey(challenge.id))
-                    Task { await SharedChallenges.subscribeToMessages(crewID: challenge.id, crewKey: crewKey, on: on) }
+                    UserDefaults.standard.set(on, forKey: SharedChallenges.notifyKey(crewID))
+                    Task { await SharedChallenges.subscribeToMessages(crewID: crewID, crewKey: crewKey, on: on) }
                 }
             #endif
             if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
         } header: {
-            Text("Crew Messages").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            Text(header).font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
-        .task(id: challenge.id) {
+        .task(id: crewID) {
             UserDefaults.standard.set(handle, forKey: CrewReplies.senderNameKey)
-            notify = SharedChallenges.notifies(challenge.id)
-            await SharedChallenges.subscribeToMessages(crewID: challenge.id, crewKey: crewKey, on: notify)
+            notify = SharedChallenges.notifies(crewID)
+            await SharedChallenges.subscribeToMessages(crewID: crewID, crewKey: crewKey, on: notify)
             await load()
         }
     }
@@ -344,7 +365,7 @@ struct CrewMessagesSection: View {
     }
 
     private func load() async {
-        messages = await SharedChallenges.crewMessages(crewID: challenge.id, leaderID: challenge.leaderID, crewKey: crewKey)
+        messages = await SharedChallenges.crewMessages(crewID: crewID, leaderID: leaderID, crewKey: crewKey)
     }
 
     private func send() async {
@@ -354,7 +375,7 @@ struct CrewMessagesSection: View {
         problem = nil
         let kind: CrewMessage.Kind = replyingTo != nil ? .reply
             : isLeader && !replyAll ? (allowReplies ? .announcement : .announcementOneWay) : .message
-        if await SharedChallenges.sendMessage(text, crewID: challenge.id, kind: kind,
+        if await SharedChallenges.sendMessage(text, crewID: crewID, kind: kind,
                                               to: replyingTo?.senderID ?? CrewMessage.everyone, senderName: handle, crewKey: crewKey,
                                               replyTo: (replyingTo ?? replyAllTo)?.id) {
             draft = ""

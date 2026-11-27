@@ -193,6 +193,7 @@ private struct RepCrewGroupSection: View {
         GroupScheduleSection(conference: conference, groupID: groupID)
         GroupWeekPlansSection(groupID: groupID)   // Blueprint 2.2
         GroupLeaderboardSection(conference: conference, groupID: groupID)   // Blueprint 3.5
+        GroupThreadsSection(conference: conference, groupID: groupID)   // Blueprint 4.1 / 4.2 (C-008)
         // Blueprint 1.2 (C-003): the group's challenges; tapping one opens its board. No Ask to Join on Smitty's
         // challenges yet (joining is blueprint 1.5).
         Section {
