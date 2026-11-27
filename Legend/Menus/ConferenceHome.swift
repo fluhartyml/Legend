@@ -208,6 +208,7 @@ struct FindConferencesScreen: View {
 
     var body: some View {
         MenuFrame(page: "Find a Group") {
+            if search.isEmpty { SuggestedGroupsSection() }   // Blueprint 5.5: the matchmaking door
             Section {
                 if found.isEmpty {
                     EmptyLine(search.isEmpty ? "No groups yet." : "No group matches.", icon: "magnifyingglass")
