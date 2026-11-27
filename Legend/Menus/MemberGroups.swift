@@ -373,8 +373,15 @@ struct MemberGroupEditor: View {
     @State private var search = ""
     @State private var working = false
     @State private var note: String?
+    /// Checklist #95 (blueprint 7.2): what the screen opened with, so Back can't throw away typed work.
+    @State private var baseline: Conference?
+    @State private var askDiscard = false
 
     private var isNew: Bool { original == nil }
+    // REM: checklist #95 (Rep Crew b8c927d), his feedback on Rep Crew 221 (2026-11-08 06:30): "The group i was making
+    // REM: accidentally swiped down and dissapeared". Here it's a pushed page, so the Back button and the edge swipe did the
+    // REM: same. Once anything is typed or invited, Back asks first; an untouched page goes back as before.
+    private var changed: Bool { loaded && baseline != nil && draft != baseline }
     private var myPending: Int { groups.mine(session.myKey).filter { $0.status == .pending }.count }
     private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var invited: [String] { draft.invited ?? [] }
@@ -391,6 +398,14 @@ struct MemberGroupEditor: View {
                         .font(AppFont.body)
                 }
             } else {
+                // REM: checklist #95, his Rep Crew words: "They need to show samples beforet they get replaced by the creator".
+                // REM: The card as it will look, live, with its color and icon standing in for pictures a coach adds later.
+                Section {
+                    ConferenceCard(conference: preview).frame(height: 200).listRowInsets(EdgeInsets())
+                        .accessibilityIdentifier("memberGroupCardPreview")
+                } footer: {
+                    Text("This is a sample. A coach can add its colors and pictures.").font(AppFont.body)
+                }
                 Section {
                     TextField("Name", text: $draft.name).font(AppFont.body)
                     TextField("What it's about", text: $draft.about, axis: .vertical).font(AppFont.body).lineLimit(2...6)
@@ -415,9 +430,30 @@ struct MemberGroupEditor: View {
             }
         }
         .task {
-            if !loaded { draft = original ?? Conference(name: ""); loaded = true }
+            if !loaded { draft = original ?? Conference(name: ""); baseline = draft; loaded = true }
             roster = try? await BoardRoster.load(session)
         }
+        .navigationBarBackButtonHidden(changed)
+        .toolbar {
+            if changed {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { askDiscard = true }
+                        .font(AppFont.body)
+                        .accessibilityIdentifier("memberGroupCancel")
+                }
+            }
+        }
+        .confirmationDialog(isNew ? "Throw away this group?" : "Throw away your changes?", isPresented: $askDiscard, titleVisibility: .visible) {
+            Button(isNew ? "Throw Away Group" : "Throw Away Changes", role: .destructive) { dismiss() }
+            Button("Keep Editing", role: .cancel) {}
+        }
+    }
+
+    /// The draft as its card shows it: a stand-in name until one is typed.
+    private var preview: Conference {
+        var card = draft
+        if name.isEmpty { card.name = "Group name" }
+        return card
     }
 
     private var candidates: [BoardRoster.Person] {

@@ -155,7 +155,7 @@ In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's ow
 | 92 | "Body Metrics" instead of "Body Stats" (228) | d9b1a5d | ➖ | [ ] |
 | 93 | Inbox: a direct message opens in full (229) | 2041330 | ➖ | [ ] |
 | 94 | Find a Group: + New Group for level 11 and up (230) | f3010e4 | ⚠️ (Legend Conferences) | [ ] |
-| 95 | New Group: swipe down keeps work, Cancel asks; live card preview with samples (231) | b8c927d | ➖ | [ ] |
+| 95 | New Group: swipe down keeps work, Cancel asks; live card preview with samples (231) | b8c927d | ✅ brought over (7.2): Group Setup already had it (amber 302, autosaves); Start a Group now hides Back once you type, Cancel asks, live sample card (MemberGroups.swift) | [ ] |
 
 
 ## 11. Rep Crew TestFlight feedback fixed in Legend (added 2026-11-18)
