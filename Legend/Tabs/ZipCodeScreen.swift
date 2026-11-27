@@ -25,6 +25,9 @@ struct ZipCodeScreen: View {
     @State private var four = ""
     @State private var working = false
     @State private var note: String?
+    /// Blueprint 5.4 (D-009): the place a five-digit ZIP names, shown so the person can confirm it. Never saved.
+    @State private var place: String?
+    @State private var lookedUp = false
 
     private var zip: String? {
         guard five.count == 5 else { return nil }
@@ -59,6 +62,18 @@ struct ZipCodeScreen: View {
                     .disabled(finder.finding)
                 #endif
                 if finder.finding { ProgressView() }
+                // Blueprint 5.4: show the place found; Confirm saves only the ZIP. Michael 2026-10-26: "zip codes would
+                // also sort crew members to closer 'tribes'". No exact location is kept, and the place name isn't saved.
+                if five.count == 5 {
+                    if let place {
+                        Label(place, systemImage: "mappin.and.ellipse").font(AppFont.bodyBold)
+                            .accessibilityIdentifier("zipPlace")
+                    } else if lookedUp {
+                        Text("Couldn't find a place for that ZIP. Check the numbers.").font(AppFont.body).foregroundStyle(.secondary)
+                    } else {
+                        ProgressView()
+                    }
+                }
             } header: {
                 Text("Your ZIP code").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
@@ -72,7 +87,7 @@ struct ZipCodeScreen: View {
             Section {
                 Button { Task { await save(zip) } } label: {
                     HStack {
-                        Text("Save ZIP Code").font(AppFont.bodyBold)
+                        Text(place != nil ? "Confirm ZIP Code" : "Save ZIP Code").font(AppFont.bodyBold)
                         Spacer()
                         if working { ProgressView() }
                     }
@@ -87,6 +102,15 @@ struct ZipCodeScreen: View {
             } footer: {
                 Text(finder.problem ?? note ?? "The head coach can put crew members in groups by ZIP.").font(AppFont.body)
             }
+        }
+        .task(id: five) {
+            place = nil
+            lookedUp = false
+            guard five.count == 5 else { return }
+            try? await Task.sleep(for: .milliseconds(400))   // wait for typing to settle
+            guard !Task.isCancelled else { return }
+            place = await ZipFinder.place(for: five)
+            lookedUp = true
         }
         .onAppear {
             let saved = session.me?.zip ?? ""
@@ -182,6 +206,16 @@ final class ZipFinder: NSObject, ObservableObject, CLLocationManagerDelegate {
             self.finding = false
             self.problem = "Couldn't read your location. You can type your ZIP instead."
         }
+    }
+
+    /// Blueprint 5.4: the town and state a five-digit US ZIP names ("Cincinnati, OH"), or nil. Apple's geocoder.
+    /// REM: "from memory, not tested yet" per the 2026-10-26 thread: an answer whose ZIP doesn't match is thrown out,
+    /// REM: so a near miss never shows the wrong town.
+    static func place(for zip: String) async -> String? {
+        guard let mark = try? await CLGeocoder().geocodeAddressString("\(zip), United States").first else { return nil }
+        if let found = mark.postalCode, !found.hasPrefix(zip) { return nil }
+        let parts = [mark.locality, mark.administrativeArea].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     private func name(_ location: CLLocation) async {
