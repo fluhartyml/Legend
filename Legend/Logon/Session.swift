@@ -42,7 +42,11 @@ final class Session: ObservableObject {
     /// Sysop only: View Home As (amber 270, ViewHomeAs.swift). Every level check answers for this level while it's set.
     @Published private(set) var viewAsLevel: Int?
     /// Who you've blocked. Every screen that shows other users hides them.
-    @Published private(set) var blocked: Set<String> = []
+    @Published private(set) var blocked: Set<String> = [] {
+        // REM: merge blueprint 0.7 (D-011), 2026-11-27: one ID per person — the board and the challenges now share Rep
+        // REM: Crew's container, so a board key IS the crew key, and blocks can finally filter the shared lists.
+        didSet { SharedChallenges.hiddenKeys = hidden }
+    }
     /// Today's logon sequence hasn't run yet: it shows before Home.
     @Published private(set) var logonDue = false
     /// The survey filling "New users" when the application was read, so it counts as taken once answered.
@@ -73,7 +77,7 @@ final class Session: ObservableObject {
     /// Who follows you.
     @Published private(set) var followers: Set<String> = []
     /// Who has blocked you. You never see them, and they never see you.
-    @Published private(set) var blockedBy: Set<String> = []
+    @Published private(set) var blockedBy: Set<String> = [] { didSet { SharedChallenges.hiddenKeys = hidden } }
     /// Followers you haven't been told about yet ("so and so is following you").
     @Published private(set) var newFollowers: Set<String> = []
 

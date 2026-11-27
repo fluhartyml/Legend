@@ -16,14 +16,15 @@
 //  Public database of REP CREW's container, iCloud.com.accountability.dailyrepcrew. REM: his word 2026-11-08 21:1x: "keep
 //  using rep crews icloud container". So Legend and Rep Crew share one list of challenges and boards, its CrewChallenge
 //  and Progress types are already in Production (no deploy), and nothing moves when the work goes back to Rep Crew.
-//  IDs here are your iCloud user record name IN THAT CONTAINER (crewKey), not your Legend board key — iCloud gives each
-//  container its own. Rep Crew's own record shapes:
+//  IDs here are your iCloud user record name in that container (crewKey). REM: merge blueprint 0.7 (D-011), 2026-11-27:
+//  since the board moved into this same container (0.3), that IS your Legend board key — one ID per person.
+//  Rep Crew's own record shapes:
 //    CrewChallenge  name = crewID              title, startDay (yyyy-MM-dd), days, goals (JSON), leaderID, leaderName,
 //                                              endsAt, isPublic (0/1). Only its leader made it (checked by creator).
 //    Progress       name = crewID.memberID.day crewID, memberID, name, dayNumber, reps, complete (0/1). Only its member
 //                                              made it (checked by creator).
-//  REM: Legend's blocks are keyed by the Legend board key, which this container can't see, so they don't filter these
-//  REM: lists yet; the board shows handles and today's reps only.
+//  REM: 0.7: blocks and hides (Session.hidden) now filter these lists: a hidden person's public challenge and board row
+//  REM: don't show. (Before the move their keys came from two containers and couldn't be matched.)
 //
 
 import CloudKit
@@ -102,6 +103,9 @@ enum SharedChallenges {
     static let installLink = "https://testflight.apple.com/join/twgbfqUS"
     private static let container = CKContainer(identifier: containerID)
     static var space: CKDatabase { container.publicCloudDatabase }
+
+    /// Everyone you blocked or who blocked you (Session.hidden), kept here by Session so these lists can skip them.
+    @MainActor static var hiddenKeys: Set<String> = []
 
     /// Your iCloud user record name in Rep Crew's container; nil when iCloud isn't signed in.
     static func crewKey() async -> String? {
@@ -197,9 +201,10 @@ enum SharedChallenges {
     static func publicChallenges(crewKey: String) async -> [SharedChallenge] {
         let query = CKQuery(recordType: "CrewChallenge", predicate: NSPredicate(format: "endsAt > %@", Date.now as NSDate))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 200) else { return [] }
+        let hidden = await MainActor.run { hiddenKeys }
         return results.compactMap { try? $0.1.get() }.compactMap { record -> SharedChallenge? in
-            guard (record["isPublic"] as? Int ?? 1) != 0, let shared = shared(from: record, crewKey: crewKey)
-                  else { return nil }
+            guard (record["isPublic"] as? Int ?? 1) != 0, let shared = shared(from: record, crewKey: crewKey),
+                  !hidden.contains(shared.leaderID) else { return nil }
             return shared
         }
         .sorted { $0.startDate > $1.startDate }
@@ -240,6 +245,9 @@ enum SharedChallenges {
             board[id]?.name = "Disqualified"
             board[id]?.disqualified = true
         }
+        // REM: 0.7: a hidden person's board row doesn't show (the leader's own row stays, so the board still has an owner).
+        let hidden = await MainActor.run { hiddenKeys }
+        for id in hidden where id != challenge.leaderID { board[id] = nil }
         return board.values
             .sorted { $0.reps != $1.reps ? $0.reps > $1.reps : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }

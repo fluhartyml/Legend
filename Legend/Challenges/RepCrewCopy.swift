@@ -36,6 +36,9 @@ enum RepCrewCopy {
     private static let zone = CKRecordZone.ID(zoneName: "com.apple.coredata.cloudkit.zone", ownerName: CKCurrentUserDefaultName)
     private static var database: CKDatabase { CKContainer(identifier: SharedChallenges.containerID).privateCloudDatabase }
 
+    /// True once the challenge store and Rep Crew are the same container (blueprint 0.5): there is nothing to copy.
+    static var sameZone: Bool { ChallengeStore.containerID == SharedChallenges.containerID }
+
     /// Per person (their Rep Crew ID), like EmailVerification.verifiedOnKey.
     static func doneKey(_ crewKey: String) -> String { "repCrewCopiedOn.\(crewKey)" }
 
@@ -63,7 +66,17 @@ enum RepCrewCopy {
     @MainActor static func runIfDue(session: Session) async -> Result? {
         guard session.emailVerified, let crewKey = await SharedChallenges.crewKey(), !isDone(crewKey) else { return nil }
         NSUbiquitousKeyValueStore.default.synchronize()
-        guard !isDone(crewKey), let records = await fetchAll() else { return nil }
+        guard !isDone(crewKey) else { return nil }
+        // REM: merge blueprint 0.6 (B-003), 2026-11-27: since 0.5 the challenge store IS Rep Crew's own private zone, so
+        // REM: copying that zone into itself would only repeat every challenge. The person now opens their Rep Crew data
+        // REM: directly ("it was like he just logged onto rep crew accountability", his 2026-11-13). The name and picture
+        // REM: fill still runs: Legend's board profile and Rep Crew's Profile are different records.
+        if sameZone {
+            guard await copyProfile(crewKey: crewKey, session: session) else { return nil }
+            markDone(crewKey)
+            return Result()
+        }
+        guard let records = await fetchAll() else { return nil }
         // The name and picture first: they only fill what's empty, so a retry after a failed save changes nothing twice.
         guard await copyProfile(crewKey: crewKey, session: session) else { return nil }
         guard let context = ChallengeStore.container?.mainContext else { return nil }

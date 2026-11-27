@@ -160,7 +160,17 @@ final class RepEntry {
 }
 
 enum ChallengeStore {
-    static let containerID = "iCloud.com.sandbox.playground"
+    /// REM: merge blueprint 0.5 (G-001, B-003), 2026-11-27: personal challenges move into Rep Crew's container. His word
+    /// REM: 2026-11-08: "keep using rep crews icloud container". The private database belongs to the signed-in person, so
+    /// REM: this opens THEIR OWN Rep Crew challenges, never Smitty's. Legend's Challenge, ExerciseGoal, RepEntry and
+    /// REM: HealthMatch store the same fields as Rep Crew's (compared 2026-11-27), so no schema change.
+    static let containerID = "iCloud.com.accountability.dailyrepcrew"
+    /// REM: 0.5 — a NEW local file. The old "Challenges" store still mirrors sandbox.playground and holds the copies
+    /// REM: RepCrewCopy made; reusing it would upload those copies into the person's Rep Crew data as duplicates. It is
+    /// REM: left on disk untouched, which is also the backup the blueprint asks for before this step.
+    static let storeName = "RepCrewChallenges"
+    /// The pre-0.5 store (sandbox.playground mirror). Read-only reference; nothing opens it for writing.
+    static let oldStoreName = "Challenges"
 
     /// Opens in the person's private iCloud; falls back to this device alone if iCloud can't open it.
     /// nil when neither opens: the app shows "Couldn't open your challenges" with Try Again (ChallengeStoreGate).
@@ -181,13 +191,13 @@ enum ChallengeStore {
         if forcedFailure { return nil }
         // REM: amber 238 — HealthMatch joins (CD_HealthMatch is already in this container's Production schema).
         let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self, HealthMatch.self])
-        let synced = ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .private(containerID))
+        let synced = ModelConfiguration(storeName, schema: schema, cloudKitDatabase: .private(containerID))
         if let container = try? ModelContainer(for: schema, configurations: synced) {
             UserDefaults.standard.set(false, forKey: "challengesNotInICloud")
             return container
         }
         UserDefaults.standard.set(true, forKey: "challengesNotInICloud")
-        return try? ModelContainer(for: schema, configurations: ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .none))
+        return try? ModelContainer(for: schema, configurations: ModelConfiguration(storeName, schema: schema, cloudKitDatabase: .none))
     }
 
     /// Try Again: opens the store again if it isn't open. Returns it, or nil if it still won't open.
