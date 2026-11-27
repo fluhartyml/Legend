@@ -79,7 +79,7 @@
 |---|---|---|---|---|
 | 50 | Access levels 0–255, ranges, A–Z flags, titles | 0fd9121 | ✅ (Legend ACS, brought from Rep Crew) | [ ] |
 | 51 | Command keys: flags required / blocked per command | 1e78a7c | ✅ (Legend AccessRule) | [ ] |
-| 52 | Levels earned automatically (6, 11, 16, 55) | 1ce3a64 | ⚠️ (Legend: 6, 11 only) | [ ] |
+| 52 | Levels earned automatically (6, 11, 16, 55) | 1ce3a64 | ✅ brought over (7.2): 16 joined someone's challenge, 55 started one; Smitty's Rep Crew records count read-only (EarnedSteps.swift) | [ ] |
 | 53 | Levels snap to ranges; long-press → Set Access Level | a684369, 8126717 | ⚠️ | [ ] |
 | 54 | Coaches granted/revoked by him; trust CloudKit creator | 2fe4ff4 | ✅ (Legend Co-Sysops) | [ ] |
 | 55 | Coach Mode (god mode) at top of Settings | 3d64cd7, ee598d4 | ✅ (Legend Sysop Menu) | [ ] |
@@ -137,7 +137,7 @@ In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's ow
 ## 9. Decided but not built in Rep Crew yet (Nov 2)
 | # | Rule | Source | After move |
 |---|---|---|---|
-| 83 | Verification ladder: **11** Sign in with Apple · **12** + verified email (inbox confirm) · **13** + verified location ZIP; coach Verified separate, can override | Nov 2 1800 thread L517–588 | [ ] |
+| 83 | Verification ladder: **11** Sign in with Apple · **12** + verified email (inbox confirm) · **13** + verified location ZIP; coach Verified separate, can override | Nov 2 1800 thread L517–588 | ✅ already covered (7.2): Earned.level — ZIP from location → 13 (Access.swift `if zipVerified { return located }`); head coach's Validation is separate (VerifiedSeal) | [ ] |
 | 84 | Bonus points: 10 location, 10 email, 50 all, 100 mailing list (is 50 on top or total? open) | L602–622 | [ ] |
 | 85 | New iCloud account on the phone → start fresh (run Start Over) | L281, L360 | 🛡 covered by Legend: profile is read from iCloud by account key (`Session.enterBoard`), Sign in with Apple at every fresh launch. Verify after move. [ ] |
 | 86 | "Email given" must live in iCloud, not only on the phone | L491–499 | 🛡 covered by Legend: email kept in the private Account record in iCloud (`Board.saveAccount`). Verify after move. [ ] |

@@ -227,16 +227,21 @@ enum Earned {
     static let emailVerified = 12
     /// + ZIP code read from the phone's location (a typed ZIP doesn't count).
     static let located = 13
-    /// The Sysop validated them: Member.
+    /// The Sysop validated them, or they joined someone's challenge (checklist #52, EarnedSteps.swift): Member.
     static let member = 16
+    /// Started their own challenge: the last automatic step (Rep Crew's Moderator line, EarnedSteps.swift).
+    static let startedChallenge = 55
     static let coSysop = 250
     static let sysop = 255
 
     /// One sum for everyone (your own level, the User Editor, Conferences).
-    static func level(applied: Bool, zipVerified: Bool, emailVerified: Bool = false, sysopValidated: Bool, coSysop isCo: Bool, sysop isSysop: Bool) -> Int {
+    static func level(applied: Bool, zipVerified: Bool, emailVerified: Bool = false, sysopValidated: Bool, coSysop isCo: Bool, sysop isSysop: Bool,
+                      joined: Bool = false, led: Bool = false) -> Int {
         if isSysop { return sysop }
         if isCo { return coSysop }
-        if sysopValidated { return member }
+        // REM: checklist #52 (blueprint 7.2): Rep Crew's automatic 16 and 55 (EarnedSteps.swift).
+        if led { return startedChallenge }
+        if sysopValidated || joined { return member }
         guard applied else { return 0 }
         // REM: A-118: email alone is 12; location (with or without email) stays 13, so no one drops a level.
         if zipVerified { return located }

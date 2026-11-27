@@ -507,8 +507,9 @@ final class Session: ObservableObject {
         if emailVerified { emailVerified = await EmailBlacklist.checkIn(info: system, myKey: key, handle: me?.handle ?? "") }
         copyRepCrewOnce()
         #endif
+        let steps = await EarnedSteps.load([key], myKey: key)   // checklist #52: joined → 16, started → 55
         let earned = Earned.level(applied: me != nil, zipVerified: me?.zipVerified ?? false, emailVerified: emailVerified, sysopValidated: isValidated,
-                                  coSysop: isCoSysop, sysop: isSysop)
+                                  coSysop: isCoSysop, sysop: isSysop, joined: steps.joined.contains(key), led: steps.led.contains(key))
         level = max(earned, set.level)
         flags = SurveyFlag.combined(me?.flags ?? [], set.flags)  // GV-120: a head coach's "-FLAG" turns a survey flag off
         grantedFlags = SurveyFlag.combined([], set.flags)       // Blueprint 5.6: the head coach's flags alone

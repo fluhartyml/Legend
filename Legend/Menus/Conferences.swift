@@ -75,9 +75,11 @@ struct BoardRoster {
         let keys = callers.map(\.id)
         let access = try await Board.access(keys, sysop: system.sysop, myKey: key)
         let validated = try await Board.validated(keys, sysop: system.sysop, myKey: key)
+        let steps = await EarnedSteps.load(keys, myKey: key)   // checklist #52
         let people = callers.map { caller -> Person in
             let earned = Earned.level(applied: true, zipVerified: caller.zipVerified, sysopValidated: validated.contains(caller.id),
-                                      coSysop: system.coSysops.contains(caller.id), sysop: system.sysop == caller.id)
+                                      coSysop: system.coSysops.contains(caller.id), sysop: system.sysop == caller.id,
+                                      joined: steps.joined.contains(caller.id), led: steps.led.contains(caller.id))
             let set = access[caller.id] ?? CallerAccess()
             return Person(caller: caller, level: max(earned, set.level), flags: Set(SurveyFlag.combined(caller.flags, set.flags)))
         }

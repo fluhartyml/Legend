@@ -15,6 +15,9 @@ struct CallerRow: Identifiable, Equatable {
     var access: CallerAccess
     var bans: [Ban]
     var validated: Bool
+    /// Checklist #52: joined someone's challenge (16), started their own (55). EarnedSteps.swift.
+    var joined = false
+    var led = false
     var id: String { caller.id }
 }
 
@@ -82,7 +85,8 @@ struct UserEditor: View {
     /// The higher of what they earned and what the Sysop set.
     static func level(of row: CallerRow, system: SystemInfo?) -> Int {
         let earned = Earned.level(applied: true, zipVerified: row.caller.zipVerified, sysopValidated: row.validated,
-                                  coSysop: system?.coSysops.contains(row.id) == true, sysop: system?.sysop == row.id)
+                                  coSysop: system?.coSysops.contains(row.id) == true, sysop: system?.sysop == row.id,
+                                  joined: row.joined, led: row.led)
         return max(earned, row.access.level)
     }
 
@@ -103,8 +107,10 @@ struct UserEditor: View {
         let access = try await Board.access(keys, sysop: system.sysop, myKey: me)
         let bans = try await Board.bans(on: keys, info: system, access: access, myKey: me)
         let validated = try await Board.validated(keys, sysop: system.sysop, myKey: me)
+        let steps = await EarnedSteps.load(keys, myKey: me)   // checklist #52
         return callers.map { CallerRow(caller: $0, access: access[$0.id] ?? CallerAccess(),
-                                       bans: bans[$0.id] ?? [], validated: validated.contains($0.id)) }
+                                       bans: bans[$0.id] ?? [], validated: validated.contains($0.id),
+                                       joined: steps.joined.contains($0.id), led: steps.led.contains($0.id)) }
     }
 }
 
