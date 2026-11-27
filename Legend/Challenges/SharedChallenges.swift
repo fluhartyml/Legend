@@ -142,7 +142,7 @@ enum SharedChallenges {
         if challenge.leaderID.isEmpty { challenge.leaderID = crewKey }
         let goals = challenge.sortedGoals.map { SharedChallenge.Goal(name: $0.name, target: $0.dailyTarget, unit: $0.unit.rawValue) }
         let id = CKRecord.ID(recordName: challenge.crewID)
-        let record = (try? await space.record(for: id)) ?? CKRecord(recordType: "CrewChallenge", recordID: id)
+        let record = (try? await space.record(for: id)) ?? CKRecord(recordType: LegendTypes.crewChallenge, recordID: id)
         record["title"] = challenge.title
         record["startDay"] = day(challenge.startDate)
         record["days"] = challenge.days
@@ -166,7 +166,7 @@ enum SharedChallenges {
         let reps = challenge.allGoals.reduce(0) { $0 + $1.total(on: .now) }
         // REM: amber 217: a rebuilt challenge may not know today's split; never post lower than the board already has.
         guard !(day == challenge.restoredDay && reps < challenge.restoredRepsToday) else { return }
-        let record = CKRecord(recordType: "Progress", recordID: CKRecord.ID(recordName: "\(challenge.crewID).\(crewKey).\(day)"))
+        let record = CKRecord(recordType: LegendTypes.progress, recordID: CKRecord.ID(recordName: "\(challenge.crewID).\(crewKey).\(day)"))
         record["crewID"] = challenge.crewID
         record["memberID"] = crewKey
         record["name"] = handle
@@ -199,7 +199,7 @@ enum SharedChallenges {
 
     /// Every public challenge running or about to start, Rep Crew's included.
     static func publicChallenges(crewKey: String) async -> [SharedChallenge] {
-        let query = CKQuery(recordType: "CrewChallenge", predicate: NSPredicate(format: "endsAt > %@", Date.now as NSDate))
+        let query = CKQuery(recordType: LegendTypes.crewChallenge, predicate: NSPredicate(format: "endsAt > %@", Date.now as NSDate))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 200) else { return [] }
         let hidden = await MainActor.run { hiddenKeys }
         return results.compactMap { try? $0.1.get() }.compactMap { record -> SharedChallenge? in
@@ -226,7 +226,7 @@ enum SharedChallenges {
         var board: [String: Standing] = [challenge.leaderID: Standing(id: challenge.leaderID, name: challenge.leaderName)]
         // REM: amber 215: everyone who joined is on the board, at 0 until they log.
         for (id, name) in await members(crewID: challenge.id, crewKey: crewKey) { board[id] = Standing(id: id, name: name) }
-        let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", challenge.id, day))
+        let query = CKQuery(recordType: LegendTypes.progress, predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", challenge.id, day))
         if let (results, _) = try? await space.records(matching: query, resultsLimit: 400) {
             for record in results.compactMap({ try? $0.1.get() }) {
                 guard let member = record["memberID"] as? String, creator(of: record, crewKey: crewKey) == member else { continue }

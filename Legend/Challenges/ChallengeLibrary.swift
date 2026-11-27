@@ -24,7 +24,7 @@ import SwiftUI
 extension SharedChallenges {
     /// Every public challenge, newest first. endsAt is queryable and sortable in Rep Crew's Production schema.
     static func library(crewKey: String, moderators: Set<String>) async -> [SharedChallenge] {
-        let query = CKQuery(recordType: "CrewChallenge", predicate: NSPredicate(format: "endsAt >= %@", Date.distantPast as NSDate))
+        let query = CKQuery(recordType: LegendTypes.crewChallenge, predicate: NSPredicate(format: "endsAt >= %@", Date.distantPast as NSDate))
         query.sortDescriptors = [NSSortDescriptor(key: "endsAt", ascending: false)]
         guard var (results, cursor) = try? await space.records(matching: query, resultsLimit: 200) else { return [] }
         var records = results.compactMap { try? $0.1.get() }
@@ -57,7 +57,7 @@ extension SharedChallenges {
 
     /// Hides a challenge from the Library for everyone. The challenge itself is untouched.
     static func hideFromLibrary(_ crewID: String) async -> String? {
-        let record = CKRecord(recordType: "LibraryHidden", recordID: CKRecord.ID(recordName: "libraryHidden.\(crewID)"))
+        let record = CKRecord(recordType: LegendTypes.libraryHidden, recordID: CKRecord.ID(recordName: "libraryHidden.\(crewID)"))
         record["crewID"] = crewID
         record["hiddenAt"] = Date.now
         do {

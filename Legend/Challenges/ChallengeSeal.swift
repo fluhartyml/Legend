@@ -45,7 +45,7 @@ extension SharedChallenges {
     /// How many challenges someone finished: every day of the challenge marked complete in their own Progress records,
     /// checked against the challenge's length.
     static func finishedChallenges(_ memberID: String, crewKey: String) async -> Int {
-        let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "memberID == %@ AND complete == 1", memberID))
+        let query = CKQuery(recordType: LegendTypes.progress, predicate: NSPredicate(format: "memberID == %@ AND complete == 1", memberID))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 400) else { return 0 }
         var days: [String: Set<Int>] = [:]
         for record in results.compactMap({ try? $0.1.get() }) where creator(of: record, crewKey: crewKey) == memberID {

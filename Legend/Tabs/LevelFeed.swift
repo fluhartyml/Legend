@@ -98,7 +98,7 @@ extension SharedChallenges {
 
     /// Him, plus the coaches he granted. Grants written by anyone else don't count (Rep Crew GodMode.loadCoaches).
     static func lobbyModerators(crewKey: String) async -> Set<String> {
-        let query = CKQuery(recordType: "CoachGrant", predicate: NSPredicate(value: true))
+        let query = CKQuery(recordType: LegendTypes.coachGrant, predicate: NSPredicate(value: true))
         var found = headCoachIDs
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 200) else { return found }
         for record in results.compactMap({ try? $0.1.get() }) {
@@ -112,9 +112,9 @@ extension SharedChallenges {
     /// Every Lobby post, newest first, minus people you hid and posts he or a coach removed.
     /// A post counts only when its sender made it.
     static func lobbyPosts(crewKey: String, moderators: Set<String>) async -> [LobbyPost]? {
-        let query = CKQuery(recordType: "CrewMessage", predicate: NSPredicate(format: "crewID == %@", lobbyBoard))
+        let query = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "crewID == %@", lobbyBoard))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 300) else { return nil }
-        let removals = CKQuery(recordType: "MessageRemoval", predicate: NSPredicate(format: "crewID == %@", lobbyBoard))
+        let removals = CKQuery(recordType: LegendTypes.messageRemoval, predicate: NSPredicate(format: "crewID == %@", lobbyBoard))
         let removed: Set<String> = await {
             guard let (found, _) = try? await space.records(matching: removals, resultsLimit: 300) else { return [] }
             return Set(found.compactMap { try? $0.1.get() }
@@ -137,7 +137,7 @@ extension SharedChallenges {
     /// Shares a post to the Lobby, as Rep Crew writes one.
     static func postToLobby(_ details: LobbyPostDetails, senderName: String, crewKey: String) async -> Bool {
         guard let json = try? JSONEncoder().encode(details), let text = String(data: json, encoding: .utf8) else { return false }
-        let record = CKRecord(recordType: "CrewMessage")
+        let record = CKRecord(recordType: LegendTypes.crewMessage)
         record["crewID"] = lobbyBoard
         record["text"] = text
         record["senderID"] = crewKey
@@ -155,7 +155,7 @@ extension SharedChallenges {
             if post.senderID == crewKey {
                 _ = try await space.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: post.id)])
             } else {
-                let record = CKRecord(recordType: "MessageRemoval", recordID: CKRecord.ID(recordName: "removed.\(post.id)"))
+                let record = CKRecord(recordType: LegendTypes.messageRemoval, recordID: CKRecord.ID(recordName: "removed.\(post.id)"))
                 record["crewID"] = lobbyBoard
                 record["messageID"] = post.id
                 record["removedBy"] = crewKey

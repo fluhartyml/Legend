@@ -42,7 +42,7 @@ extension Board {
 
     /// The Sysop: this caller's next launch acts like their first login.
     static func requestStartOver(for key: String) async throws {
-        let record = (try? await startOverSpace.record(for: startOverID(key))) ?? CKRecord(recordType: "StartOver", recordID: startOverID(key))
+        let record = (try? await startOverSpace.record(for: startOverID(key))) ?? CKRecord(recordType: LegendTypes.startOver, recordID: startOverID(key))
         record["memberID"] = key
         record["requestedAt"] = Date.now
         _ = try await startOverSpace.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
@@ -56,7 +56,7 @@ extension Board {
               let requestedAt = request["requestedAt"] as? Date else { return false }
         if let done = try? await startOverSpace.record(for: startOverDoneID(myKey)), writer(of: done, myKey: myKey) == myKey,
            let handled = done["requestedAt"] as? Date, handled >= requestedAt { return false }
-        let done = (try? await startOverSpace.record(for: startOverDoneID(myKey))) ?? CKRecord(recordType: "StartOverDone", recordID: startOverDoneID(myKey))
+        let done = (try? await startOverSpace.record(for: startOverDoneID(myKey))) ?? CKRecord(recordType: LegendTypes.startOverDone, recordID: startOverDoneID(myKey))
         done["memberID"] = myKey
         done["requestedAt"] = requestedAt
         _ = try? await startOverSpace.modifyRecords(saving: [done], deleting: [], savePolicy: .changedKeys)

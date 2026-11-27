@@ -124,7 +124,7 @@ struct LogRepsIntent: AppIntent {
         let me = board.withTaps(WidgetBoardStore.taps()).me
         let db = CKContainer(identifier: WidgetBoardStore.crewContainerID).publicCloudDatabase
         let id = CKRecord.ID(recordName: "\(crewID).\(board.me.id).\(day)")
-        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: "Progress", recordID: id)
+        let record = (try? await db.record(for: id)) ?? CKRecord(recordType: LegendTypes.progress, recordID: id)
         if let posted = record["reps"] as? Int, posted > me.reps { return }
         if record["memberID"] == nil {
             record["crewID"] = crewID
@@ -189,7 +189,7 @@ struct BoardProvider: AppIntentTimelineProvider {
         }
         if fetch {
             let db = CKContainer(identifier: WidgetBoardStore.crewContainerID).publicCloudDatabase
-            let query = CKQuery(recordType: "Progress",
+            let query = CKQuery(recordType: LegendTypes.progress,
                                 predicate: NSPredicate(format: "crewID == %@ AND dayNumber == %d", board.id, day))
             if let (results, _) = try? await db.records(matching: query, desiredKeys: ["memberID", "name", "reps", "complete"],
                                                         resultsLimit: 400) {

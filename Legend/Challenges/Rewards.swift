@@ -270,7 +270,7 @@ enum Rewards {
     @MainActor
     static func workOutAwards(for challenge: Challenge, myID: String) async -> [Award]? {
         let space = SharedChallenges.space
-        let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "crewID == %@", challenge.crewID))
+        let query = CKQuery(recordType: LegendTypes.progress, predicate: NSPredicate(format: "crewID == %@", challenge.crewID))
         var records: [CKRecord] = []
         do {
             var (results, cursor) = try await space.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
@@ -329,7 +329,7 @@ enum Rewards {
 
     /// Everyone's card that its own member wrote.
     static func loadCards(crewKey: String) async -> [RewardEntry] {
-        let query = CKQuery(recordType: "CrewMessage", predicate: NSPredicate(format: "crewID == %@", board))
+        let query = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "crewID == %@", board))
         guard let (results, _) = try? await SharedChallenges.space.records(matching: query, resultsLimit: CKQueryOperation.maximumResults)
         else { return [] }
         return results.compactMap { try? $0.1.get() }.compactMap { record in
@@ -343,7 +343,7 @@ enum Rewards {
 
     private static func save(_ card: RewardCard, myID: String, name: String) async {
         guard let json = try? JSONEncoder().encode(card), let text = String(data: json, encoding: .utf8) else { return }
-        let record = CKRecord(recordType: "CrewMessage", recordID: recordID(myID))
+        let record = CKRecord(recordType: LegendTypes.crewMessage, recordID: recordID(myID))
         record["crewID"] = board
         record["text"] = text
         record["senderID"] = myID

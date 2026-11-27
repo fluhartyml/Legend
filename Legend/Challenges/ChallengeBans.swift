@@ -20,7 +20,7 @@ extension SharedChallenges {
     /// Who the leader removed from this challenge.
     static func banned(crewID: String, leaderID: String, crewKey: String) async -> Set<String> {
         guard !leaderID.isEmpty else { return [] }
-        let query = CKQuery(recordType: "CrewBan", predicate: NSPredicate(format: "crewID == %@", crewID))
+        let query = CKQuery(recordType: LegendTypes.crewBan, predicate: NSPredicate(format: "crewID == %@", crewID))
         guard let (results, _) = try? await space.records(matching: query) else { return [] }
         return Set(results.compactMap { try? $0.1.get() }
             .filter { creator(of: $0, crewKey: crewKey) == leaderID }
@@ -30,7 +30,7 @@ extension SharedChallenges {
     /// Leader only: removes someone from the challenge for good, and takes them off its approved list.
     static func ban(_ challenge: SharedChallenge, memberID: String, name: String, crewKey: String) async -> Bool {
         guard challenge.leaderID == crewKey, memberID != crewKey else { return false }
-        let record = CKRecord(recordType: "CrewBan", recordID: CKRecord.ID(recordName: "ban.\(challenge.id).\(memberID)"))
+        let record = CKRecord(recordType: LegendTypes.crewBan, recordID: CKRecord.ID(recordName: "ban.\(challenge.id).\(memberID)"))
         record["crewID"] = challenge.id
         record["memberID"] = memberID
         record["memberName"] = name

@@ -41,7 +41,7 @@ struct CrewMessage: Identifiable, Equatable {
 extension SharedChallenges {
     static func sendMessage(_ text: String, crewID: String, kind: CrewMessage.Kind, to toID: String = CrewMessage.everyone,
                             senderName: String, crewKey: String) async -> Bool {
-        let record = CKRecord(recordType: "CrewMessage")
+        let record = CKRecord(recordType: LegendTypes.crewMessage)
         record["crewID"] = crewID
         record["text"] = text
         record["senderID"] = crewKey
@@ -61,7 +61,7 @@ extension SharedChallenges {
     /// The crew's last ten messages that are yours to see: everything to all, plus replies to or from you.
     /// A message counts only when its sender made it.
     static func crewMessages(crewID: String, leaderID: String, crewKey: String) async -> [CrewMessage] {
-        let query = CKQuery(recordType: "CrewMessage", predicate: NSPredicate(format: "crewID == %@", crewID))
+        let query = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "crewID == %@", crewID))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 100) else { return [] }
         let banned = await banned(crewID: crewID, leaderID: leaderID, crewKey: crewKey)
         return results.compactMap { id, result -> CrewMessage? in
@@ -91,11 +91,11 @@ extension SharedChallenges {
             _ = try? await space.modifySubscriptions(saving: [], deleting: [crewSub])
             return
         }
-        let toAll = CKQuerySubscription(recordType: "CrewMessage",
+        let toAll = CKQuerySubscription(recordType: LegendTypes.crewMessage,
                                         predicate: NSPredicate(format: "crewID == %@ AND toID == %@", crewID, CrewMessage.everyone),
                                         subscriptionID: crewSub, options: [.firesOnRecordCreation])
         toAll.notificationInfo = messageInfo()
-        let replies = CKQuerySubscription(recordType: "CrewMessage",
+        let replies = CKQuerySubscription(recordType: LegendTypes.crewMessage,
                                           predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, CrewMessage.Kind.reply.rawValue),
                                           subscriptionID: "legend-replies", options: [.firesOnRecordCreation])
         replies.notificationInfo = messageInfo()
@@ -136,7 +136,7 @@ extension SharedChallenges {
             _ = try? await space.modifySubscriptions(saving: [], deleting: [id])
             return
         }
-        let finished = CKQuerySubscription(recordType: "CrewMessage",
+        let finished = CKQuerySubscription(recordType: LegendTypes.crewMessage,
                                            predicate: NSPredicate(format: "crewID == %@ AND kind == %@", crewID, CrewMessage.Kind.finished.rawValue),
                                            subscriptionID: id, options: [.firesOnRecordCreation])
         finished.notificationInfo = messageInfo()
@@ -151,7 +151,7 @@ extension SharedChallenges {
             _ = try? await space.modifySubscriptions(saving: [], deleting: ["legend-replies"])
             return
         }
-        let replies = CKQuerySubscription(recordType: "CrewMessage",
+        let replies = CKQuerySubscription(recordType: LegendTypes.crewMessage,
                                           predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, CrewMessage.Kind.reply.rawValue),
                                           subscriptionID: "legend-replies", options: [.firesOnRecordCreation])
         replies.notificationInfo = messageInfo()

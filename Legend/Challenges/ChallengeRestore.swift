@@ -24,13 +24,13 @@ extension SharedChallenges {
     /// Every challenge you lead or joined, as the shared space has it. Finished ones included.
     static func myChallenges(crewKey: String) async -> [SharedChallenge] {
         var found: [String: SharedChallenge] = [:]
-        let led = CKQuery(recordType: "CrewChallenge", predicate: NSPredicate(format: "leaderID == %@", crewKey))
+        let led = CKQuery(recordType: LegendTypes.crewChallenge, predicate: NSPredicate(format: "leaderID == %@", crewKey))
         if let (results, _) = try? await space.records(matching: led, resultsLimit: 200) {
             for record in results.compactMap({ try? $0.1.get() }) {
                 if let shared = shared(from: record, crewKey: crewKey) { found[shared.id] = shared }
             }
         }
-        let joined = CKQuery(recordType: "Membership", predicate: NSPredicate(format: "memberID == %@", crewKey))
+        let joined = CKQuery(recordType: LegendTypes.membership, predicate: NSPredicate(format: "memberID == %@", crewKey))
         if let (results, _) = try? await space.records(matching: joined, resultsLimit: 200) {
             let ids = results.compactMap { try? $0.1.get() }
                 .filter { creator(of: $0, crewKey: crewKey) == crewKey }
@@ -46,7 +46,7 @@ extension SharedChallenges {
 
     /// Your days on one challenge: day number → (total, every goal met).
     static func myDays(crewID: String, crewKey: String) async -> [Int: (reps: Int, complete: Bool)] {
-        let query = CKQuery(recordType: "Progress", predicate: NSPredicate(format: "crewID == %@ AND memberID == %@", crewID, crewKey))
+        let query = CKQuery(recordType: LegendTypes.progress, predicate: NSPredicate(format: "crewID == %@ AND memberID == %@", crewID, crewKey))
         guard let (results, _) = try? await space.records(matching: query, resultsLimit: 400) else { return [:] }
         var days: [Int: (reps: Int, complete: Bool)] = [:]
         for record in results.compactMap({ try? $0.1.get() }) {

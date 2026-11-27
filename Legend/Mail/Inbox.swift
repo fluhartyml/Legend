@@ -105,7 +105,7 @@ final class InboxStore: ObservableObject {
         var out: [InboxItem] = []
         let space = SharedChallenges.space
         // Replies to you, and answers to your join requests.
-        let toMe = CKQuery(recordType: "CrewMessage", predicate: NSPredicate(format: "toID == %@", crewKey))
+        let toMe = CKQuery(recordType: LegendTypes.crewMessage, predicate: NSPredicate(format: "toID == %@", crewKey))
         if let (results, _) = try? await space.records(matching: toMe, resultsLimit: 100) {
             for case let (id, .success(record)) in results {
                 guard let sender = record["senderID"] as? String, SharedChallenges.creator(of: record, crewKey: crewKey) == sender

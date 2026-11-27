@@ -62,7 +62,7 @@ extension SharedChallenges {
     @MainActor static func archive(_ challenge: Challenge, crewKey: String, handle: String) async {
         ArchivedChallenges.add(challenge.crewID)
         guard !challenge.crewID.isEmpty, challenge.leaderID == crewKey else { return }
-        let notice = CKRecord(recordType: "CrewMessage", recordID: CKRecord.ID(recordName: "closed.\(challenge.crewID)"))
+        let notice = CKRecord(recordType: LegendTypes.crewMessage, recordID: CKRecord.ID(recordName: "closed.\(challenge.crewID)"))
         notice["crewID"] = challenge.crewID
         notice["text"] = "Leader \(handle.isEmpty ? "" : handle + " ")archived this challenge."
         notice["senderID"] = crewKey

@@ -35,7 +35,7 @@ enum JoinStanding { case loading, canAsk, asked, approved, declined, banned }
 extension SharedChallenges {
     /// Sends the leader your request. Asking twice replaces the first one.
     static func askToJoin(_ challenge: SharedChallenge, crewKey: String, handle: String) async -> Bool {
-        let record = CKRecord(recordType: "JoinRequest", recordID: CKRecord.ID(recordName: "join.\(challenge.id).\(crewKey)"))
+        let record = CKRecord(recordType: LegendTypes.joinRequest, recordID: CKRecord.ID(recordName: "join.\(challenge.id).\(crewKey)"))
         record["crewID"] = challenge.id
         record["leaderID"] = challenge.leaderID
         record["requesterID"] = crewKey
@@ -59,7 +59,7 @@ extension SharedChallenges {
 
     /// Leader: requests on your challenge not answered yet. A request counts only if its requester made it.
     static func joinRequests(crewID: String, crewKey: String) async -> [JoinRequest] {
-        let query = CKQuery(recordType: "JoinRequest", predicate: NSPredicate(format: "crewID == %@", crewID))
+        let query = CKQuery(recordType: LegendTypes.joinRequest, predicate: NSPredicate(format: "crewID == %@", crewID))
         guard let (results, _) = try? await space.records(matching: query) else { return [] }
         var answered: Set<String> = []
         if let record = try? await space.record(for: CKRecord.ID(recordName: crewID)) {
@@ -87,7 +87,7 @@ extension SharedChallenges {
         } catch {
             return false
         }
-        let note = CKRecord(recordType: "CrewMessage")
+        let note = CKRecord(recordType: LegendTypes.crewMessage)
         note["crewID"] = request.crewID
         note["text"] = approve ? "You're in \(title). Open Rep Crew Accountability → Challenges to join it." : "Your request to join \(title) was declined."
         note["senderID"] = crewKey
@@ -114,7 +114,7 @@ extension SharedChallenges {
             context.insert(g)
         }
         try? context.save()
-        let record = CKRecord(recordType: "Membership", recordID: CKRecord.ID(recordName: "\(challenge.id).\(crewKey)"))
+        let record = CKRecord(recordType: LegendTypes.membership, recordID: CKRecord.ID(recordName: "\(challenge.id).\(crewKey)"))
         record["crewID"] = challenge.id
         record["leaderID"] = challenge.leaderID
         record["memberID"] = crewKey
@@ -125,7 +125,7 @@ extension SharedChallenges {
 
     /// Everyone who joined a challenge, by key → handle (for its board).
     static func members(crewID: String, crewKey: String) async -> [String: String] {
-        let query = CKQuery(recordType: "Membership", predicate: NSPredicate(format: "crewID == %@", crewID))
+        let query = CKQuery(recordType: LegendTypes.membership, predicate: NSPredicate(format: "crewID == %@", crewID))
         guard let (results, _) = try? await space.records(matching: query) else { return [:] }
         var out: [String: String] = [:]
         for record in results.compactMap({ try? $0.1.get() }) {
@@ -139,7 +139,7 @@ extension SharedChallenges {
     /// REM: Legend's own subscription IDs, so Rep Crew's subscriptions in the same container are left alone.
     static func subscribeToJoins(crewKey: String) async {
         #if !os(tvOS)
-        let asked = CKQuerySubscription(recordType: "JoinRequest", predicate: NSPredicate(format: "leaderID == %@", crewKey),
+        let asked = CKQuerySubscription(recordType: LegendTypes.joinRequest, predicate: NSPredicate(format: "leaderID == %@", crewKey),
                                         subscriptionID: "legend-join-requests", options: [.firesOnRecordCreation])
         let askedInfo = CKSubscription.NotificationInfo()
         askedInfo.titleLocalizationKey = "%1$@ asked to join"
@@ -148,7 +148,7 @@ extension SharedChallenges {
         askedInfo.alertLocalizationArgs = ["title"]
         askedInfo.soundName = "default"
         asked.notificationInfo = askedInfo
-        let answered = CKQuerySubscription(recordType: "CrewMessage",
+        let answered = CKQuerySubscription(recordType: LegendTypes.crewMessage,
                                            predicate: NSPredicate(format: "toID == %@ AND kind == %@", crewKey, "welcome"),
                                            subscriptionID: "legend-join-answers", options: [.firesOnRecordCreation])
         let answeredInfo = CKSubscription.NotificationInfo()
