@@ -28,6 +28,9 @@ enum LegendTypes {
     static let crewBan = named("CrewBan")
     static let crewChallenge = named("CrewChallenge")
     static let crewMessage = named("CrewMessage")
+    /// Blueprint 7.2: a challenge's photo strip (PhotoBoard.swift) and a leader's removal of one.
+    static let crewPhoto = named("CrewPhoto")
+    static let photoRemoval = named("PhotoRemoval")
     static let joinRequest = named("JoinRequest")
     static let libraryHidden = named("LibraryHidden")
     static let membership = named("Membership")

@@ -701,3 +701,38 @@ DEFINE SCHEMA
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
     );
+
+    // ── Blueprint 7.2 (his yes 2026-11-27 17:3x): Rep Crew's photo strip, Legend-only names (PhotoBoard.swift).
+    // Same fields, indexes and grants as Rep Crew's CrewPhoto and PhotoRemoval.
+    RECORD TYPE LegendCrewPhoto (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        crewID          STRING QUERYABLE SEARCHABLE SORTABLE,
+        image           ASSET,
+        senderID        STRING QUERYABLE SEARCHABLE SORTABLE,
+        senderName      STRING QUERYABLE SEARCHABLE SORTABLE,
+        takenAt         TIMESTAMP QUERYABLE SORTABLE,
+        thumb           ASSET,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
+    RECORD TYPE LegendPhotoRemoval (
+        "___createTime" TIMESTAMP,
+        "___createdBy"  REFERENCE,
+        "___etag"       STRING,
+        "___modTime"    TIMESTAMP,
+        "___modifiedBy" REFERENCE,
+        "___recordID"   REFERENCE QUERYABLE,
+        crewID          STRING QUERYABLE SEARCHABLE SORTABLE,
+        photoID         STRING QUERYABLE SEARCHABLE SORTABLE,
+        removedBy       STRING QUERYABLE SEARCHABLE SORTABLE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );

@@ -299,6 +299,11 @@ struct ChallengeDetail: View {
             #if !os(tvOS)
             // REM: amber 031: today's note, photo and voice memo (DayEntry.swift).
             if challenge.isActive { DayEntrySection(challenge: challenge) }
+            // REM: blueprint 7.2 (Q7): Rep Crew's photo strip — everyone in the challenge sees it (PhotoBoard.swift).
+            if !challenge.crewID.isEmpty && !crewKey.isEmpty {
+                PhotoBoardSection(crewID: challenge.crewID, leaderID: challenge.leaderID.isEmpty ? crewKey : challenge.leaderID,
+                                  title: challenge.title, canAdd: !challenge.isFinished)
+            }
             #endif
             #if !os(tvOS)
             if challenge.isFinished {
