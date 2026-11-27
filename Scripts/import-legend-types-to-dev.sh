@@ -15,7 +15,7 @@ for t in $(/usr/bin/grep -oE 'RECORD TYPE [A-Za-z_]+' RepCrew-Container-LegendTy
   if /usr/bin/grep -qE "RECORD TYPE $t \(" "$BACKUP"; then echo "STOP: $t already in Dev"; exit 1; fi
 done
 MERGED="Schema-Backups/dailyrepcrew-Development-$STAMP-plus-Legend.ckdb"
-{ /usr/bin/cat "$BACKUP"; echo; /usr/bin/grep -v '^DEFINE SCHEMA' RepCrew-Container-LegendTypes.ckdb; } > "$MERGED"
+{ /bin/cat "$BACKUP"; echo; /usr/bin/grep -v '^DEFINE SCHEMA' RepCrew-Container-LegendTypes.ckdb; } > "$MERGED"
 /usr/bin/xcrun cktool validate-schema --team-id "$TEAM" --container-id "$C" --environment development --file "$MERGED"
 /usr/bin/xcrun cktool import-schema --team-id "$TEAM" --container-id "$C" --environment development --file "$MERGED"
 echo "imported into DEVELOPMENT: $MERGED"
