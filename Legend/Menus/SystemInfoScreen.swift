@@ -30,6 +30,9 @@ struct SystemInfoScreen: View {
     @State private var working = false
     @State private var note: String?
     @State private var problem: String?
+    @State private var confirmingMove = false
+    @State private var moving = false
+    @State private var moveNote: String?
 
     var body: some View {
         MenuFrame(page: "System Settings") {
@@ -95,6 +98,29 @@ struct SystemInfoScreen: View {
                     Text(backgroundNote ?? "On, the Welcome picture fills the whole Welcome Screen, and its words and buttons sit on frosted glass so they stay readable. Off, the picture shows above the words.")
                         .font(AppFont.body)
                 }
+                // REM: merge blueprint 0.4 (BoardMove.swift): the head coach's one-time copy of the earlier test setup.
+                // Labeled by what it does to you, and it says what it replaces before it runs.
+                Section {
+                    Button { confirmingMove = true } label: {
+                        HStack {
+                            Text("Bring Over Earlier Settings").font(AppFont.bodyBold)
+                            Spacer()
+                            if moving { ProgressView() }
+                        }
+                    }
+                    .disabled(moving)
+                    .confirmationDialog("Bring over your earlier settings?", isPresented: $confirmingMove, titleVisibility: .visible) {
+                        Button("Bring Them Over") { Task { await bringOver() } }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Your system settings, menus, logon steps, security levels, groups, surveys, pictures and events from the earlier test copy replace the ones here. Coaches, invite lists and each person's settings start fresh.")
+                    }
+                } header: {
+                    Text("Earlier test copy").font(AppFont.body)
+                } footer: {
+                    Text(moveNote ?? "Copies the setup you made in the earlier test copy. The earlier copy is left as it was.")
+                        .font(AppFont.body)
+                }
                 // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
                 Section {
                     BuildStampText()
@@ -143,6 +169,26 @@ struct SystemInfoScreen: View {
             backgroundNote = Board.explain(error)
             shuttleBackground = !on
         }
+    }
+
+    private func bringOver() async {
+        moving = true
+        moveNote = nil
+        do {
+            let done = try await BoardMove.bringOver()
+            if let key = session.myKey, let info = try await Board.systemInfo(myKey: key) {
+                session.systemChanged(info)
+                name = info.name
+                sysopName = info.sysopName
+                webAddress = info.webAddress
+                shuttleText = info.shuttleText
+                tagline = info.tagline
+            }
+            moveNote = "Brought over: " + done.joined(separator: "; ") + ". Pictures show at your next sign-in."
+        } catch {
+            moveNote = (error as? BoardMove.MoveError)?.errorDescription ?? Board.explain(error)
+        }
+        moving = false
     }
 
     private func save() async {
