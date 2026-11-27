@@ -187,6 +187,8 @@ extension SharedChallenges {
 final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
     static let shared = CrewReplies()
     static let category = "LEGEND_CREW_MESSAGE"
+    /// Checklist #62: announcements to all crews take no replies, so their category has no actions.
+    static let oneWayCategory = "LEGEND_ALL_CREWS"
     static let senderNameKey = "legend-crew-sender-name"
 
     /// Called once at launch (LegendApp).
@@ -204,6 +206,7 @@ final class CrewReplies: NSObject, UNUserNotificationCenterDelegate {
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [reply, replyAll], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: MessageCenter.category, actions: [replyToNote], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.oneWayCategory, actions: [], intentIdentifiers: [], options: []),
         ])
         #endif
     }
@@ -294,6 +297,7 @@ struct CrewMessagesSection: View {
                             Image(systemName: "megaphone.fill").accessibilityLabel("Announcement")
                         }
                         Text(message.senderID == crewKey ? "You" : message.senderName).font(AppFont.bodyBold)
+                        if message.isToAllCrews { Text("· to all crews").font(AppFont.body).foregroundStyle(.secondary) }
                         if message.kind == .reply { Text("· reply").font(AppFont.body).foregroundStyle(.secondary) }
                         if message.kind == .finished { Text("🏁").accessibilityLabel("Finished today") }
                         Spacer()
@@ -365,7 +369,11 @@ struct CrewMessagesSection: View {
     }
 
     private func load() async {
-        messages = await SharedChallenges.crewMessages(crewID: crewID, leaderID: leaderID, crewKey: crewKey)
+        let crew = await SharedChallenges.crewMessages(crewID: crewID, leaderID: leaderID, crewKey: crewKey)
+        // REM: checklist #62: a coach's announcement to all crews shows on every challenge (not on group-to-group threads).
+        guard announces, let system = session.system else { messages = crew; return }
+        let all = await SharedChallenges.allCrewsMessages(officers: Set([system.sysop] + system.coSysops), crewKey: crewKey)
+        messages = (crew + all).sorted { $0.sentAt > $1.sentAt }
     }
 
     private func send() async {

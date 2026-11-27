@@ -120,6 +120,12 @@ final class InboxStore: ObservableObject {
                                      senderName: record["senderName"] as? String ?? "", canReply: true))
             }
         }
+        // REM: checklist #62: a coach's announcement to all crews, once (not once per challenge).
+        for message in await SharedChallenges.allCrewsMessages(officers: AllCrews.officers, crewKey: crewKey) where message.senderID != crewKey {
+            out.append(InboxItem(id: message.id, kind: .announcement, title: "📣 \(message.senderName) · to all crews",
+                                 detail: message.text, date: message.sentAt, crewID: message.crewID,
+                                 senderID: message.senderID, senderName: message.senderName, canReply: false))
+        }
         // Your challenges: their announcements, and requests to join the ones you lead.
         let challenges = (try? ChallengeStore.container?.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
         for challenge in challenges where !challenge.crewID.isEmpty && !challenge.isFinished {

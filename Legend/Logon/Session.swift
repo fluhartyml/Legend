@@ -517,6 +517,9 @@ final class Session: ObservableObject {
         title = set.title
         await MemberGroups.shared.refresh(self)   // Legend 202: who joined which group, and member groups
         await RepCrewGroups.shared.refresh()      // Blueprint 1.1: Rep Crew's groups, read-only
+        // Checklist #62: who may announce to all crews, and this device's notification for it.
+        AllCrews.officers = Set([system.sysop] + system.coSysops)
+        await SharedChallenges.subscribeToAllCrews(officers: [system.sysop] + system.coSysops)
     }
 
     #if !os(tvOS)

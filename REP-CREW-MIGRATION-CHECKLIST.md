@@ -93,7 +93,7 @@
 | # | Feature | First commit | In Legend? | After move |
 |---|---|---|---|---|
 | 61 | Crew messages, announcements, Reply / Reply All from notification | 88e220b, 63134f1 | ➖ | [ ] |
-| 62 | Coach announcements; Announce to All Crews; Allow replies switch | 452ed90, d8b4b28 | ⚠️ (Legend logon announcements) | [ ] |
+| 62 | Coach announcements; Announce to All Crews; Allow replies switch | 452ed90, d8b4b28 | ✅ brought over (7.2): Coach Mode → Announce to All Crews (one way, every challenge + Inbox, "Coach announcements" switch); Allow Replies was already in (amber 272) | [ ] |
 | 63 | Must-read announcements, can expire | d0797d9, e413800 | ⚠️ | [ ] |
 | 64 | Inbox: replies, announcements, invites, requests, applications; unread badge + dots | b06157c, 41fe5b8, 0956c57 | ➖ | [ ] |
 | 65 | Direct messages to a member's Inbox | 130d486 | ➖ | [ ] |

@@ -21,6 +21,8 @@ enum LegendAlerts {
     static let replies = "legend-replies"
     static let joinRequests = "legend-join-requests"
     static let joinAnswers = "legend-join-answers"
+    /// Checklist #62: a coach's announcement to all crews (AllCrewsAnnouncement.swift). On by default, as in Rep Crew.
+    static let allCrews = "legend-all-crews"
     private static let offKey = "legend-alerts-off"
 
     static func isOn(_ id: String) -> Bool { !off.contains(id) }
@@ -68,6 +70,7 @@ struct NotificationChoicesScreen: View {
                     if let me = session.myKey { Task { await MessageCenter.setAlerts(on, myKey: me) } }
                 })) { Text("Messages from members").font(AppFont.body) }
                 Toggle(isOn: generalBinding(LegendAlerts.joinAnswers)) { Text("Answers to your requests").font(AppFont.body) }
+                Toggle(isOn: generalBinding(LegendAlerts.allCrews)) { Text("Coach announcements").font(AppFont.body) }
                 if leadsOne {
                     Toggle(isOn: generalBinding(LegendAlerts.joinRequests)) { Text("Join requests").font(AppFont.body) }
                 }
@@ -134,6 +137,8 @@ struct NotificationChoicesScreen: View {
             Task {
                 if id == LegendAlerts.replies {
                     await SharedChallenges.setReplyAlerts(on, crewKey: crewKey)
+                } else if id == LegendAlerts.allCrews {
+                    await SharedChallenges.subscribeToAllCrews(officers: Array(AllCrews.officers))
                 } else {
                     await SharedChallenges.subscribeToJoins(crewKey: crewKey)
                 }
