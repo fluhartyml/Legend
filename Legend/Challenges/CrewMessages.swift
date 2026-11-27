@@ -33,6 +33,9 @@ struct CrewMessage: Identifiable, Equatable {
     let kind: Kind
     let toID: String
     let sentAt: Date
+    /// Blueprint 3.3 (Question 8, his "Add it please yes" 2026-11-27 13:59): the comment this one answers, so a reply
+    /// shows under it. Nil on everything else and on messages sent before.
+    var replyTo: String? = nil
 
     static let everyone = "all"
     var canReply: Bool { kind != .announcementOneWay }
@@ -40,8 +43,9 @@ struct CrewMessage: Identifiable, Equatable {
 
 extension SharedChallenges {
     static func sendMessage(_ text: String, crewID: String, kind: CrewMessage.Kind, to toID: String = CrewMessage.everyone,
-                            senderName: String, crewKey: String) async -> Bool {
+                            senderName: String, crewKey: String, replyTo: String? = nil) async -> Bool {
         let record = CKRecord(recordType: LegendTypes.crewMessage)
+        if let replyTo { record["replyTo"] = replyTo }   // Blueprint 3.3
         record["crewID"] = crewID
         record["text"] = text
         record["senderID"] = crewKey
@@ -71,7 +75,8 @@ extension SharedChallenges {
             return CrewMessage(id: id.recordName, crewID: crewID, text: record["text"] as? String ?? "",
                                senderID: sender, senderName: record["senderName"] as? String ?? "",
                                kind: kind, toID: record["toID"] as? String ?? CrewMessage.everyone,
-                               sentAt: record["sentAt"] as? Date ?? record.creationDate ?? .distantPast)
+                               sentAt: record["sentAt"] as? Date ?? record.creationDate ?? .distantPast,
+                               replyTo: record["replyTo"] as? String)
         }
         .filter { $0.toID == CrewMessage.everyone || $0.toID == crewKey || $0.senderID == crewKey }
         .sorted { $0.sentAt > $1.sentAt }
@@ -243,6 +248,8 @@ struct CrewMessagesSection: View {
     @State private var replyingTo: CrewMessage?
     /// Reply All: a message to everyone, never an announcement, even from the leader.
     @State private var replyAll = false
+    /// Blueprint 3.3: the message a Reply All answers, so it shows under it too.
+    @State private var replyAllTo: CrewMessage?
     /// REM: amber 272 (Rep Crew 452ed90): the leader's Allow Replies switch; off sends a one-way announcement.
     @State private var allowReplies = true
     @State private var sending = false
@@ -257,7 +264,9 @@ struct CrewMessagesSection: View {
             if messages.isEmpty {
                 EmptyLine("No messages yet.", icon: "bubble.left")
             }
-            ForEach(messages) { message in
+            // REM: blueprint 3.3 (C-007): replies sit under the comment they answer (replyTo), indented; the rest by time.
+            ForEach(threaded, id: \.message.id) { item in
+                let message = item.message
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         if message.kind == .announcement || message.kind == .announcementOneWay {
@@ -273,19 +282,20 @@ struct CrewMessagesSection: View {
                     if message.canReply && message.senderID != crewKey {
                         HStack(spacing: 20) {
                             Button("Reply") { replyingTo = message; replyAll = false }.font(AppFont.bodyBold)
-                            Button("Reply All") { replyingTo = nil; replyAll = true }.font(AppFont.bodyBold)
+                            Button("Reply All") { replyingTo = nil; replyAll = true; replyAllTo = message }.font(AppFont.bodyBold)
                         }
                         .buttonStyle(.borderless)
                     }
                 }
                 .padding(.vertical, 4)
+                .padding(.leading, item.isReply ? 24 : 0)
             }
             VStack(alignment: .leading, spacing: 8) {
                 if replyingTo != nil || replyAll {
                     HStack {
                         Text(replyingTo.map { "Reply to \($0.senderName)" } ?? "Reply All").font(AppFont.body).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Cancel Reply") { replyingTo = nil; replyAll = false }.font(AppFont.body).buttonStyle(.borderless)
+                        Button("Cancel Reply") { replyingTo = nil; replyAll = false; replyAllTo = nil }.font(AppFont.body).buttonStyle(.borderless)
                     }
                 }
                 TextField(replyingTo != nil || replyAll ? "Your reply" : isLeader ? "Your announcement" : "Your message to the crew",
@@ -324,6 +334,15 @@ struct CrewMessagesSection: View {
         }
     }
 
+    /// Newest first, each followed by its replies (oldest reply first). A reply whose comment isn't shown stands alone.
+    private var threaded: [(message: CrewMessage, isReply: Bool)] {
+        let ids = Set(messages.map(\.id))
+        let tops = messages.filter { $0.replyTo == nil || !ids.contains($0.replyTo!) }
+        return tops.flatMap { top in
+            [(top, false)] + messages.filter { $0.replyTo == top.id }.sorted { $0.sentAt < $1.sentAt }.map { ($0, true) }
+        }
+    }
+
     private func load() async {
         messages = await SharedChallenges.crewMessages(crewID: challenge.id, leaderID: challenge.leaderID, crewKey: crewKey)
     }
@@ -336,10 +355,12 @@ struct CrewMessagesSection: View {
         let kind: CrewMessage.Kind = replyingTo != nil ? .reply
             : isLeader && !replyAll ? (allowReplies ? .announcement : .announcementOneWay) : .message
         if await SharedChallenges.sendMessage(text, crewID: challenge.id, kind: kind,
-                                              to: replyingTo?.senderID ?? CrewMessage.everyone, senderName: handle, crewKey: crewKey) {
+                                              to: replyingTo?.senderID ?? CrewMessage.everyone, senderName: handle, crewKey: crewKey,
+                                              replyTo: (replyingTo ?? replyAllTo)?.id) {
             draft = ""
             replyingTo = nil
             replyAll = false
+            replyAllTo = nil
             await load()
         } else {
             problem = "That didn't send. Check iCloud in Settings and try again."

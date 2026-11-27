@@ -73,6 +73,7 @@ DEFINE SCHEMA
         text            STRING QUERYABLE SEARCHABLE SORTABLE,
         title           STRING QUERYABLE SEARCHABLE SORTABLE,
         toID            STRING QUERYABLE SEARCHABLE SORTABLE,
+        replyTo         STRING QUERYABLE SEARCHABLE SORTABLE,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
         GRANT READ TO "_world"
