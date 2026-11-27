@@ -184,6 +184,7 @@ private struct RepCrewGroupSection: View {
     @ObservedObject private var groups = RepCrewGroups.shared
 
     var body: some View {
+        GroupTodaySection(groupID: groupID)   // Blueprint 3.4: the page opens on who checked off today.
         Section {
             Label(conference.leaderName ?? "Crew leader", systemImage: "star.fill").font(AppFont.bodyBold)
         } header: {
@@ -224,6 +225,53 @@ private struct RepCrewGroupSection: View {
                 .font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
         .task { await groups.loadMembers(groupID) }
+    }
+}
+
+/// Blueprint 3.4 (C-006, C-007): first on a group's page, for every member: who has checked off today on each of the
+/// group's running challenges. Same text and load as the leader's Home section (CrewLeaderSection.swift).
+private struct GroupTodaySection: View {
+    let groupID: String
+    @ObservedObject private var groups = RepCrewGroups.shared
+    /// challenge ID → (who's done today, how many are on the board).
+    @State private var today: [String: (done: [String], total: Int)] = [:]
+
+    private var running: [SharedChallenge] { (groups.challenges[groupID] ?? []).filter { $0.dayNumber != nil } }
+
+    var body: some View {
+        Section {
+            if groups.challenges[groupID] == nil {
+                ProgressView()
+            } else if running.isEmpty {
+                EmptyLine("No challenge running today.", icon: "flag")
+            }
+            ForEach(running) { challenge in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(challenge.title).font(AppFont.bodyBold)
+                    Text(text(challenge)).font(AppFont.body).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            Text("Today").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+        }
+        .task(id: running.map(\.id).joined()) { await load() }
+    }
+
+    private func text(_ challenge: SharedChallenge) -> String {
+        guard let found = today[challenge.id] else { return "Checking today's board…" }
+        if found.done.isEmpty { return "No one has finished today yet · \(found.total) on the board" }
+        return "\(found.done.count) of \(found.total) done today: \(found.done.joined(separator: ", "))"
+    }
+
+    private func load() async {
+        guard let key = await SharedChallenges.crewKey() else { return }
+        for challenge in running {
+            guard let day = challenge.dayNumber else { continue }
+            let rows = await SharedChallenges.standings(challenge, day: day, crewKey: key).filter { !$0.disqualified }
+            today[challenge.id] = (rows.filter(\.complete).map { $0.name.isEmpty ? "A member" : $0.name }, rows.count)
+        }
     }
 }
 
