@@ -96,7 +96,7 @@ struct NotificationChoicesScreen: View {
         }
         .task {
             crewKey = await SharedChallenges.crewKey()
-            let all = (try? ChallengeStore.container.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
+            let all = (try? ChallengeStore.container?.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
             challenges = all.filter { !$0.crewID.isEmpty && !$0.isFinished }.sorted { $0.title < $1.title }
             if session.isSysop, let crewKey {
                 let mine = Set(all.map(\.crewID))

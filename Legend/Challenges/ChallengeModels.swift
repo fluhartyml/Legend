@@ -163,7 +163,22 @@ enum ChallengeStore {
     static let containerID = "iCloud.com.sandbox.playground"
 
     /// Opens in the person's private iCloud; falls back to this device alone if iCloud can't open it.
-    static let container: ModelContainer = {
+    /// nil when neither opens: the app shows "Couldn't open your challenges" with Try Again (ChallengeStoreGate).
+    /// REM: merge blueprint 0.8b (C-009): this was `fatalError("Legend couldn't open its challenges")`, the only hard
+    /// crash call in Legend. A store that won't open is now a screen, never a crash.
+    @MainActor static private(set) var container: ModelContainer? = open()
+
+    /// Test switch for the 0.8b done check: launch with -ForceChallengeStoreFailure on a Debug build.
+    private static var forcedFailure: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-ForceChallengeStoreFailure")
+        #else
+        return false
+        #endif
+    }
+
+    private static func open() -> ModelContainer? {
+        if forcedFailure { return nil }
         // REM: amber 238 — HealthMatch joins (CD_HealthMatch is already in this container's Production schema).
         let schema = Schema([Challenge.self, ExerciseGoal.self, RepEntry.self, HealthMatch.self])
         let synced = ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .private(containerID))
@@ -172,10 +187,12 @@ enum ChallengeStore {
             return container
         }
         UserDefaults.standard.set(true, forKey: "challengesNotInICloud")
-        do {
-            return try ModelContainer(for: schema, configurations: ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .none))
-        } catch {
-            fatalError("Legend couldn't open its challenges: \(error)")
-        }
-    }()
+        return try? ModelContainer(for: schema, configurations: ModelConfiguration("Challenges", schema: schema, cloudKitDatabase: .none))
+    }
+
+    /// Try Again: opens the store again if it isn't open. Returns it, or nil if it still won't open.
+    @MainActor static func reopen() -> ModelContainer? {
+        if container == nil { container = open() }
+        return container
+    }
 }

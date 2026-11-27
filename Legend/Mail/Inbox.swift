@@ -121,7 +121,7 @@ final class InboxStore: ObservableObject {
             }
         }
         // Your challenges: their announcements, and requests to join the ones you lead.
-        let challenges = (try? ChallengeStore.container.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
+        let challenges = (try? ChallengeStore.container?.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
         for challenge in challenges where !challenge.crewID.isEmpty && !challenge.isFinished {
             let messages = await SharedChallenges.crewMessages(crewID: challenge.crewID, leaderID: challenge.leaderID, crewKey: crewKey)
             for message in messages where (message.kind == .announcement || message.kind == .announcementOneWay) && message.senderID != crewKey {
@@ -347,7 +347,7 @@ private struct LetterReader: View {
     }
 
     private func alreadyYours(_ crewID: String) -> Bool {
-        let context = ChallengeStore.container.mainContext
+        guard let context = ChallengeStore.container?.mainContext else { return false }
         let mine = (try? context.fetch(FetchDescriptor<Challenge>(predicate: #Predicate { $0.crewID == crewID }))) ?? []
         return !mine.isEmpty
     }
@@ -356,9 +356,9 @@ private struct LetterReader: View {
     private func accept() async {
         guard let invite else { return }
         working = true
-        if !alreadyYours(invite.id), let key = await SharedChallenges.crewKey() {
+        if !alreadyYours(invite.id), let key = await SharedChallenges.crewKey(), let context = ChallengeStore.container?.mainContext {
             await SharedChallenges.join(invite, crewKey: key, handle: session.me?.handle ?? "",
-                                        context: ChallengeStore.container.mainContext)
+                                        context: context)
         }
         thanked = alreadyYours(invite.id)
         problem = thanked ? nil : "Couldn't accept it right now. Check your connection and try again."

@@ -116,7 +116,7 @@ extension SharedChallenges {
     @MainActor static func subscribeAllCrews() async {
         guard !subscribedAll, let crewKey = await crewKey() else { return }
         subscribedAll = true
-        let all = (try? ChallengeStore.container.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
+        let all = (try? ChallengeStore.container?.mainContext.fetch(FetchDescriptor<Challenge>())) ?? []
         for crewID in Set(all.filter { !$0.crewID.isEmpty && !$0.isFinished }.map(\.crewID)) {
             await subscribeToMessages(crewID: crewID, crewKey: crewKey, on: notifies(crewID))
         }

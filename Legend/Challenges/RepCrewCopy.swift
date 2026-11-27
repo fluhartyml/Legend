@@ -66,7 +66,7 @@ enum RepCrewCopy {
         guard !isDone(crewKey), let records = await fetchAll() else { return nil }
         // The name and picture first: they only fill what's empty, so a retry after a failed save changes nothing twice.
         guard await copyProfile(crewKey: crewKey, session: session) else { return nil }
-        let context = ChallengeStore.container.mainContext
+        guard let context = ChallengeStore.container?.mainContext else { return nil }
         let result: Result
         do {
             result = try merge(records, into: context)

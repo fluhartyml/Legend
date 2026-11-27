@@ -26,14 +26,16 @@ struct LegendApp: App {
         WindowGroup {
             // REM: the logon sequence comes first (Shuttle, then the Application for new callers), then the five tabs.
             // His word, 2026-10-30: "lets get legend working on its own". Welcome screens aren't built yet.
-            LogonGate()
-                #if !os(tvOS)
-                // REM: A-233: a tap on the widget opens its challenge once the tabs are up (WidgetSync.swift).
-                .onOpenURL { WidgetLink.shared.open($0) }
-                #endif
+            // REM: amber 211: challenges live in your private iCloud (ChallengeModels.swift). Blueprint 0.8b: if the
+            // store won't open, ChallengeStoreGate shows a Try Again screen instead of the app crashing.
+            ChallengeStoreGate {
+                LogonGate()
+                    #if !os(tvOS)
+                    // REM: A-233: a tap on the widget opens its challenge once the tabs are up (WidgetSync.swift).
+                    .onOpenURL { WidgetLink.shared.open($0) }
+                    #endif
+            }
         }
-        // REM: amber 211: challenges live in your private iCloud (ChallengeModels.swift).
-        .modelContainer(ChallengeStore.container)
         #if os(macOS)
         // REM: the Mac window opened short enough to crush the Shuttle's hero (his screen, build 29).
         .defaultSize(width: 760, height: 1000)

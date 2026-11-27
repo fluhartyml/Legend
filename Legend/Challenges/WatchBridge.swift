@@ -59,7 +59,7 @@ final class WatchBridge: NSObject, WCSessionDelegate {
     private func logSet(_ info: [String: Any]) async {
         guard let id = (info["goalID"] as? String).flatMap(Self.decode),
               let count = info["reps"] as? Int, count > 0 else { return }
-        let context = ChallengeStore.container.mainContext
+        guard let context = ChallengeStore.container?.mainContext else { return }
         guard let goal = context.model(for: id) as? ExerciseGoal, let challenge = goal.challenge else { return }
         let end = (info["at"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? .now
         let entry = RepEntry(count: count, loggedAt: end)
