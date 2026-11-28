@@ -30,14 +30,14 @@ struct LegendWatchApp: App {
 struct WatchText: ViewModifier {
     enum Style { case body, bodyBold, bigNumber }
     let style: Style
-    @ScaledMetric(relativeTo: .body) private var body18: CGFloat = 18
-    @ScaledMetric(relativeTo: .title) private var big40: CGFloat = 40
+    // REM: ⛔ his 11-21 word: "apple human interface guidelines takes precidence" over 18 pt; his "yes fix 1 through 5"
+    // REM: 11-28 (HIG survey item 3): the Watch's own text styles, which follow its text-size setting.
 
     func body(content: Content) -> some View {
         switch style {
-        case .body: content.font(.system(size: body18))
-        case .bodyBold: content.font(.system(size: body18, weight: .semibold))
-        case .bigNumber: content.font(.system(size: big40, weight: .bold, design: .rounded))
+        case .body: content.font(.body)
+        case .bodyBold: content.font(.body.weight(.semibold))
+        case .bigNumber: content.font(.system(.largeTitle, design: .rounded, weight: .bold))
         }
     }
 }

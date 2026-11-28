@@ -70,7 +70,7 @@ struct SurveyResults: View {
     private func results(for question: SurveyQuestion, in responses: [[SurveyAnswer]]) -> some View {
         let given = responses.compactMap { $0.first { $0.question == question.prompt }?.answer }
         if given.isEmpty {
-            EmptyLine("No answers yet.", icon: "list.bullet.clipboard", font: SurveyFont.body)
+            EmptyLine("No answers yet.", icon: "list.bullet.clipboard")
         } else {
             switch question.kind {
             case .pickOne, .pickSeveral:
@@ -78,7 +78,7 @@ struct SurveyResults: View {
             case .number:
                 let values = given.compactMap(number)
                 if values.isEmpty {
-                    EmptyLine("No numbers yet.", icon: "number", font: SurveyFont.body)
+                    EmptyLine("No numbers yet.", icon: "number")
                 } else {
                     LabeledContent("Average", value: format(values.reduce(0, +) / Double(values.count))).font(SurveyFont.body)
                     LabeledContent("Lowest", value: format(values.min() ?? 0)).font(SurveyFont.body)
@@ -128,7 +128,7 @@ struct SurveyResults: View {
             }
             .font(SurveyFont.body)
             if points.isEmpty {
-                EmptyLine("Nobody has answered both yet.", icon: "square.grid.2x2", font: SurveyFont.body)
+                EmptyLine("Nobody has answered both yet.", icon: "square.grid.2x2")
             } else {
                 ScatterPlot(points: points, xTitle: xQuestion.prompt, yTitle: yQuestion.prompt)
             }

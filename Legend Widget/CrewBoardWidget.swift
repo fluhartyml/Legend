@@ -256,7 +256,7 @@ struct BoardWidgetView: View {
                 Spacer(minLength: 0)
                 if entry.checked.count > 1 {
                     Button(intent: NextBoardIntent(checked: entry.checked)) {
-                        Image(systemName: "chevron.right.circle.fill").font(.system(size: 24))
+                        Image(systemName: "chevron.right.circle.fill").font(.title2)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Next board")

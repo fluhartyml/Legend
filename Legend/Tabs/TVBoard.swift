@@ -23,11 +23,12 @@
 import SwiftData
 import SwiftUI
 
+// REM: his "yes fix 1 through 5" 11-28 (HIG survey item 3): Apple's text styles, never a fixed point size, so text follows the user's text-size setting.
 private enum TVFont {
-    static let title = Font.system(size: 64, weight: .bold)
-    static let heading = Font.system(size: 44, weight: .semibold)
-    static let body = Font.system(size: 38)
-    static let small = Font.system(size: 29)
+    static let title = Font.title.bold()
+    static let heading = Font.title3.weight(.semibold)
+    static let body = Font.headline.weight(.regular)
+    static let small = Font.body
 }
 
 private struct TVAnnouncement: Identifiable {
@@ -194,7 +195,7 @@ struct TVBoardView: View {
     @ViewBuilder private var boardsStage: some View {
         if boards.isEmpty {
             VStack(spacing: 24) {
-                Image(systemName: "figure.strengthtraining.traditional").font(.system(size: 90))
+                Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle).imageScale(.large)
                 Text("No challenges are on today.").font(TVFont.body)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

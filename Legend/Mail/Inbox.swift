@@ -216,7 +216,6 @@ private struct LetterReader: View {
     let item: InboxItem
     @EnvironmentObject private var session: Session
     @ObservedObject private var inbox = InboxStore.shared
-    @Environment(\.dismiss) private var dismiss
     #if !os(tvOS)
     @Environment(\.openURL) private var openURL
     #endif
@@ -328,18 +327,10 @@ private struct LetterReader: View {
 
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }
-        // REM: LF-010, his report: two stacked back chevrons at the top of this screen. One labeled back button now,
-        // REM: in place of the system's, so there is exactly one way back.
-        #if os(iOS)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: { Label("Inbox", systemImage: "chevron.left").labelStyle(.titleAndIcon) }
-                    .accessibilityLabel("Back")
-                    .accessibilityIdentifier("letterBack")
-            }
-        }
-        #endif
+        // REM: LF-010, his report: two stacked back chevrons at the top of this screen. (Was: the system back hidden and a
+        // REM: hand-built "‹ Inbox" button — a cover over the symptom.) ⛔ 11-28 his "yes fix 1 through 5" (HIG survey item
+        // REM: 4): Apple's own back button again. Checked 11-28: Comms → Inbox → letter is one NavigationStack (RootTabs),
+        // REM: no nested stack, so the system shows one back button. If two ever show again, find the extra stack.
         .task { await load() }
     }
 

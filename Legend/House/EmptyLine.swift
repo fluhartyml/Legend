@@ -10,23 +10,26 @@
 //  REM: "Where a permission is the cause, add why and the Access button": no Legend screen is empty because of a
 //  REM: permission (photos and camera are asked when you tap them; Health and notifications fill no list), so none has one.
 //
+//  REM: ⛔ 2026-11-28 10:3x HIS WORD: "yes fix 1 through 5 in one build" (HIG survey item 1: "why arnt we using standard apple
+//  REM: human interface design language?") — the hand-built icon + line is now Apple's ContentUnavailableView (HIG: empty
+//  REM: states), same call sites. Apple's own fonts, so it scales with the text-size setting; the old font: argument is gone.
+//
 
 import SwiftUI
 
 struct EmptyLine: View {
     let text: String
     let icon: String
-    var font: Font = AppFont.body
 
-    init(_ text: String, icon: String, font: Font = AppFont.body) {
-        self.text = text; self.icon = icon; self.font = font
+    init(_ text: String, icon: String) {
+        self.text = text; self.icon = icon
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: icon).font(font).foregroundStyle(.tint).accessibilityHidden(true)
-            Text(text).font(font).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        ContentUnavailableView {
+            Image(systemName: icon).accessibilityHidden(true)
+        } description: {
+            Text(text)
         }
-        .accessibilityElement(children: .combine)
     }
 }

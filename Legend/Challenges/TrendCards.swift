@@ -274,15 +274,25 @@ struct MonthlyRingCard: View {
         let goal = setGoal > 0 ? setGoal : MonthlyRing.suggested(challenges)
         let monthName = Date.now.formatted(.dateTime.month(.wide))
         HStack(spacing: 20) {
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 10)
-                Circle().trim(from: 0, to: min(Double(done) / Double(max(goal, 1)), 1))
-                    .stroke(done >= goal ? Color.green : ButtonBlue.filled, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
+            // REM: his "yes fix 1 through 5" (HIG survey item 2): Apple's Gauge replaces the hand-drawn ring. tvOS has no
+            // REM: Gauge, so it gets Apple's ProgressView bar with the count.
+            #if os(tvOS)
+            ProgressView(value: min(Double(done) / Double(max(goal, 1)), 1)) {
                 Text("\(done)/\(goal)").font(AppFont.bodyBold).monospacedDigit()
             }
-            .frame(width: 96, height: 96)
+            .tint(done >= goal ? Color.green : ButtonBlue.filled)
+            .frame(maxWidth: 200)
             .accessibilityHidden(true)
+            #else
+            Gauge(value: min(Double(done) / Double(max(goal, 1)), 1)) {
+                EmptyView()
+            } currentValueLabel: {
+                Text("\(done)/\(goal)").monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .tint(done >= goal ? Color.green : ButtonBlue.filled)
+            .accessibilityHidden(true)
+            #endif
             VStack(alignment: .leading, spacing: 6) {
                 Text("Monthly Challenge").font(AppFont.heading)
                 Text("Complete a challenge on \(goal) days in \(monthName).").font(AppFont.body)

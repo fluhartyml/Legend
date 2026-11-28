@@ -373,45 +373,83 @@ struct PostEventView: View {
 }
 
 /// Search Apple Maps for a place. Nothing about where you are is read.
+/// REM: ⛔ 11-28 his "yes fix 1 through 5" (HIG survey item 5): Apple's search bar (.searchable) with Apple Maps' live
+/// REM: suggestions as you type (MKLocalSearchCompleter), the way Maps does it. (Was: a text box + a Search button.)
 private struct PlaceSearch: View {
     @Environment(\.dismiss) private var dismiss
     let picked: (MKMapItem) -> Void
+    @StateObject private var completer = PlaceCompleter()
     @State private var query = ""
-    @State private var results: [MKMapItem] = []
-    @State private var searching = false
+    @State private var opening = false
+    @State private var problem: String?
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    TextField("Search for a place", text: $query).font(AppFont.body).onSubmit { Task { await search() } }
-                    Button("Search") { Task { await search() } }.font(AppFont.bodyBold).disabled(query.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                Section {
-                    if searching { ProgressView() }
-                    ForEach(results, id: \.self) { item in
-                        Button {
-                            picked(item); dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.name ?? "Place").font(AppFont.bodyBold)
-                                if let address = item.placemark.title { Text(address).font(AppFont.body).foregroundStyle(.secondary) }
-                            }
+                if opening { ProgressView() }
+                if let problem { Text(problem).font(AppFont.body).foregroundStyle(.red) }
+                ForEach(completer.results, id: \.self) { result in
+                    Button {
+                        Task { await open(result) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(result.title).font(AppFont.bodyBold)
+                            if !result.subtitle.isEmpty { Text(result.subtitle).font(AppFont.body).foregroundStyle(.secondary) }
                         }
                     }
+                    .disabled(opening)
                 }
             }
+            .overlay {
+                if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ContentUnavailableView("Search for a Place", systemImage: "mappin.and.ellipse",
+                                           description: Text("Type a place's name or address."))
+                } else if completer.results.isEmpty && !opening {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+            .searchable(text: $query, placement: Self.searchPlacement, prompt: "Place or address")
+            .onChange(of: query) { _, text in problem = nil; completer.update(text) }
             .navigationTitle("Pick a Place")
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
     }
 
-    private func search() async {
-        searching = true
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = query
-        results = (try? await MKLocalSearch(request: request).start())?.mapItems ?? []
-        searching = false
+    #if os(iOS)
+    private static let searchPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+    #else
+    private static let searchPlacement = SearchFieldPlacement.automatic
+    #endif
+
+    private func open(_ result: MKLocalSearchCompletion) async {
+        opening = true
+        defer { opening = false }
+        let items = (try? await MKLocalSearch(request: MKLocalSearch.Request(completion: result)).start())?.mapItems ?? []
+        if let item = items.first {
+            picked(item); dismiss()
+        } else {
+            problem = "Apple Maps couldn't open that place. Try another."
+        }
     }
+}
+
+/// Apple Maps' type-ahead suggestions for PlaceSearch.
+@MainActor private final class PlaceCompleter: NSObject, ObservableObject, @preconcurrency MKLocalSearchCompleterDelegate {
+    @Published private(set) var results: [MKLocalSearchCompletion] = []
+    private let completer = MKLocalSearchCompleter()
+
+    override init() {
+        super.init()
+        completer.delegate = self
+        completer.resultTypes = [.address, .pointOfInterest]
+    }
+
+    func update(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { results = [] } else { completer.queryFragment = trimmed }
+    }
+
+    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) { results = completer.results }
+    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) { results = [] }
 }
 #endif

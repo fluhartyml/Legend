@@ -142,7 +142,7 @@ struct BadgesScreen: View {
                     let on = earned.contains(badge)
                     VStack(spacing: 8) {
                         Image(systemName: badge.symbol)
-                            .font(.system(size: 56))
+                            .font(.largeTitle)
                             .foregroundStyle(on ? Color.yellow : Color.secondary.opacity(0.4))
                             .accessibilityHidden(true)
                         Text(badge.title).font(AppFont.bodyBold).multilineTextAlignment(.center)

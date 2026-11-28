@@ -116,15 +116,21 @@ struct DayHeader: View {
         return VStack(spacing: 4) {
             Text(date.formatted(.dateTime.weekday(.narrow))).font(AppFont.body)
                 .fontWeight(chosen ? .bold : .regular)
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.3), lineWidth: 5)
-                Circle().trim(from: 0, to: fraction ?? 0)
-                    .stroke(fraction == 1 ? Color.green : ButtonBlue.filled, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: 30, height: 30)
-            .padding(3)
-            .overlay(Circle().stroke(chosen ? Color.primary : .clear, lineWidth: 2))
+            // REM: his "yes fix 1 through 5" (HIG survey item 2): Apple's Gauge replaces the hand-drawn ring. tvOS has no
+            // REM: Gauge, so it gets Apple's ProgressView bar.
+            #if os(tvOS)
+            ProgressView(value: fraction ?? 0)
+                .tint(fraction == 1 ? Color.green : ButtonBlue.filled)
+                .frame(maxWidth: 60)
+                .padding(3)
+                .overlay(Capsule().stroke(chosen ? Color.primary : .clear, lineWidth: 2))
+            #else
+            Gauge(value: fraction ?? 0) { EmptyView() }
+                .gaugeStyle(.accessoryCircularCapacity)
+                .tint(fraction == 1 ? Color.green : ButtonBlue.filled)
+                .padding(3)
+                .overlay(Circle().stroke(chosen ? Color.primary : .clear, lineWidth: 2))
+            #endif
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month().day()))

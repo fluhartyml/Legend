@@ -43,7 +43,7 @@ struct MenuFrame<Rows: View>: View {
         if let image {
             if images.image(image) == nil, let glyph {
                 Image(systemName: glyph)
-                    .font(.system(size: 56))
+                    .font(.largeTitle)
                     .foregroundStyle(.primary)
                     .frame(width: 88, height: 88)
                     .accessibilityHidden(true)
@@ -55,7 +55,7 @@ struct MenuFrame<Rows: View>: View {
         } else if let glyph {
             // A screen with no picture slot of its own (like the Link Tree Menu) still wears its glyph.
             Image(systemName: glyph)
-                .font(.system(size: 56))
+                .font(.largeTitle)
                 .foregroundStyle(.primary)
                 .frame(width: 88, height: 88)
                 .accessibilityHidden(true)
@@ -127,7 +127,7 @@ struct PicturePlaceholder: View {
         RoundedRectangle(cornerRadius: 12)
             .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
             .background(RoundedRectangle(cornerRadius: 12).fill(.secondary.opacity(0.12)))
-            .overlay(Image(systemName: "photo").font(.system(size: 34)).foregroundStyle(.secondary))
+            .overlay(Image(systemName: "photo").font(.title).foregroundStyle(.secondary))
             .accessibilityLabel("No picture yet")
     }
 }
