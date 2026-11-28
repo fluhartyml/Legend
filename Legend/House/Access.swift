@@ -130,6 +130,8 @@ enum Command: String, CaseIterable, Identifiable {
         // REM: his word, 2026-11-02: "community notes? is that a possibility?" → "yes build it moderators too".
         // Members write and rate; Moderators (55, the starter table's band) approve or remove.
         case .writeNotes: return CommandAccess(minLevel: 16)
+        // REM: 55 = moderator, the last automatic level (EarnedSteps: started their own challenge). LOCKED by him 2026-11-27
+        // REM: 21:4x "yes lock 55" — opening Moderate Community Notes / Moderate Content at 55 is by design.
         case .moderateNotes: return CommandAccess(minLevel: 55)
         // REM: his feedback, build 56 (2026-11-02): "Is this where the sysop can see user's personal media like avatars and
         // banners or anything uploaded so the sysop can remove objectionable media?" Moderators too, as with notes.

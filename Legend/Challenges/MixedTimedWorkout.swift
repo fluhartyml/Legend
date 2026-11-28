@@ -5,9 +5,9 @@
 //  Merge blueprint 6.1 (amber D-006): a timed round workout, next to Start Routine.
 //  REM: Smitty's "crossfit challenge", captured 2026-10-29 [Oct 29 1700 L883], built under a generic name: Mixed Timed
 //  REM: Workout. No trademark words anywhere on screen (D-006; blueprint 8.2 sweeps for them).
-//  REM: The two formats, in plain words (the blueprint's wording, to confirm with Michael):
-//  REM:   "Rounds in a time limit"   — as many rounds as you can before the time runs out
-//  REM:   "Rounds against the clock" — a set number of rounds, as fast as you can
+//  REM: The two formats, in plain words (locked by him 2026-11-26, blueprint Q6):
+//  REM:   "Most Rounds in a Time Limit" — as many rounds as you can before the time runs out
+//  REM:   "Rounds Against the Clock"    — a set number of rounds, as fast as you can
 //  REM: A round is the challenge's timed exercises, one after another. Each exercise you finish is a RepEntry with
 //  REM: startedAt (DaySets.swift), and on iPhone and iPad a Health workout (HealthSets.swift), exactly like a Start Routine
 //  REM: set. The format is chosen when starting, so nothing new is saved and there's no schema change.
@@ -24,7 +24,8 @@ struct MixedTimedWorkoutView: View {
     enum Format: String, CaseIterable, Identifiable {
         case timeLimit, againstClock
         var id: String { rawValue }
-        var title: String { self == .timeLimit ? "Rounds in a time limit" : "Rounds against the clock" }
+        var title: String { self == .timeLimit ? "Most Rounds in a Time Limit" : "Rounds Against the Clock" }
+        // REM: names locked by him 2026-11-26 19:37 CST (blueprint Q6); confirmed 2026-11-27 21:4x "fix the names".
         var blurb: String {
             self == .timeLimit ? "Do as many rounds as you can before the time runs out."
                                : "Do a set number of rounds as fast as you can."
