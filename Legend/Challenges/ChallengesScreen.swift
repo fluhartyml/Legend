@@ -17,6 +17,12 @@ struct ChallengesScreen: View {
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]
     @State private var creating = false
     @State private var day = Calendar.current.startOfDay(for: .now)
+    /// REM: 2026-11-28 shakedown 8.1, his Duo screenshot 09:19: the header showed Fri 11/20 on Sat 11/28 ("i dont know what
+    /// REM: happened but i closed and reopened to 11/28"). `day` was set once, when the screen was made, and a screen that
+    /// REM: stays alive across midnight kept the old today. Now: if you were on today, you stay on today when the date
+    /// REM: changes or the app comes back; a day you picked on purpose is left alone.
+    @State private var shownToday = Calendar.current.startOfDay(for: .now)
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var session: Session
     @Environment(\.modelContext) private var context
     @AppStorage("challenges.showActive") private var showActive = true
@@ -40,6 +46,14 @@ struct ChallengesScreen: View {
     private var remindersKey: String {
         challenges.map { c in "\(c.title).\(c.isArchived).\(c.allGoals.map { "\($0.dailyTarget)/\($0.total(on: .now))" })" }
             .joined(separator: "|") + ".\(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)"
+    }
+
+    /// Keeps the header on today across midnight, unless you had picked another day.
+    private func followToday() {
+        let now = Calendar.current.startOfDay(for: .now)
+        guard now != shownToday else { return }
+        if Calendar.current.isDate(day, inSameDayAs: shownToday) { day = now }
+        shownToday = now
     }
 
     var body: some View {
@@ -128,6 +142,8 @@ struct ChallengesScreen: View {
         }
         .navigationTitle("Challenges")
         .task { await share() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { followToday() } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in followToday() }
         // REM: amber 232: your points card follows your challenges (Rewards.swift), as Rep Crew's does on each return.
         .task(id: remindersKey) { await Rewards.sync(challenges, handle: session.me?.handle ?? "", locationVerified: session.me?.zipVerified == true) }
         #if !os(tvOS)
