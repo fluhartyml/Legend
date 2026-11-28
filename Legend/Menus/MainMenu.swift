@@ -97,10 +97,20 @@ struct MainMenu: View {
             // REM: amber 177 (Rep Crew Home #6): "Join Your First Challenge" when you have none running.
             if activeChallenges.isEmpty {
                 Section {
-                    NavigationLink { ChallengesScreen() } label: {
-                        MenuRow(title: challenges.isEmpty ? "Join Your First Challenge" : "Start a New Challenge", icon: "figure.strengthtraining.traditional")
+                    // REM: his 11-28 word: "one or less button taps to get to your final destination two needs pre aproval" —
+                    // REM: "Start a New Challenge" opens the New Challenge form itself, not the Challenges screen.
+                    if challenges.isEmpty {
+                        NavigationLink { ChallengesScreen() } label: {
+                            MenuRow(title: "Join Your First Challenge", icon: "figure.strengthtraining.traditional")
+                        }
+                        .accessibilityIdentifier("firstChallenge")
+                    } else {
+                        Button { creating = true } label: {
+                            MenuRow(title: "Start a New Challenge", icon: "figure.strengthtraining.traditional")
+                        }
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("firstChallenge")
                     }
-                    .accessibilityIdentifier("firstChallenge")
                 }
             }
             if !activeChallenges.isEmpty {
