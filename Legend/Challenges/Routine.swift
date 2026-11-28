@@ -172,7 +172,7 @@ struct RoutineView: View {
         Task {
             if HealthSets.available, !(await HealthSets.save(start: start, end: end, exercise: name, amount: count)) {
                 // REM: Rep Crew shakedown bug 4 (2026-10-23): after a "no", Apple never asks again, so name the place.
-                healthNote = "Your set is logged. To save sets to Health too, open the Health app, tap your picture, then Apps, then Legend, and turn on Workouts."
+                healthNote = "Your set is logged. To save sets to Health too, open the Health app, tap your picture, then Apps, then \(Client.appName), and turn on Workouts."
             }
         }
         #endif

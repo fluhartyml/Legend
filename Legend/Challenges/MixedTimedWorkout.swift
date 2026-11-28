@@ -235,7 +235,7 @@ struct MixedTimedWorkoutView: View {
         let start = exerciseStart, name = goal.name
         Task {
             if HealthSets.available, !(await HealthSets.save(start: start, end: end, exercise: name, amount: count)) {
-                healthNote = "Your exercise is logged. To save it to Health too, open the Health app, tap your picture, then Apps, then Legend, and turn on Workouts."
+                healthNote = "Your exercise is logged. To save it to Health too, open the Health app, tap your picture, then Apps, then \(Client.appName), and turn on Workouts."
             }
         }
         #endif

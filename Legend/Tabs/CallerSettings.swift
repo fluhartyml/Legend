@@ -291,7 +291,7 @@ struct CallerSettings: View {
                 if on {
                     let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
                     guard allowed else {
-                        problem = "Notifications are off for Rep Crew Accountability. Turn them on in the iPhone's Settings → Notifications → Legend."
+                        problem = "Notifications are off for \(Client.appName). Turn them on in the iPhone's Settings → Notifications → \(Client.appName)."
                         return
                     }
                     UIApplication.shared.registerForRemoteNotifications()

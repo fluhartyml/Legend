@@ -25,7 +25,7 @@ struct HealthWorkoutsScreen: View {
     var body: some View {
         List {
             if loaded && workouts.isEmpty {
-                EmptyLine("Workouts your Apple Watch or the Workout app saves to Health show up here, with their route on a map. If you have some, open the Health app, tap your picture, then Apps, then Legend, and turn on Workouts and Workout Routes.", icon: "figure.walk")
+                EmptyLine("Workouts your Apple Watch or the Workout app saves to Health show up here, with their route on a map. If you have some, open the Health app, tap your picture, then Apps, then \(Client.appName), and turn on Workouts and Workout Routes.", icon: "figure.walk")
             }
             ForEach(workouts, id: \.uuid) { workout in
                 NavigationLink { WorkoutRouteScreen(workout: workout) } label: { row(workout) }

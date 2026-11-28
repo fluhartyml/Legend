@@ -61,7 +61,7 @@ struct LogWeightScreen: View {
         await HealthSets.ask()
         let type = HKQuantityType(.bodyMass)
         guard HealthSets.store.authorizationStatus(for: type) == .sharingAuthorized else {
-            note = "Saving weight to Health is off. Open the Health app, tap your picture, then Apps, then Legend, and turn on Weight."
+            note = "Saving weight to Health is off. Open the Health app, tap your picture, then Apps, then \(Client.appName), and turn on Weight."
             saving = false
             return
         }

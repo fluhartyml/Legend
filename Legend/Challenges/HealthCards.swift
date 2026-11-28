@@ -107,7 +107,7 @@ private struct HealthCard: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             if loaded && shown.isEmpty {
-                EmptyLine("Nothing from Health yet. If you have some, open the Health app, tap your picture, then Apps, then Legend, and turn on \(kind.title).", icon: "heart.text.square")
+                EmptyLine("Nothing from Health yet. If you have some, open the Health app, tap your picture, then Apps, then \(Client.appName), and turn on \(kind.title).", icon: "heart.text.square")
             } else {
                 Chart {
                     ForEach(bars) { bar in

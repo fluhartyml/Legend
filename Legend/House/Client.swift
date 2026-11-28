@@ -36,6 +36,14 @@ enum Client {
     /// doesn't use (GV-109). REM: his word 2026-11-11 08:5x on the 11 Pro: "the one liner may need to be put on hold for now".
     static func hides(_ step: LogonStep) -> Bool { isRepCrew && step == .oneLiners }
 
+    /// The name iOS shows under the icon, in Settings and in Health, read from the bundle so directions never name the
+    /// wrong app. REM: blueprint 8.2 (2026-11-27): "confirm Legend's name never shows" — hard-coded "Legend" in the Health
+    /// and Notifications directions would be wrong once this code ships under Rep Crew's app ID.
+    static var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "this app"
+    }
+
     /// Rep Crew keeps you signed in between launches, with no Shuttle, until you choose Logoff (GV-102/109).
     static var staysSignedIn: Bool { isRepCrew }
 }

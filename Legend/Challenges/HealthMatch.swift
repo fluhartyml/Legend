@@ -214,7 +214,7 @@ struct HealthMatchScreen: View {
                 if !library.hasLoaded {
                     HStack { ProgressView(); Text("Reading Health…").font(AppFont.body) }
                 } else if library.groups.isEmpty {
-                    Text("No workouts from other apps in the last year. If you have some, open Settings, tap Health, then Data Access & Devices, then Legend, and turn on Workouts and Active Energy under Read.")
+                    Text("No workouts from other apps in the last year. If you have some, open Settings, tap Health, then Data Access & Devices, then \(Client.appName), and turn on Workouts and Active Energy under Read.")
                         .font(AppFont.body)
                 }
                 ForEach(library.groups) { group in
