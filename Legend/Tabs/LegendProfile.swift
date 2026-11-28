@@ -161,6 +161,8 @@ struct LegendPhoneSection: View {
     @AppStorage("legendPhoneSysopOnly") private var sysopOnly = true
     @State private var phone = ""
     @State private var saved = ""
+    /// Checklist #45: your preferred way to be reached ("" = none). Plain; the address keeps its own lock.
+    @State private var preferred = ""
     @State private var status: String?
     @State private var working = false
     @State private var loaded = false
@@ -179,6 +181,14 @@ struct LegendPhoneSection: View {
                 Text("Coaches only").font(AppFont.body)
             }
             .accessibilityIdentifier("legendPhoneSysopOnly")
+            // REM: checklist #45 (Rep Crew CrewDirectory.swift ContactMethod), his "yes build both in legend" 2026-11-27:
+            // REM: your choice shows as one button on your Crew List card and your page (PreferredContact.swift).
+            Picker(selection: Binding(get: { preferred }, set: { preferred = $0; Task { await save() } })) {
+                Text("None").font(AppFont.body).tag("")
+                ForEach(ContactMethod.allCases) { Text($0.title).font(AppFont.body).tag($0.rawValue) }
+            } label: { Text("Preferred way to reach you").font(AppFont.body) }
+            .disabled(!loaded)
+            .accessibilityIdentifier("legendPreferredContact")
             if phone.trimmingCharacters(in: .whitespaces) != saved {
                 Button("Save Phone") { Task { await save() } }.font(AppFont.bodyBold).disabled(working)
                     .accessibilityIdentifier("legendPhoneSave")
@@ -187,7 +197,8 @@ struct LegendPhoneSection: View {
         } header: {
             Text("Phone").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text(sysopOnly ? "Locked so only you and the coaches can read it." : "Any crew member can see it on your page.").font(AppFont.body)
+            Text((sysopOnly ? "Locked so only you and the coaches can read it." : "Any crew member can see it on your page.")
+                 + " Your preferred way shows as a button on your Crew List card, for anyone who can read that address.").font(AppFont.body)
         }
         .task { await load() }
         // A change in coaches or in Show my email re-seals (Rep Crew's coachKeysSignature, ContactSeal.swift).
@@ -202,6 +213,7 @@ struct LegendPhoneSection: View {
         if let sealed = record?["sealed"] as? Data { opened = LegendSeal.open(LegendPrivate.self, sealed, as: id) }
         if let plain = record?["phone"] as? String { phone = plain } else { phone = opened?.phone ?? "" }
         saved = phone
+        preferred = record?["preferred"] as? String ?? ""
         loaded = true
         // Re-seal when the readers or the hidden email changed since the last save.
         let wanted = await LegendSeal.readers(ownerID: id, coaches: coaches)
@@ -226,6 +238,7 @@ struct LegendPhoneSection: View {
         record["owner"] = id
         record["updatedAt"] = Date.now
         record["phone"] = !sysopOnly && !text.isEmpty ? text : nil
+        record["preferred"] = preferred.isEmpty ? nil : preferred
         let hidden = privateFields(text)
         if hidden.isEmpty {
             record["sealed"] = nil
@@ -238,7 +251,7 @@ struct LegendPhoneSection: View {
         do {
             _ = try await LegendSeal.database.save(record)
             saved = text
-            if !quiet { status = text.isEmpty ? "Phone number removed." : "Saved." }
+            if !quiet { status = text.isEmpty && saved.isEmpty && preferred.isEmpty ? "Phone number removed." : "Saved." }
         } catch {
             status = "Couldn't save it: \(error.localizedDescription)"
         }

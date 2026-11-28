@@ -23,6 +23,12 @@ struct UserList: View {
     // REM: number (amber 250). Rep Crew's per-person cards and preferred-contact button stay out, Claude's call by the tie
     // REM: breaker ("legend bbs is the tie breaker"): Legend's list is Renegade's OU rows, and FaceTime/iMessage already
     // REM: have their own directory on the Comms tab.
+    // REM: ⚠️ SUPERSEDED 2026-11-27 21:5x by his "yes build both in legend" (checklist #45): the cards and the preferred-contact
+    // REM: button came over (PreferredContact.swift). Rows below are now one card per person.
+    #if !os(tvOS)
+    /// Checklist #45: what you can read of each person's contact details, for their preferred-way button.
+    @State private var contacts: [String: LegendContact] = [:]
+    #endif
     private var shown: [Caller] {
         let sysop = session.system?.sysop
         let listed = callers.filter { !session.hidden.contains($0.id) }
@@ -36,13 +42,22 @@ struct UserList: View {
             if loading {
                 Section { ProgressView() }
             } else {
-                Section {
-                    if shown.isEmpty && problem == nil {
-                        EmptyLine("No crew members yet.", icon: "person.3")
-                    }
-                    ForEach(shown) { caller in
+                if shown.isEmpty && problem == nil {
+                    Section { EmptyLine("No crew members yet.", icon: "person.3") }
+                }
+                // REM: checklist #45 (Rep Crew CrewDirectory.swift), his "yes build both in legend" 2026-11-27 21:5x. His Rep
+                // REM: Crew words 2026-10-23: "the contacts arnt cards they are one list" — a Section per person is what makes each
+                // REM: one its own rounded card. The name opens their page; under it, one full-width button for THEIR preferred
+                // REM: way, which starts it straight away (no preference, or an address you can't read → no button).
+                ForEach(shown) { caller in
+                    Section {
                         NavigationLink { UserCard(caller: caller) } label: { row(caller) }
                             .setAccessLevelMenu(key: caller.id, handle: caller.handle)   // amber 263, Sysop only
+                        #if !os(tvOS)
+                        if caller.id != session.myKey, contacts[caller.id]?.link != nil {
+                            PreferredContactButton(contact: contacts[caller.id])
+                        }
+                        #endif
                     }
                 }
                 if !blockedCallers.isEmpty {
@@ -67,7 +82,7 @@ struct UserList: View {
 
     private func row(_ caller: Caller) -> some View {
         HStack(spacing: 12) {
-            CallerAvatar(key: caller.id)
+            CallerAvatar(key: caller.id, size: 56)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
@@ -92,6 +107,9 @@ struct UserList: View {
         do {
             callers = try await Board.allCallers()
             verified = await session.verified(callers.map(\.id))
+            #if !os(tvOS)
+            contacts = await LegendContact.load(callers.filter { $0.id != session.myKey && !session.blocked.contains($0.id) })
+            #endif
         } catch {
             problem = Board.explain(error)
         }

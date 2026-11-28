@@ -89,6 +89,9 @@ struct ProfileFrame: View {
                 #if !os(tvOS)
                 // REM: amber A-251: their phone — shared, or unlocked for them and the Sysop (LegendProfile.swift).
                 LegendPhoneRow(legendKey: caller.id)
+                // REM: checklist #99, his Rep Crew feedback 2026-11-18: "Why isnt prefers FaceTime clickable" — their
+                // REM: preferred way is a button here, never a gray label (PreferredContact.swift, #45).
+                if !isMe { PreferredContactRow(caller: caller) }
                 #endif
                 if !isMe {
                     if session.isFriend(caller.id) {
