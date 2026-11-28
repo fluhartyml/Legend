@@ -154,7 +154,9 @@ struct ChallengesScreen: View {
         // REM: amber 023: a pop-up the moment you earn a badge.
         .modifier(BadgeWatcher(challenges: challenges))
         #if !os(tvOS)
-        .sheet(isPresented: $creating) { NewChallenge() }
+        // REM: his 11-28 word: "you must make challenges in future days" — New Challenge starts on the day you're looking at
+        // REM: (today when you're on a past day).
+        .sheet(isPresented: $creating) { NewChallenge(start: max(day, Calendar.current.startOfDay(for: .now))) }
         #endif
     }
 
@@ -690,6 +692,10 @@ struct NewChallenge: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var start = Date.now
+
+    init(start: Date = .now) {
+        _start = State(initialValue: start)
+    }
     @State private var days = 30
     @State private var exercises: [Draft] = [Draft()]
     /// REM: amber 214 (Rep Crew b1ae23c): public by default, as in Rep Crew.

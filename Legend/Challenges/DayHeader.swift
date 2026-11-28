@@ -10,7 +10,9 @@
 //  REM: seven small day rings (ActivityTracker, IMG_0778). Rep Crew's part: "each ring fills toward that day's rep or
 //  REM: calorie goal." Legend has no calories yet (line 226), so a ring is the share of that day's daily goals met,
 //  REM: across every challenge running that day (each exercise counts up to its goal, so one big day can't fill it alone).
-//  REM: You can't go past today. Forward stops at today.
+//  REM: (Was: "You can't go past today" — Claude's call, not his.) ⛔ 2026-11-28 09:5x HIS WORD (8.1 shakedown): "you must make
+//  REM: challenges in future days, this is not primarily a logger for past sessions" — forward goes into future days
+//  REM: (up to a year), and New Challenge starts on the day you're looking at. Reps still log only on the real day.
 //
 
 import SwiftUI
@@ -32,6 +34,9 @@ struct DayHeader: View {
     private var cal: Calendar { .current }
     private var today: Date { cal.startOfDay(for: .now) }
     private var isToday: Bool { cal.isDate(day, inSameDayAs: today) }
+    /// The furthest ahead you can look: a year, the longest a challenge can run.
+    private var lastDay: Date { cal.date(byAdding: .day, value: 365, to: today) ?? today }
+    private var atLimit: Bool { day >= lastDay }
 
     /// The seven days ending on the chosen day's week: the chosen day and the six before it, or up to today.
     private var week: [Date] {
@@ -43,6 +48,9 @@ struct DayHeader: View {
         if isToday { return "Today, \(date)" }
         if let yesterday = cal.date(byAdding: .day, value: -1, to: today), cal.isDate(day, inSameDayAs: yesterday) {
             return "Yesterday, \(date)"
+        }
+        if let tomorrow = cal.date(byAdding: .day, value: 1, to: today), cal.isDate(day, inSameDayAs: tomorrow) {
+            return "Tomorrow, \(date)"
         }
         return date
     }
@@ -58,7 +66,7 @@ struct DayHeader: View {
                 Spacer()
                 Button { move(1) } label: { Image(systemName: "chevron.right").font(AppFont.heading) }
                     .buttonStyle(.borderless)
-                    .disabled(isToday)
+                    .disabled(atLimit)
                     .accessibilityLabel("Next day")
             }
             HStack(spacing: 0) {
@@ -95,7 +103,7 @@ struct DayHeader: View {
     }
 
     private func move(_ days: Int) {
-        guard let next = cal.date(byAdding: .day, value: days, to: day), next <= today else { return }
+        guard let next = cal.date(byAdding: .day, value: days, to: day), next <= lastDay else { return }
         day = next
     }
 }
