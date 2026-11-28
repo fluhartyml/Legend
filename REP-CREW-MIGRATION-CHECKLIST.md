@@ -22,7 +22,7 @@
 | 8 | Past challenges + Start Again | 58ad607 | ✅ in Legend (ChallengesScreen.swift: Past/Finished + Start Again; amber 218) | [ ] |
 | 9 | Start Routine; dates + last activity on rows | 37490da | ✅ in Legend (Routine.swift; activity line on rows, ChallengeModels.swift; amber 219) | [ ] |
 | 10 | Exercise units: reps, steps, minutes, miles, laps | 8c90177 | ✅ in Legend (ExerciseUnit.swift; amber 220) | [ ] |
-| 11 | Edit Exercises on a running challenge (members follow) | e5dcea4 | ⚠️ verify: editing is in (EditExercises.swift, amber 221), but no code updates a joined member's own copy, so "members follow" looks missing | [ ] |
+| 11 | Edit Exercises on a running challenge (members follow) | e5dcea4 | ✅ brought over (#11, his "yes build both in legend" 11-27): leader-only Edit Exercises; Save writes the shared record, members follow on refresh (SharedChallenges.followLeaders) | [ ] |
 | 12 | Library of every public challenge; coach can remove | e71c3bd | ✅ in Legend (ChallengeLibrary.swift, Remove from Library for coaches; amber 222) | [ ] |
 | 13 | Challenges page: Active / Available / Finished | c39d8ca, 9ce17c9 | ✅ in Legend (ChallengesScreen.swift: Active / Available / Finished; amber 223) | [ ] |
 | 14 | My Week: 7 swipe sheets; Every day / weekdays per challenge | bcd684a, b985648 | ✅ in Legend (MyWeek.swift, under Challenges; amber 224) | [ ] |

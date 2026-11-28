@@ -154,6 +154,26 @@ enum SharedChallenges {
         _ = try? await space.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 
+    /// Members' copies take the leader's unit and daily goal, exercise by exercise in order (matched by name).
+    /// REM: checklist #11 (Rep Crew e5dcea4 GoalSync), his "yes build both in legend" 2026-11-27 21:5x. Reads only; a
+    /// REM: record counts only when its creator is the challenge's leader. Your own challenges are the source, left alone.
+    @MainActor static func followLeaders(_ challenges: [Challenge], crewKey: String) async {
+        let joined = challenges.filter { !$0.crewID.isEmpty && !$0.leaderID.isEmpty && $0.leaderID != crewKey && !$0.isFinished }
+        guard !joined.isEmpty,
+              let found = try? await space.records(for: joined.map { CKRecord.ID(recordName: $0.crewID) }) else { return }
+        var changed = false
+        for challenge in joined {
+            guard case .success(let record)? = found[CKRecord.ID(recordName: challenge.crewID)],
+                  let leaders = shared(from: record, crewKey: crewKey), leaders.leaderID == challenge.leaderID else { continue }
+            for (goal, lead) in zip(challenge.sortedGoals, leaders.goals) where goal.name == lead.name {
+                let unit = ExerciseUnit(stored: lead.unit)
+                if goal.unit != unit { goal.unit = unit; changed = true }
+                if lead.target > 0, goal.dailyTarget != lead.target { goal.dailyTarget = lead.target; changed = true }
+            }
+        }
+        if changed { try? joined.first?.modelContext?.save() }
+    }
+
     /// Takes a deleted challenge off everyone's list. Only its leader can.
     static func unpublish(crewID: String) async {
         guard !crewID.isEmpty else { return }

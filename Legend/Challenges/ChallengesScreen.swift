@@ -155,6 +155,8 @@ struct ChallengesScreen: View {
         await SharedChallenges.subscribeToJoins(crewKey: key)
         // REM: amber 225: challenges you joined that their leader archived.
         await SharedChallenges.pickUpArchives(challenges, crewKey: key)
+        // REM: checklist #11: a leader's Edit Exercises reaches your copy of their challenge.
+        await SharedChallenges.followLeaders(challenges, crewKey: key)
         listings = await SharedChallenges.publicChallenges(crewKey: key)
     }
 
@@ -324,7 +326,9 @@ struct ChallengeDetail: View {
             // REM: wins, so both are their own buttons. "Send to Crew" is Rep Crew's word; Legend's words win in the merge.
             Section {
                 // REM: amber 221: units and daily goals on a running challenge (EditExercises.swift).
-                if !challenge.isFinished {
+                // REM: checklist #11 (Rep Crew e5dcea4), his "yes build both in legend" 2026-11-27 21:5x: leader only, as in
+                // REM: Rep Crew — the shared record is the leader's, and members' copies follow it (SharedChallenges.followLeaders).
+                if !challenge.isFinished, challenge.leaderID.isEmpty || challenge.leaderID == crewKey {
                     Button { editing = true } label: {
                         Label("Edit Exercises", systemImage: "slider.horizontal.3").font(AppFont.bodyBold)
                     }

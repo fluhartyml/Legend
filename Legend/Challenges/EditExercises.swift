@@ -8,6 +8,8 @@
 //  REM: 2026-10-25, on the Walking Challenge ("1 rep a day"): "i need to edit the units from reps to something else
 //  REM: think it should be time?" → "yes build it". As in Rep Crew, only unit and goal change: reps already logged stay
 //  REM: the numbers they were. "Members follow" needs shared challenges (amber 214) and comes with them.
+//  REM: checklist #11, his "yes build both in legend" 2026-11-27 21:5x: Save writes the new goals to the challenge's shared
+//  REM: record (SharedChallenges.publish), and every member's copy follows on their next refresh (followLeaders).
 //
 
 #if !os(tvOS)
@@ -17,6 +19,7 @@ import SwiftUI
 struct EditExercises: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var session: Session
     let challenge: Challenge
 
     private struct Row: Identifiable {
@@ -45,7 +48,9 @@ struct EditExercises: View {
                     }
                 }
                 Section {
-                    Text("Reps you already logged stay as they are.").font(AppFont.body).foregroundStyle(.secondary)
+                    Text(challenge.crewID.isEmpty ? "Reps you already logged stay as they are."
+                         : "Everyone in this challenge gets the new goals. Reps already logged stay as they are.")
+                        .font(AppFont.body).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Edit Exercises")
@@ -68,6 +73,11 @@ struct EditExercises: View {
             goal.dailyTarget = row.target
         }
         try? context.save()
+        let handle = session.me?.handle ?? ""
+        Task {
+            guard let key = await SharedChallenges.crewKey() else { return }
+            await SharedChallenges.publish(challenge, crewKey: key, handle: handle)
+        }
         dismiss()
     }
 }
