@@ -38,21 +38,40 @@ struct DayHeader: View {
     private var lastDay: Date { cal.date(byAdding: .day, value: 365, to: today) ?? today }
     private var atLimit: Bool { day >= lastDay }
 
-    /// The seven days ending on the chosen day's week: the chosen day and the six before it, or up to today.
+    /// REM: ⛔ 2026-11-28 10:1x HIS WORD (8.1 bug): tapping a ring to pick a future day jumped to a past one ("when it flips
+    /// REM: back to this month it says 11/27") · "why arnt we using standard apple human interface design language?" — the
+    /// REM: old row was the chosen day and the SIX BEFORE IT (Claude's design), so a ring could only go back. Now the row is
+    /// REM: the real calendar week (Sunday–Saturday per the user's locale) that holds the chosen day, past or future.
     private var week: [Date] {
-        (0..<7).reversed().compactMap { cal.date(byAdding: .day, value: -$0, to: day) }
+        guard let start = cal.dateInterval(of: .weekOfYear, for: day)?.start else { return [day] }
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
     }
 
-    private var title: String {
-        let date = day.formatted(.dateTime.weekday(.abbreviated).month(.defaultDigits).day())
-        if isToday { return "Today, \(date)" }
+    /// "Today" / "Yesterday" / "Tomorrow" beside the date picker; nil for any other day.
+    private var relativeWord: String? {
+        if isToday { return "Today" }
         if let yesterday = cal.date(byAdding: .day, value: -1, to: today), cal.isDate(day, inSameDayAs: yesterday) {
-            return "Yesterday, \(date)"
+            return "Yesterday"
         }
         if let tomorrow = cal.date(byAdding: .day, value: 1, to: today), cal.isDate(day, inSameDayAs: tomorrow) {
-            return "Tomorrow, \(date)"
+            return "Tomorrow"
         }
-        return date
+        return nil
+    }
+
+    /// tvOS has no DatePicker: the title text there, with the year whenever it isn't this year.
+    private var title: String {
+        let sameYear = cal.isDate(day, equalTo: today, toGranularity: .year)
+        let date = sameYear
+            ? day.formatted(.dateTime.weekday(.abbreviated).month(.defaultDigits).day())
+            : day.formatted(.dateTime.weekday(.abbreviated).month(.defaultDigits).day().year())
+        return relativeWord.map { "\($0), \(date)" } ?? date
+    }
+
+    /// REM: his 11-28 word: "can that be the normal apple date picker?" — Apple's compact DatePicker (HIG: Pickers): shows
+    /// REM: the full date with the year, tap opens Apple's calendar. Limited to a year ahead, the longest a challenge runs.
+    private var dateBinding: Binding<Date> {
+        Binding(get: { day }, set: { day = cal.startOfDay(for: min($0, lastDay)) })
     }
 
     var body: some View {
@@ -62,7 +81,17 @@ struct DayHeader: View {
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Previous day")
                 Spacer()
+                #if os(tvOS)
                 Text(title).font(AppFont.heading).accessibilityIdentifier("dayTitle")
+                #else
+                HStack(spacing: 8) {
+                    if let relativeWord { Text(relativeWord).font(AppFont.heading) }
+                    DatePicker("Day", selection: dateBinding, in: ...lastDay, displayedComponents: .date)
+                        .datePickerStyle(.compact)
+                        .labelsHidden()
+                        .accessibilityIdentifier("dayTitle")
+                }
+                #endif
                 Spacer()
                 Button { move(1) } label: { Image(systemName: "chevron.right").font(AppFont.heading) }
                     .buttonStyle(.borderless)
@@ -73,6 +102,7 @@ struct DayHeader: View {
                 ForEach(week, id: \.self) { date in
                     Button { day = date } label: { ring(date) }
                         .buttonStyle(.plain)
+                        .disabled(date > lastDay)
                         .frame(maxWidth: .infinity)
                 }
             }
