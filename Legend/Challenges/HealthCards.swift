@@ -93,10 +93,19 @@ private struct HealthCard: View {
             HStack(alignment: .firstTextBaseline) {
                 Label(kind.title, systemImage: "heart.fill").font(AppFont.heading)
                 Spacer()
-                Text(kind.text(bars.last?.value ?? 0)).font(AppFont.title).monospacedDigit()
+                // REM: his "yes fix 1 through 4" (2026-11-28, bug 4): VO₂ max showed "0.0" beside "Nothing from Health
+                // REM: yet". No number until Health has given us one; a reading-type card with no reading this period says so.
+                if loaded && !shown.isEmpty {
+                    if kind.isAverage && (bars.last?.value ?? 0) == 0 {
+                        Text("No reading").font(AppFont.body).foregroundStyle(.secondary)
+                    } else {
+                        Text(kind.text(bars.last?.value ?? 0)).font(AppFont.title).monospacedDigit()
+                    }
+                }
             }
             HStack {
-                Text(period.current)
+                // REM: bug 3: was always period.current ("Today"); now the viewed day, same as Reps and Minutes.
+                Text(period.caption(for: day))
                 Spacer()
                 if let change = TrendPeriod.change(values) { Text(change).monospacedDigit() }
             }
@@ -120,6 +129,7 @@ private struct HealthCard: View {
                             .foregroundStyle(Color.secondary)
                     }
                 }
+                .chartXScale(domain: period.domain(bars.map(\.start)) ?? day...day)
                 .chartXAxis {
                     AxisMarks(values: bars.map(\.start)) { _ in AxisValueLabel(format: period.axisLabel, centered: true) }
                 }

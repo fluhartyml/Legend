@@ -51,6 +51,40 @@ enum TrendPeriod: String, CaseIterable, Identifiable {
     /// "Today" / "This week" / "This month" / "This year" for the number on the right.
     var current: String { switch self { case .days: "Today"; case .weeks: "This week"; case .months: "This month"; case .years: "This year" } }
 
+    /// What the number on the right covers for the day the header chose: "Today", "Tomorrow", "Wednesday, Dec 3",
+    /// "This week", "Week of Dec 1", "December 2026".
+    // REM: his "yes fix 1 through 4" (2026-11-28, his 268 AirDrops, bug 3): the Health cards said "Today" while Reps and
+    // REM: Minutes followed the viewed day. Every card now takes its caption from here, so they always agree.
+    func caption(for day: Date) -> String {
+        let cal = Calendar.current
+        switch self {
+        case .days:
+            if cal.isDateInToday(day) { return "Today" }
+            if cal.isDateInYesterday(day) { return "Yesterday" }
+            if cal.isDateInTomorrow(day) { return "Tomorrow" }
+            return day.formatted(.dateTime.weekday(.wide).month().day())
+        case .weeks:
+            if cal.isDate(day, equalTo: .now, toGranularity: .weekOfYear) { return current }
+            let start = cal.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+            return "Week of " + start.formatted(.dateTime.month().day())
+        case .months:
+            if cal.isDate(day, equalTo: .now, toGranularity: .month) { return current }
+            return day.formatted(.dateTime.month(.wide).year())
+        case .years:
+            if cal.isDate(day, equalTo: .now, toGranularity: .year) { return current }
+            return day.formatted(.dateTime.year())
+        }
+    }
+
+    /// The whole span the bars cover, first bar's start to the end of the last one. Given to the chart as its x domain.
+    // REM: bug 2 (his 268 AirDrops): with every bar at zero, Charts picked its own x range and bunched the weekday letters
+    // REM: at the right. A fixed domain keeps one evenly spaced slot per bar, empty or not.
+    func domain(_ starts: [Date]) -> ClosedRange<Date>? {
+        guard let first = starts.first, let last = starts.last,
+              let end = Calendar.current.date(byAdding: component, value: 1, to: last) else { return nil }
+        return first...end
+    }
+
     /// The periods to chart, oldest first, ending with the one that holds `day`. `years` = how many years back for .years.
     func spans(endingAt day: Date, years: Int) -> [DateInterval] {
         let cal = Calendar.current
@@ -141,8 +175,7 @@ private struct TrendCard: View {
                 Text(unit.amount(current)).font(AppFont.title).monospacedDigit()
             }
             HStack {
-                Text(period == .days && !Calendar.current.isDateInToday(day)
-                     ? day.formatted(.dateTime.weekday(.wide).month().day()) : period.current)
+                Text(period.caption(for: day))
                 Spacer()
                 if let change = change(bars) { Text(change).monospacedDigit() }
             }
@@ -152,6 +185,10 @@ private struct TrendCard: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            // REM: bug 2: an all-empty chart said nothing. Like the Health cards, it now says so in Apple's empty state.
+            if bars.allSatisfy({ $0.count == 0 }) {
+                EmptyLine("No \(unit.title.lowercased()) logged in these \(period.title.lowercased()) yet. Log a set on a challenge and it shows here.", icon: "chart.bar")
+            } else {
             Chart {
                 ForEach(bars) { bar in
                     BarMark(x: .value("When", bar.start, unit: period.component),
@@ -165,6 +202,7 @@ private struct TrendCard: View {
                         .foregroundStyle(Color.secondary)
                 }
             }
+            .chartXScale(domain: period.domain(bars.map(\.start)) ?? day...day)
             .chartXAxis {
                 AxisMarks(values: bars.map(\.start)) { _ in
                     AxisValueLabel(format: label, centered: true)
@@ -174,6 +212,7 @@ private struct TrendCard: View {
             .accessibilityLabel("\(period.title) chart")
             .accessibilityValue("Average \(unit.amount(Int((average * Double(unit.scale)).rounded()))). "
                                 + bars.map { "\($0.start.formatted(label)) \(unit.label($0.count))" }.joined(separator: ", "))
+            }
         }
         .padding(16)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
@@ -253,26 +292,33 @@ enum MonthlyRing {
         return count
     }
 
-    static func suggested(_ challenges: [Challenge]) -> Int {
+    /// The suggested target for the month holding `date`: the month before's count + 1, or 12 when it had none.
+    static func suggested(_ challenges: [Challenge], for date: Date = .now) -> Int {
         let cal = Calendar.current
-        guard let thisMonth = cal.dateInterval(of: .month, for: .now),
+        guard let thisMonth = cal.dateInterval(of: .month, for: date),
               let lastStart = cal.date(byAdding: .month, value: -1, to: thisMonth.start),
               let lastMonth = cal.dateInterval(of: .month, for: lastStart) else { return 12 }
         let last = daysDone(in: lastMonth, challenges)
-        return last == 0 ? 12 : min(last + 1, cal.range(of: .day, in: .month, for: .now)?.count ?? 31)
+        return last == 0 ? 12 : min(last + 1, cal.range(of: .day, in: .month, for: date)?.count ?? 31)
     }
 }
 
 struct MonthlyRingCard: View {
     let challenges: [Challenge]
+    /// The day the header chose. The ring shows that day's month.
+    // REM: his "yes fix 1 through 4" (2026-11-28, bug 1): viewing Dec 3 still said "12 days in November" because the card
+    // REM: was tied to .now. It now follows the header like every other card.
+    var day: Date = .now
     @AppStorage(MonthlyRing.goalKey) private var setGoal = 0
 
     var body: some View {
         let cal = Calendar.current
-        let month = cal.dateInterval(of: .month, for: .now) ?? DateInterval(start: .now, duration: 1)
+        let month = cal.dateInterval(of: .month, for: day) ?? DateInterval(start: day, duration: 1)
         let done = MonthlyRing.daysDone(in: month, challenges)
-        let goal = setGoal > 0 ? setGoal : MonthlyRing.suggested(challenges)
-        let monthName = Date.now.formatted(.dateTime.month(.wide))
+        let goal = setGoal > 0 ? setGoal : MonthlyRing.suggested(challenges, for: day)
+        let monthName = cal.isDate(day, equalTo: .now, toGranularity: .year)
+            ? day.formatted(.dateTime.month(.wide)) : day.formatted(.dateTime.month(.wide).year())
+        let isOver = month.end <= .now
         HStack(spacing: 20) {
             // REM: his "yes fix 1 through 5" (HIG survey item 2): Apple's Gauge replaces the hand-drawn ring. tvOS has no
             // REM: Gauge, so it gets Apple's ProgressView bar with the count.
@@ -296,7 +342,8 @@ struct MonthlyRingCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Monthly Challenge").font(AppFont.heading)
                 Text("Complete a challenge on \(goal) days in \(monthName).").font(AppFont.body)
-                Text(done >= goal ? "Done for \(monthName)." : "\(goal - done) to go.").font(AppFont.body).foregroundStyle(.secondary)
+                Text(done >= goal ? "Done for \(monthName)." : isOver ? "\(done) of \(goal) days." : "\(goal - done) to go.")
+                    .font(AppFont.body).foregroundStyle(.secondary)
             }
         }
         .padding(16)

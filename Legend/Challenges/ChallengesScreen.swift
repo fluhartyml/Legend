@@ -76,7 +76,7 @@ struct ChallengesScreen: View {
                 Section { DayHeader(challenges: challenges, day: $day) }
                 Section {
                     // REM: amber 022: the monthly ring, days you completed a challenge.
-                    MonthlyRingCard(challenges: challenges)
+                    MonthlyRingCard(challenges: challenges, day: day)
                     TrendCards(challenges: challenges, day: day)
                     // REM: amber 021: when you work out, busiest hour starred.
                     HourOfDayCard(challenges: challenges)
