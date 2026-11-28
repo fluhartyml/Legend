@@ -72,7 +72,7 @@
 | 46 | Verified seal (olive checkmark) at level 11+ | 9fd54ad | ✅ in Legend (VerifiedSeal.swift, olive checkmark; amber 256) | [ ] |
 | 47 | Contacts: one-contact save and invite | 0154be9 | ✅ in Legend (ContactCards.swift: Save to Contacts, Invite One Person; amber 257) | [ ] |
 | 48 | Head coach sets/overrides anyone's photo | e16e9d5 | ✅ in Legend (CallerPictures.swift SysopPictureButtons; amber 258) | [ ] |
-| 49 | Crew Media: built-in pictures (incl. Male 2), event posters | 9ab9c09, d04cb6a | ✅ (Legend Media Library / Clip Art, Media.swift); no bundled pictures like Male 2, and event posters not yet (Events.swift) | [ ] |
+| 49 | Crew Media: built-in pictures (incl. Male 2), event posters | 9ab9c09, d04cb6a | ✅ brought over 11-28 (Legend 270): Crew Media's 13 built-in pictures, Male 2 included, in every Media Library screen (CrewMedia.swift); event posters (Events.swift) | [ ] |
 
 ## 5. Access, coaches, moderation
 | # | Feature | First commit | In Legend? | After move |
@@ -109,7 +109,7 @@
 | 71 | Groups: home pages, swipe between, invites/requests, Find a Group | e97e449, ec6b9db | ✅ in Legend (Conferences.swift, ConferenceHome.swift: home pages, swipe, invites, Ask to Join, Find a Group; amber 281) | [ ] |
 | 72 | The Smitty Bunch = parent, never a group (build 220) | 98ddd47 | ✅ in Legend (Conferences.swift / ConferenceHome.swift: no board card in the swipe row; amber 282) | [ ] |
 | 73 | Lobby: shared feed filtered by fitness level | 662decc | ✅ in Legend (LevelFeed.swift, Your Level feed; amber 283) | [ ] |
-| 74 | Events board; My Events / Edit Event | 8da6c9a, 9e42d48 | ✅ (Legend Events, Nov 2; posters not yet) | [ ] |
+| 74 | Events board; My Events / Edit Event | 8da6c9a, 9e42d48 | ✅ (Legend Events, Nov 2); posters brought over 11-28 (Legend 270) | [ ] |
 | 75 | Get-Togethers: Apple Maps place, Going / Not Going | d264d91 | ✅ (Legend Events, Nov 2) | [ ] |
 | 76 | Legend Affiliates: Rep Crew in the linchpin | 7687ef2 | 🙈 hidden for Rep Crew by design: Legend Affiliates live on the Network screen (NetworkScreen.swift), which Client.swift hides | [ ] |
 
@@ -138,7 +138,7 @@ In Legend ("legend bbs is the tie breaker", his word 2026-11-08), the board's ow
 | # | Rule | Source | After move |
 |---|---|---|---|
 | 83 | Verification ladder: **11** Sign in with Apple · **12** + verified email (inbox confirm) · **13** + verified location ZIP; coach Verified separate, can override | Nov 2 1800 thread L517–588 | ✅ already covered (7.2): Earned.level — ZIP from location → 13 (Access.swift `if zipVerified { return located }`); head coach's Validation is separate (VerifiedSeal) | [ ] |
-| 84 | Bonus points: 10 location, 10 email, 50 all, 100 mailing list (is 50 on top or total? open) | L602–622 | [ ] |
+| 84 | Bonus points: 10 location, 10 email, 50 all, 100 mailing list (is 50 on top or total? open) | L602–622 | ✅ in Legend (Rewards.swift: 10 location, 10 email, +50 for both). 100 for the mailing list waits: neither app has a mailing list | [ ] |
 | 85 | New iCloud account on the phone → start fresh (run Start Over) | L281, L360 | 🛡 covered by Legend: profile is read from iCloud by account key (`Session.enterBoard`), Sign in with Apple at every fresh launch. Verify after move. [ ] |
 | 86 | "Email given" must live in iCloud, not only on the phone | L491–499 | 🛡 covered by Legend: email kept in the private Account record in iCloud (`Board.saveAccount`). Verify after move. [ ] |
 
