@@ -643,6 +643,7 @@ DEFINE SCHEMA
         "___recordID"   REFERENCE QUERYABLE,
         owner           STRING QUERYABLE SEARCHABLE SORTABLE,
         phone           STRING,
+        "preferred"     STRING,
         sealed          BYTES,
         updatedAt       TIMESTAMP QUERYABLE SORTABLE,
         GRANT WRITE TO "_creator",
