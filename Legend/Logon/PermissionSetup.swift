@@ -169,7 +169,7 @@ struct PermissionSetupView: View {
                     Label("Saving your sets is on", systemImage: "checkmark.circle.fill")
                         .font(AppFont.bodyBold).foregroundStyle(.green)
                 default:
-                    Label("Saving your sets is off. Turn it on in the Health app, your picture, Apps, Legend.", systemImage: "xmark.circle.fill")
+                    Label("Saving your sets is off. Turn it on in the Health app, your picture, Apps, \(Client.appName).", systemImage: "xmark.circle.fill")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
                 if health != .notDetermined {
@@ -224,7 +224,7 @@ struct HealthAccessRow: View {
             .disabled(asking)
             .accessibilityIdentifier("accessHealth")
             Text(notAsked ? "Apple asks what Rep Crew Accountability may save to Health and read from it."
-                          : "Opens the Health app. Tap your picture, then Apps, then Legend. Apple never tells an app whether it may read your Health data.")
+                          : "Opens the Health app. Tap your picture, then Apps, then \(Client.appName). Apple never tells an app whether it may read your Health data.")
                 .font(AppFont.body).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
@@ -290,11 +290,11 @@ struct NotificationAccessRow: View {
     }
 
     #if os(iOS)
-    private static let whereToChange = "Opens the Settings app, under Notifications, Legend, where you can change it."
+    private static var whereToChange: String { "Opens the Settings app, under Notifications, \(Client.appName), where you can change it." }
     private static var settingsAddress: String { UIApplication.openNotificationSettingsURLString }
     #else
     // REM: amber 298: System Settings → Notifications, opened at Legend's own page.
-    private static let whereToChange = "Opens System Settings, under Notifications, Legend, where you can change it."
+    private static var whereToChange: String { "Opens System Settings, under Notifications, \(Client.appName), where you can change it." }
     private static var settingsAddress: String {
         "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=" + (Bundle.main.bundleIdentifier ?? "")
     }

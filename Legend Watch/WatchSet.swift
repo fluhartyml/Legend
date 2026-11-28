@@ -19,7 +19,7 @@ struct GoalListView: View {
         NavigationStack {
             List {
                 if link.goals.isEmpty {
-                    Text("Open Legend on your iPhone to bring today's goals here.").watchText()
+                    Text("Open \(WatchAppName.value) on your iPhone to bring today's goals here.").watchText()
                 }
                 ForEach(link.goals) { goal in
                     NavigationLink(value: goal) {
@@ -31,7 +31,7 @@ struct GoalListView: View {
                     }
                 }
             }
-            .navigationTitle("Legend")
+            .navigationTitle(WatchAppName.value)
             .navigationDestination(for: WatchGoal.self) { SetView(goal: $0) }
         }
         .onAppear { link.start() }
@@ -90,7 +90,7 @@ final class SetSession: NSObject, HKLiveWorkoutBuilderDelegate, HKWorkoutSession
             try await builder.beginCollection(at: now)
             start = now
         } catch {
-            problem = "Health didn't start the set. Allow Legend in the Health app on your iPhone."
+            problem = "Health didn't start the set. Allow \(WatchAppName.value) in the Health app on your iPhone."
         }
     }
 
@@ -216,5 +216,15 @@ struct SetView: View {
     private static func duration(_ seconds: TimeInterval) -> String {
         let total = max(Int(seconds), 0)
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// The name the Watch shows for the app, read from the bundle so it never says the internal code name "Legend".
+/// REM: blueprint 8.2, his word 2026-11-27 21:1x: "legend is just an internal code name" — display name is now
+/// "Rep Crew Accountability" (build 256); Client.appName does the same on the iPhone, Mac and TV.
+enum WatchAppName {
+    static var value: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "the app"
     }
 }
