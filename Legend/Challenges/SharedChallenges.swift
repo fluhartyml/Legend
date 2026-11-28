@@ -155,7 +155,7 @@ enum SharedChallenges {
     }
 
     /// Members' copies take the leader's unit and daily goal, exercise by exercise in order (matched by name).
-    /// REM: checklist #11 (Rep Crew e5dcea4 GoalSync), his "yes build both in legend" 2026-11-27 21:5x. Reads only; a
+    /// REM: checklist #11 (Rep Crew e5dcea4 GoalSync), his "yes build both in legend" 2026-11-27 21:3x. Reads only; a
     /// REM: record counts only when its creator is the challenge's leader. Your own challenges are the source, left alone.
     @MainActor static func followLeaders(_ challenges: [Challenge], crewKey: String) async {
         let joined = challenges.filter { !$0.crewID.isEmpty && !$0.leaderID.isEmpty && $0.leaderID != crewKey && !$0.isFinished }

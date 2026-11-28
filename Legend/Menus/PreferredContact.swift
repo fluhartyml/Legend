@@ -5,7 +5,7 @@
 //  Your preferred way to be reached, and the one button that starts it — on each Crew List card and on a user's page.
 //
 //  REM: CHECKLIST #45 + #99 (Rep Crew CrewDirectory.swift, 8acf247 … 98ddd47), his "yes build both in legend" 2026-11-27
-//  REM: 21:5x. Rep Crew's words, his 2026-10-23: "maybe it displays prefered contact method on the directory list but if
+//  REM: 21:3x. Rep Crew's words, his 2026-10-23: "maybe it displays prefered contact method on the directory list but if
 //  REM: you click on the name it opens the profile" · "on the directory ... it has greyed out facetime video.... that
 //  REM: should be a link without having to open the contact" · "its not only facetime because i chose facetime as my
 //  REM: prefered contact method". Row 99, his Rep Crew feedback 2026-11-18: "Why isnt prefers FaceTime clickable" — so the

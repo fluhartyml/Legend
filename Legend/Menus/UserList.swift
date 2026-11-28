@@ -23,7 +23,7 @@ struct UserList: View {
     // REM: number (amber 250). Rep Crew's per-person cards and preferred-contact button stay out, Claude's call by the tie
     // REM: breaker ("legend bbs is the tie breaker"): Legend's list is Renegade's OU rows, and FaceTime/iMessage already
     // REM: have their own directory on the Comms tab.
-    // REM: ⚠️ SUPERSEDED 2026-11-27 21:5x by his "yes build both in legend" (checklist #45): the cards and the preferred-contact
+    // REM: ⚠️ SUPERSEDED 2026-11-27 21:3x by his "yes build both in legend" (checklist #45): the cards and the preferred-contact
     // REM: button came over (PreferredContact.swift). Rows below are now one card per person.
     #if !os(tvOS)
     /// Checklist #45: what you can read of each person's contact details, for their preferred-way button.
@@ -45,7 +45,7 @@ struct UserList: View {
                 if shown.isEmpty && problem == nil {
                     Section { EmptyLine("No crew members yet.", icon: "person.3") }
                 }
-                // REM: checklist #45 (Rep Crew CrewDirectory.swift), his "yes build both in legend" 2026-11-27 21:5x. His Rep
+                // REM: checklist #45 (Rep Crew CrewDirectory.swift), his "yes build both in legend" 2026-11-27 21:3x. His Rep
                 // REM: Crew words 2026-10-23: "the contacts arnt cards they are one list" — a Section per person is what makes each
                 // REM: one its own rounded card. The name opens their page; under it, one full-width button for THEIR preferred
                 // REM: way, which starts it straight away (no preference, or an address you can't read → no button).

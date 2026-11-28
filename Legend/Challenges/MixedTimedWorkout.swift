@@ -25,7 +25,7 @@ struct MixedTimedWorkoutView: View {
         case timeLimit, againstClock
         var id: String { rawValue }
         var title: String { self == .timeLimit ? "Most Rounds in a Time Limit" : "Rounds Against the Clock" }
-        // REM: names locked by him 2026-11-26 19:37 CST (blueprint Q6); confirmed 2026-11-27 21:4x "fix the names".
+        // REM: names locked by him 2026-11-26 19:37 CST (blueprint Q6); confirmed 2026-11-27 21:2x "fix the names".
         var blurb: String {
             self == .timeLimit ? "Do as many rounds as you can before the time runs out."
                                : "Do a set number of rounds as fast as you can."
