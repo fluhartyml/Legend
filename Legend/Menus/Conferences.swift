@@ -31,6 +31,9 @@ struct Conference: Codable, Equatable, Identifiable {
     var invitedOn: [String: Date]?
     /// When the head coach added it, for the sign-in routine's New Groups (GV-128). Optional: groups made before have none.
     var created: Date? = Date()
+    /// REM: his word 2026-11-28 17:4x: "not of every group, of the group i make or join" — whoever made it is in it.
+    /// Optional: groups made before have none, and only the head coach could make them, so those fall back to the head coach.
+    var creator: String?
     /// Blueprint 1.1: set only on a group read from Rep Crew (its Rep Crew ID, group.<UUID>), with its leader and challenges.
     /// Optional, so older saves still load. Read-only: Legend never writes these back to Rep Crew.
     var repCrewGroupID: String?
@@ -50,6 +53,8 @@ struct BoardRoster {
     }
 
     var people: [Person] = []
+    /// The head coach, for groups made in Group Setup before `creator` was kept.
+    var sysop: String?
 
     func members(_ rule: String) -> [Person] {
         people.filter { AccessRule.allows(rule, level: $0.level, flags: $0.flags, zip: $0.zip) }
@@ -61,9 +66,10 @@ struct BoardRoster {
         let invited = Set(conference.invited ?? [])
         let groups = MemberGroups.shared
         let moderator = groups.moderator(of: conference.id)
+        let maker = conference.creator ?? (conference.repCrewGroupID == nil ? sysop : nil)
         let joined = groups.joiners(conference.id)
         return people.filter {
-            $0.id == moderator || (joined.contains($0.id)
+            $0.id == moderator || $0.id == maker || (joined.contains($0.id)
                 && (invited.contains($0.id) || AccessRule.allows(conference.rule, level: $0.level, flags: $0.flags, zip: $0.zip)))
         }
     }
@@ -83,7 +89,8 @@ struct BoardRoster {
             let set = access[caller.id] ?? CallerAccess()
             return Person(caller: caller, level: max(earned, set.level), flags: Set(SurveyFlag.combined(caller.flags, set.flags)))
         }
-        return BoardRoster(people: people.sorted { $0.caller.handle.localizedCaseInsensitiveCompare($1.caller.handle) == .orderedAscending })
+        return BoardRoster(people: people.sorted { $0.caller.handle.localizedCaseInsensitiveCompare($1.caller.handle) == .orderedAscending },
+                           sysop: system.sysop)
     }
 }
 
@@ -533,7 +540,9 @@ struct ConferenceEditor: View {
                     .onMove { conferences.move(fromOffsets: $0, toOffset: $1) }
                     .onDelete { conferences.remove(atOffsets: $0) }
                     Button {
-                        conferences.append(Conference())
+                        var conference = Conference()
+                        conference.creator = session.myKey
+                        conferences.append(conference)
                     } label: {
                         Label("Add Group", systemImage: "plus.circle.fill").font(AppFont.bodyBold)
                     }
@@ -604,7 +613,7 @@ private struct ConferencePage: View {
             } header: {
                 Text("Rule").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             } footer: {
-                Text("Interests and places come from survey answers as flags. Save on Group Setup.").font(AppFont.body)
+                Text("Interests and places come from survey answers as flags.").font(AppFont.body)
             }
             // REM: an unreadable rule takes in nobody, same as everywhere else.
             ConferenceInvites(conference: $conference, roster: roster)   // amber 281 part 2
