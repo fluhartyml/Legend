@@ -97,6 +97,9 @@ struct MediaLibraryScreen: View {
             if loading {
                 Section { ProgressView() }
             }
+            // REM: 11-28 his "Bring everything from repcrew accountability over": Rep Crew's built-in Crew Media pictures,
+            // REM: everywhere a picture is picked or browsed (CrewMedia.swift).
+            CrewMediaSection(pick: pick) { dismiss() }
             ForEach(libraries) { library in
                 let shown = (items[library] ?? []).filter { library == .user || session.passes($0.rule) }
                 Section {

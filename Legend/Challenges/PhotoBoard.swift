@@ -149,6 +149,7 @@ struct PhotoBoardSection: View {
     @State private var uploading = false
     @State private var note: String?
     @State private var viewing: CrewPhoto?
+    @State private var choosingMedia = false
     #if os(iOS)
     @State private var camera = false
     #endif
@@ -175,6 +176,13 @@ struct PhotoBoardSection: View {
                 }
                 .disabled(uploading)
                 .accessibilityIdentifier("photoBoardChoose")
+                // REM: 11-28 his "Bring everything from repcrew accountability over": Rep Crew's photo board also took a
+                // REM: Crew Media picture. Here it's Legend's own Media Library (Crew Media, My Media, Clip Art).
+                Button { choosingMedia = true } label: {
+                    Label("Choose from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
+                }
+                .disabled(uploading)
+                .accessibilityIdentifier("photoBoardMedia")
             }
             if uploading {
                 HStack(spacing: 12) {
@@ -220,6 +228,22 @@ struct PhotoBoardSection: View {
             .ignoresSafeArea()
         }
         #endif
+        .sheet(isPresented: $choosingMedia) {
+            NavigationStack {
+                MediaLibraryScreen(page: "Choose a Photo", libraries: [.user, .clipArt]) { data in
+                    choosingMedia = false
+                    Task { await upload(data) }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { choosingMedia = false }.font(AppFont.body)
+                    }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 680)
+            #endif
+        }
         .sheet(item: $viewing) { photo in
             PhotoViewer(photo: photo, isMine: photo.senderID == crewKey, isLeader: isLeader,
                         canBan: leaderID == crewKey && photo.senderID != crewKey) { action in

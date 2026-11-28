@@ -1390,6 +1390,11 @@ extension Board {
         var getTogether = false
         var latitude: Double? = nil
         var longitude: Double? = nil
+        /// REM: 11-28 his "Bring everything from repcrew accountability over": Rep Crew's event poster ("they can also upload
+        /// REM: their own from camera roll incase they have an event poster", 2026-10-25). The id of a Media record
+        /// REM: (library "poster") holding a copy of the picture, so no new record type or field: Event and Media are
+        /// REM: already in Production. Optional, so every event saved before keeps decoding.
+        var poster: String? = nil
     }
 
     struct BoardEvent: Identifiable, Equatable {
@@ -1433,8 +1438,26 @@ extension Board {
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
     }
 
-    static func deleteEvent(_ id: String) async throws {
-        _ = try await board.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: id)])
+    static func deleteEvent(_ id: String, poster: String? = nil) async throws {
+        let ids = [id] + (poster.map { [$0] } ?? [])
+        _ = try await board.modifyRecords(saving: [], deleting: ids.map { CKRecord.ID(recordName: $0) })
+    }
+
+    /// Saves an event poster: a Media record in library "poster" (never listed in a library; only its event shows it).
+    /// Pass it through BoardImages.prepared first. Apple's on-device picture check runs first, as for every picture.
+    static func addPoster(_ data: Data) async throws -> String {
+        try await ContentFilter.check(data)
+        let id = "media-\(UUID().uuidString)"
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(id).png")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let record = CKRecord(recordType: "Media", recordID: CKRecord.ID(recordName: id))
+        record["library"] = "poster"
+        record["kind"] = "picture"
+        record["title"] = ""
+        record["picture"] = CKAsset(fileURL: file)
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+        return id
     }
 
     static func rsvps(for event: String, myKey: String) async throws -> [RSVP] {

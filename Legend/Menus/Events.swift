@@ -9,9 +9,11 @@
 //  about where you are is read), a map with Directions, and Going / Not Going.
 //  REM: Add to Calendar uses Apple's own event editor (iPhone/iPad), so Legend never asks for calendar access.
 //  Posting: Security Levels → Post Events (11). Your own: edit or delete. Others': moderators take them down.
-//  Not brought over yet: event posters and pictures (Rep Crew's Crew Media) — Legend's Media Library can carry them later.
+//  Posters: REM 11-28 his "Bring everything from repcrew accountability over" — an event can carry a poster, from Photos or
+//  from the Media Library (Crew Media, My Media, Clip Art). Rep Crew's idea, Legend's own Apple-standard pickers.
 
 import MapKit
+import PhotosUI
 import SwiftUI
 #if os(iOS)
 import EventKit
@@ -62,8 +64,12 @@ struct EventsBoard: View {
     private func link(_ event: Board.BoardEvent) -> some View {
         NavigationLink { EventDetail(event: event) { Task { await load() } } } label: {
             HStack(spacing: 12) {
-                Image(systemName: event.details.getTogether ? "person.3.fill" : "calendar")
-                    .font(AppFont.heading).frame(width: 30)
+                if let poster = event.details.poster {
+                    MediaThumb(id: poster).frame(width: 56, height: 56).accessibilityHidden(true)
+                } else {
+                    Image(systemName: event.details.getTogether ? "person.3.fill" : "calendar")
+                        .font(AppFont.heading).frame(width: 30)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(event.details.title).font(AppFont.bodyBold)
                     Text(EventDetail.whenText(event.details)).font(AppFont.body).foregroundStyle(.secondary)
@@ -117,6 +123,13 @@ struct EventDetail: View {
 
     var body: some View {
         MenuFrame(page: event.details.getTogether ? "Get-Together" : "Event") {
+            if let poster = event.details.poster {
+                Section {
+                    MediaThumb(id: poster).frame(maxWidth: .infinity, minHeight: 240, maxHeight: 420)
+                        .listRowInsets(EdgeInsets())
+                        .accessibilityLabel("Poster for \(event.details.title)")
+                }
+            }
             Section {
                 Text(event.details.title).font(AppFont.title).fixedSize(horizontal: false, vertical: true)
                 Label(Self.whenText(event.details), systemImage: "calendar").font(AppFont.body)
@@ -245,7 +258,7 @@ struct EventDetail: View {
         working = true
         do {
             if isMine {
-                try await Board.deleteEvent(event.id)
+                try await Board.deleteEvent(event.id, poster: event.details.poster)
                 session.log("%UN deleted their event \"\(event.details.title)\"")
             } else {
                 try await Board.takeDown(event.id, true, myKey: key)
@@ -311,10 +324,18 @@ struct PostEventView: View {
     @State private var working = false
     @State private var problem: String?
     @State private var searchingPlace = false
+    /// A newly picked poster, not saved yet. `removingPoster` drops the saved one.
+    @State private var posterData: Data?
+    @State private var removingPoster = false
+    @State private var posterPick: PhotosPickerItem?
+    @State private var choosingMedia = false
+
+    private var hasPoster: Bool { posterData != nil || (details.poster != nil && !removingPoster) }
 
     var body: some View {
         NavigationStack {
             Form {
+                posterSection
                 Section {
                     TextField("Title", text: $details.title).font(AppFont.body)
                     DatePicker("Starts", selection: $details.startsAt).font(AppFont.body)
@@ -352,7 +373,75 @@ struct PostEventView: View {
                 }
             }
             .onAppear { if let editing { details = editing.details } }
+            .onChange(of: posterPick) { _, item in
+                guard let item else { return }
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    posterPick = nil
+                    usePoster(data)
+                }
+            }
+            .sheet(isPresented: $choosingMedia) {
+                NavigationStack {
+                    MediaLibraryScreen(page: "Choose a Poster", libraries: [.user, .clipArt]) { data in
+                        choosingMedia = false
+                        usePoster(data)
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { choosingMedia = false }.font(AppFont.body)
+                        }
+                    }
+                }
+                #if os(macOS)
+                .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 680)
+                #endif
+            }
         }
+    }
+
+    @ViewBuilder private var posterSection: some View {
+        Section {
+            if let posterData, let image = BoardImages.cgImage(from: posterData) {
+                Image(decorative: image, scale: 1).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 260)
+                    .accessibilityLabel("Poster")
+            } else if let saved = details.poster, !removingPoster {
+                MediaThumb(id: saved).frame(maxWidth: .infinity, minHeight: 160, maxHeight: 260)
+                    .accessibilityLabel("Poster")
+            }
+            PhotosPicker(selection: $posterPick, matching: .images) {
+                Label(hasPoster ? "Change Poster from Photos" : "Add Poster from Photos", systemImage: "photo.badge.plus")
+                    .font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            Button { choosingMedia = true } label: {
+                Label("Poster from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
+            }
+            .disabled(working)
+            if hasPoster {
+                Button(role: .destructive) {
+                    posterData = nil
+                    removingPoster = details.poster != nil
+                } label: {
+                    Label { Text("Remove Poster") } icon: { Image(systemName: "trash").foregroundStyle(.red) }
+                        .font(AppFont.bodyBold)
+                }
+                .disabled(working)
+            }
+        } header: {
+            Text("Poster (optional)").font(AppFont.bodyBold).textCase(nil)
+        } footer: {
+            Text("A picture everyone sees on the event.").font(AppFont.body)
+        }
+    }
+
+    private func usePoster(_ picked: Data?) {
+        guard let picked, let data = BoardImages.prepared(picked) else {
+            problem = "That file isn't a picture Rep Crew Accountability can read."
+            return
+        }
+        problem = nil
+        posterData = data
     }
 
     private func post() async {
@@ -360,12 +449,23 @@ struct PostEventView: View {
         working = true
         details.title = details.title.trimmingCharacters(in: .whitespaces)
         if details.endsAt < details.startsAt { details.endsAt = details.startsAt.addingTimeInterval(3_600) }
+        let oldPoster = editing?.details.poster
         do {
+            if let posterData {
+                details.poster = try await Board.addPoster(posterData)
+            } else if removingPoster {
+                details.poster = nil
+            }
             try await Board.saveEvent(id: editing?.id, details, handle: me.handle, myKey: key)
+            // The old poster goes only after the event points at the new one (or none).
+            if let oldPoster, oldPoster != details.poster { try? await Board.deleteMedia(oldPoster) }
             session.log(editing == nil ? "%UN posted an event: \"\(details.title)\"" : "%UN edited their event \"\(details.title)\"")
             saved()
             dismiss()
         } catch {
+            // Nothing half-saved: a new poster the event never got to use is removed again.
+            if let new = details.poster, new != oldPoster { try? await Board.deleteMedia(new) }
+            details.poster = oldPoster
             problem = Board.explain(error)
         }
         working = false
