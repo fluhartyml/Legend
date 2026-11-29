@@ -348,6 +348,10 @@ extension Session {
         guard let me = myKey else { return false }
         let groups = MemberGroups.shared
         if groups.moderator(of: conference.id) == me { return true }
+        // REM: his word 2026-11-28 17:4x: "not of every group, of the group i make or join" — the maker is in it, so Home
+        // REM: never says "You're not in a group yet" to the person who just made one. Same fallback as the roster
+        // REM: (Conferences.swift): a group from before `creator` was kept belongs to the head coach who made it.
+        if (conference.creator ?? system?.sysop) == me { return true }
         return canJoin(conference) && groups.hasJoined(conference.id, me)
     }
 }

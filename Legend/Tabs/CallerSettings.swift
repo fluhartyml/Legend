@@ -18,7 +18,7 @@ import UserNotifications
 struct CallerSettings: View {
     @EnvironmentObject private var session: Session
     @AppStorage(MonthlyRing.goalKey) private var monthlyGoal = 0
-    @AppStorage(RootTabs.startKey) private var startTab = "home"   // his ruling 11-14: Home = accountability, the default
+    @AppStorage(RootTabs.startKey) private var startTab = RootTabs.lastUsed   // his word 11-28: last tab used; first launch Home (his ruling 11-14)
     @State private var handle = ""
     @State private var realName = ""
     @State private var email: String?
@@ -200,6 +200,7 @@ struct CallerSettings: View {
                 // REM: amber 165 / 170: which tab Legend opens on (RootTabs.swift).
                 Section {
                     Picker("Open on", selection: $startTab) {
+                        Text("Last Tab Used").tag(RootTabs.lastUsed)
                         Text("Home").tag("home")
                         Text("Profile").tag("profile")
                     }

@@ -20,12 +20,19 @@ struct RootTabs: View {
     // REM: accountability and profile is geard more toards social networking". Home = today's reps, challenges and crew;
     // REM: Profile = your own view of your home page (the public page plus what only you see) and your timeline.
     // REM: Settings → Open On lets each person pick. (Profile was the default for one build, 213, earlier the same day.)
-    @AppStorage(RootTabs.startKey) private var startTab = "home"
+    // REM: HIS WORD 2026-11-28 ~18:00 (via Grok, build 272): "remember the last tab used" — first launch opens Home,
+    // REM: after that the tab you were on, the way Apple's own apps reopen. Settings → Open On keeps Home or Profile
+    // REM: for anyone who wants a fixed tab; "Last tab used" is the default.
+    @AppStorage(RootTabs.startKey) private var startTab = RootTabs.lastUsed
+    @AppStorage(RootTabs.lastKey) private var lastTab = "home"
     @State private var selection = ""
     static let startKey = "startTab"
+    static let lastKey = "lastTab"
+    static let lastUsed = "last"
+    private var opening: String { startTab == RootTabs.lastUsed ? lastTab : startTab }
 
     var body: some View {
-        TabView(selection: Binding(get: { selection.isEmpty ? startTab : selection }, set: { selection = $0 })) {
+        TabView(selection: Binding(get: { selection.isEmpty ? opening : selection }, set: { selection = $0; lastTab = $0 })) {
             Tab("Home", systemImage: "house.fill", value: "home") {
                 HomeRoot()
             }

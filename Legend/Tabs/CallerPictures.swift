@@ -268,20 +268,51 @@ struct CallerPictureButtons: View {
     @State private var bannerPick: PhotosPickerItem?
     #endif
 
+    // REM: HIS WORD 2026-11-28 ~18:05 (via Grok 18:11, build 272 Profile): the five photo buttons fold into ONE Edit
+    // REM: menu "so nothing is hit by accident", the way Contacts and Settings → Apple Account do it. A tap on the picture
+    // REM: or banner itself still opens Photos for that one (GV-120). His rule the same evening: "bring everything over
+    // REM: BUT just in idea and not in code" — Apple's standard Menu, nothing hand-tailored.
     var body: some View {
         let key = session.myKey ?? ""
         Group {
-            pickers(key)
-            // REM: his "yes add it" (2026-11-02): profile pictures and banners use the media engine — My Media and
-            // the Sysop's Clip Art — and every upload is kept in My Media.
-            Button { choosingMedia = .avatar } label: {
-                Label("Profile Picture from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
+            #if os(tvOS)
+            Text("Upload new pictures from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
+            #else
+            Menu {
+                Section("Profile Picture") {
+                    Button { request.wrappedValue = .avatar } label: {
+                        Label(pictures.avatars[key] == nil ? "Choose from Photos" : "Change from Photos", systemImage: "photo.on.rectangle")
+                    }
+                    // REM: his "yes add it" (2026-11-02): profile pictures and banners use the media engine — My Media and
+                    // the Sysop's Clip Art — and every upload is kept in My Media.
+                    Button { choosingMedia = .avatar } label: { Label("Choose from Media Library", systemImage: "photo.stack") }
+                    if pictures.avatars[key] != nil {
+                        Button(role: .destructive) { Task { await save(nil, .avatar) } } label: {
+                            Label("Remove Profile Picture", systemImage: "trash")
+                        }
+                    }
+                }
+                Section("Banner") {
+                    Button { request.wrappedValue = .banner } label: {
+                        Label(pictures.banners[key] == nil ? "Choose from Photos" : "Change from Photos", systemImage: "photo.on.rectangle")
+                    }
+                    Button { choosingMedia = .banner } label: { Label("Choose from Media Library", systemImage: "photo.stack") }
+                    if pictures.banners[key] != nil {
+                        Button(role: .destructive) { Task { await save(nil, .banner) } } label: {
+                            Label("Remove Banner", systemImage: "trash")
+                        }
+                    }
+                }
+            } label: {
+                Label("Edit Pictures", systemImage: "pencil").font(AppFont.bodyBold)
             }
             .disabled(working)
-            Button { choosingMedia = .banner } label: {
-                Label("Banner from Media Library", systemImage: "photo.stack").font(AppFont.bodyBold)
-            }
-            .disabled(working)
+            .accessibilityIdentifier("editPictures")
+            .photosPicker(isPresented: asked(.avatar), selection: $avatarPick, matching: .images)
+            .onChange(of: avatarPick) { _, item in pick(item, .avatar) { avatarPick = nil } }
+            .photosPicker(isPresented: asked(.banner), selection: $bannerPick, matching: .images)
+            .onChange(of: bannerPick) { _, item in pick(item, .banner) { bannerPick = nil } }
+            #endif
             if working { ProgressView() }
             if let note { Text(note).font(AppFont.body).foregroundStyle(.secondary) }
         }
@@ -302,37 +333,6 @@ struct CallerPictureButtons: View {
             .frame(minWidth: 560, idealWidth: 640, minHeight: 560, idealHeight: 680)
             #endif
         }
-    }
-
-    @ViewBuilder
-    private func pickers(_ key: String) -> some View {
-        #if os(tvOS)
-        Text("Upload new pictures from Rep Crew Accountability on an iPhone, iPad or Mac.").font(AppFont.body).foregroundStyle(.secondary)
-        #else
-        PhotosPicker(selection: $avatarPick, matching: .images) {
-            Label(pictures.avatars[key] == nil ? "Choose Profile Picture" : "Change Profile Picture", systemImage: "person.crop.circle")
-                .font(AppFont.bodyBold)
-        }
-        .disabled(working)
-        .photosPicker(isPresented: asked(.avatar), selection: $avatarPick, matching: .images)
-        .onChange(of: avatarPick) { _, item in pick(item, .avatar) { avatarPick = nil } }
-        PhotosPicker(selection: $bannerPick, matching: .images) {
-            Label(pictures.banners[key] == nil ? "Choose Banner" : "Change Banner", systemImage: "rectangle.on.rectangle")
-                .font(AppFont.bodyBold)
-        }
-        .disabled(working)
-        .photosPicker(isPresented: asked(.banner), selection: $bannerPick, matching: .images)
-        .onChange(of: bannerPick) { _, item in pick(item, .banner) { bannerPick = nil } }
-        if pictures.avatars[key] != nil || pictures.banners[key] != nil {
-            Menu {
-                if pictures.avatars[key] != nil { Button("Remove Profile Picture", role: .destructive) { Task { await save(nil, .avatar) } } }
-                if pictures.banners[key] != nil { Button("Remove Banner", role: .destructive) { Task { await save(nil, .banner) } } }
-            } label: {
-                Label("Remove…", systemImage: "trash").font(AppFont.body)
-            }
-            .disabled(working)
-        }
-        #endif
     }
 
     #if !os(tvOS)

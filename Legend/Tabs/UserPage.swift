@@ -65,7 +65,6 @@ struct ProfileFrame: View {
                          onAvatarTap: canEditInPlace ? { pictureRequest = .avatar } : nil)
                 .listRowInsets(EdgeInsets())
                 .padding(.bottom, 8)
-            if isMe { CallerPictureButtons(request: $pictureRequest) } else if session.isSysop { SysopPictureButtons(key: caller.id) }   // amber 258
             VStack(alignment: .leading, spacing: 4) {
                 if isMe {
                     // REM: his word, 2026-10-31 (Rep Crew, same design): "the profile the owning user sees should be edit in
@@ -125,6 +124,9 @@ struct ProfileFrame: View {
                 }
             }
             #endif
+            // REM: HIS WORD 2026-11-28 ~18:05 (build 272): your username, name and title sit at the top with the picture and
+            // REM: banner; the picture choices come after, behind one Edit Pictures menu (CallerPictures.swift).
+            if isMe { CallerPictureButtons(request: $pictureRequest) } else if session.isSysop { SysopPictureButtons(key: caller.id) }   // amber 258
             if isMe && (edited || working) {
                 AutosaveStatus(working: working, dirty: edited)
             }

@@ -602,8 +602,10 @@ private struct ConferencePage: View {
             Section {
                 TextField("Name", text: $conference.name).font(AppFont.body)
                 TextField("What it's about", text: $conference.about, axis: .vertical).font(AppFont.body).lineLimit(2...6)
-                TextField("Icon (SF Symbol name)", text: $conference.icon)
-                    .font(AppFont.body).monospaced().capitalizeOnPhone(.never).autocorrectionDisabled()
+                // REM: HIS BUILD 272 SCREENSHOT 2026-11-28 17:4x (via Grok 18:11): the icon field showed the raw code name
+                // REM: "person.3.sequence.fill". A person picks the picture, never types a symbol name — Apple's standard
+                // REM: Picker with each icon shown, the way Reminders picks a list icon.
+                GroupIconPicker(icon: $conference.icon)
             } header: {
                 Text("Group").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
@@ -619,5 +621,39 @@ private struct ConferencePage: View {
             ConferenceInvites(conference: $conference, roster: roster)   // amber 281 part 2
             MemberSection(roster: roster, conference: conference, problem: nil)
         }
+    }
+}
+
+
+/// Pick a group's icon by seeing it. The names are what VoiceOver reads; the stored value stays the SF Symbol.
+struct GroupIconPicker: View {
+    @Binding var icon: String
+
+    static let choices: [(name: String, symbol: String)] = [
+        ("Group", "person.3.sequence.fill"), ("Crew", "person.3.fill"), ("Pair", "person.2.fill"),
+        ("Running", "figure.run"), ("Walking", "figure.walk"), ("Cycling", "figure.outdoor.cycle"),
+        ("Swimming", "figure.pool.swim"), ("Strength", "dumbbell.fill"), ("Yoga", "figure.yoga"),
+        ("Boxing", "figure.boxing"), ("Hiking", "figure.hiking"), ("Wheelchair", "figure.roll"),
+        ("Heart", "heart.fill"), ("Flame", "flame.fill"), ("Bolt", "bolt.fill"), ("Trophy", "trophy.fill"),
+        ("Star", "star.fill"), ("Flag", "flag.fill"), ("Mountain", "mountain.2.fill"), ("Sun", "sun.max.fill"),
+        ("Leaf", "leaf.fill"), ("House", "house.fill"),
+    ]
+
+    var body: some View {
+        Picker(selection: $icon) {
+            // REM: a group made before this picker may carry an icon not on the list; it stays and stays selectable.
+            if !Self.choices.contains(where: { $0.symbol == icon }), !icon.isEmpty {
+                Label("Current", systemImage: icon).tag(icon)
+            }
+            ForEach(Self.choices, id: \.symbol) { choice in
+                Label(choice.name, systemImage: choice.symbol).tag(choice.symbol)
+            }
+        } label: {
+            Text("Icon").font(AppFont.body)
+        }
+        #if os(iOS)
+        .pickerStyle(.navigationLink)
+        #endif
+        .accessibilityIdentifier("groupIcon")
     }
 }
