@@ -318,6 +318,17 @@ final class LegendUITests: XCTestCase {
             back()
         }
     }
+
+    /// Amber 03.001 / 03.002 (LOCKED): Home wears Apple's standard large title "Home"; the app name no longer sits on it,
+    /// so it can't break mid-word. His words: "Should resize automatically relative to screensize"; "HIG is the tie breaker over me".
+    func test07_HomeTitle() {
+        tab("Home")
+        let title = app.navigationBars["Home"].exists || app.staticTexts["Home"].exists
+        check("03.001", "Home has the standard title \"Home\"", title)
+        check("03.002", "App name is not a title on Home (no mid-word break)", !text("Rep Crew Accountability") && !textContaining("Accountabilit "))
+        check("03.001", "Build line is not on Home", !textContaining("Build "))
+        snapshot("07-home-title")
+    }
 }
 
 extension XCUIApplication {
