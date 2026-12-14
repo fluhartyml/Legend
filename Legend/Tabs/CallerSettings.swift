@@ -45,8 +45,11 @@ struct CallerSettings: View {
             if let me = session.me {
                 Section {
                     // REM: GV-122.1 (his word 18:3x): "Not handle because thats a bbs term the client uses crew members".
-                    TextField("Crew member name", text: $handle).font(AppFont.body).accessibilityLabel("Your crew member name")
-                    TextField("Real name", text: $realName).font(AppFont.body).accessibilityLabel("Your real name")
+                    // REM: Amber 03.011 (LOCKED), his words: "These text inputs should be title caps" (same fields as the application).
+                    TextField("Crew member name", text: $handle).font(AppFont.body).capitalizeOnPhone(.words).autocorrectionDisabled()
+                        .accessibilityLabel("Your crew member name")
+                    TextField("Real name", text: $realName).font(AppFont.body).textContentType(.name).capitalizeOnPhone(.words)
+                        .autocorrectionDisabled().accessibilityLabel("Your real name")
                     if nameEdited || working { AutosaveStatus(working: working, dirty: nameEdited) }
                     // REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both".
                     Toggle(isOn: Binding(get: { me.sharesRealName },

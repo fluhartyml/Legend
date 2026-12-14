@@ -73,9 +73,13 @@ struct NewUserApplication: View {
                 Text(Client.isRepCrew ? "Your user name on the app" : "Your name on the system").font(AppFont.body)
             }
             Section {
+                // REM: Amber 03.011 (LOCKED), his words: "These text inputs should be title caps". Each word capitalized, marked as a
+                // REM: name so iOS can offer AutoFill from the contact card, autocorrect off so names aren't changed.
                 TextField("Real name", text: $realName)
                     .font(AppFont.body)
                     .textContentType(.name)
+                    .capitalizeOnPhone(.words)
+                    .autocorrectionDisabled()
             } header: {
                 Text("Your real name").font(AppFont.body)
             } footer: {
@@ -174,6 +178,8 @@ struct YourApplication: View {
                     TextField("Real name", text: $realName)
                         .font(AppFont.body)
                         .textContentType(.name)
+                        .capitalizeOnPhone(.words)
+                        .autocorrectionDisabled()
                         .accessibilityIdentifier("applicationRealName")
                 } header: {
                     Text("Your real name").font(AppFont.body)
