@@ -33,19 +33,22 @@ struct ShuttleLogon: View {
         let background = systemName.shuttleBackground
         VStack(alignment: .leading, spacing: 24) {
             // REM: his word, 2026-10-31: the Legend logo sits to the left of the board name, build line and page name.
-            HStack(alignment: .center, spacing: 16) {
+            // REM: Amber 03.003, LOCKED. His words: "Resize." and "its truncated so its against apple human interface
+            // REM: guidelines", then "can accountability stay?" Locked: "Rep Crew" over "Accountability", wrapping by
+            // REM: whole words; build number to Settings; "Welcome Screen" removed. The logo sat beside the name and
+            // REM: squeezed it until "Accountability" broke mid-word or was cut off. Now the logo sits above the name,
+            // REM: so the name has the full width and wraps only between words. Text is never shrunk.
+            VStack(alignment: .leading, spacing: 8) {
                 // REM: the Sysop's logo (System Info → Logo); his crown until the Sysop picks one.
                 if images.image(.logo) != nil {
                     BoardImageView(slot: .logo)
                         .frame(width: 96, height: 96)
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(systemName.name).font(AppFont.title)
-                    BuildLine()
-                    Text("Welcome Screen").font(AppFont.heading).foregroundStyle(.secondary)
-                }
-                if background { Spacer(minLength: 0) }
+                Text(systemName.name)
+                    .font(AppFont.title)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .shuttleGlass(background)
             if background {
                 Spacer(minLength: 0)
