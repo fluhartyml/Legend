@@ -66,14 +66,17 @@ struct LeaderboardTab: View {
             }
             // REM: amber 232: points, awards and weekly leagues (Rewards.swift) — "the points leaderboard first".
             HighScoresSections(reload: reload)
-            Section {
-                // REM: amber 229: every running challenge's board, swiped through (ChallengeBoards.swift).
-                NavigationLink { ChallengeBoards() } label: {
-                    MenuRow(title: "Crew Boards", icon: "list.number")
+            // REM: Amber 03.015 (LOCKED): Crew Boards shows only when a group leader turned the board on; the dead Game Scores row
+            // REM: is gone (Apple's guidance: leave out what doesn't work yet).
+            if !boardGroups.isEmpty {
+                Section {
+                    // REM: amber 229: every running challenge's board, swiped through (ChallengeBoards.swift).
+                    NavigationLink { ChallengeBoards() } label: {
+                        MenuRow(title: "Crew Boards", icon: "list.number")
+                    }
+                } header: {
+                    Text("Boards").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
                 }
-                PlannedRow(title: "Game Scores", icon: "rectangle.stack.fill")
-            } header: {
-                Text("Boards").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
             }
             HighScoresExplainers()
         }
