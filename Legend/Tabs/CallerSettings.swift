@@ -72,7 +72,8 @@ struct CallerSettings: View {
                             .font(AppFont.body).foregroundStyle(.secondary)
                     }
                 } header: { header("Email") } footer: {
-                    Text("Off, only you and the coaches can see it.").font(AppFont.body)
+                    // REM: Amber 03.020 finding 2: no "Off" caption when there is no switch to be off.
+                    if email != nil { Text("Only you and the coaches see your email unless you turn this on.").font(AppFont.body) }
                 }
 
                 #if !os(tvOS)
@@ -113,7 +114,8 @@ struct CallerSettings: View {
                                 verifySending = false
                             }
                         }
-                        .font(AppFont.body)
+                        .font(AppFont.bodyBold)
+                        .buttonStyle(.borderedProminent)   // Amber 03.020 finding 2: it looked like a gray hint, not a button.
                         .disabled(verifySending || !verifyAddress.contains("@"))
                         .accessibilityLabel("Verify my email")
                         if let verifyNote { Text(verifyNote).font(AppFont.body) }

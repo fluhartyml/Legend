@@ -226,7 +226,7 @@ struct ExerciseKindsChecklist: View {
         let chosen = ExerciseKind.chosen(from: stored)
         let answers = ExerciseAnswers(answersStored)
         ForEach(ExerciseKind.allCases) { kind in
-            VStack(alignment: .leading, spacing: 12) {
+            Group {
                 Toggle(isOn: Binding(
                     get: { chosen.contains(kind) },
                     set: { on in
@@ -240,46 +240,31 @@ struct ExerciseKindsChecklist: View {
                 .accessibilityIdentifier("kind-\(kind.rawValue)")
 
                 if chosen.contains(kind) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(kind.questions) { question in
-                            questionView(question, answers: answers)
-                        }
+                    ForEach(kind.questions) { question in
+                        questionView(question, answers: answers)
                     }
-                    .padding(.leading, 12)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
     }
 
+    /// REM: Amber 03.020 finding 6: the follow-up questions were homemade round buttons with ragged labels. Now each is Apple's
+    /// REM: standard inline picker (a row per answer, a check mark on yours), the same pieces as the setup survey (03.013).
+    @ViewBuilder
     private func questionView(_ question: ExerciseQuestion, answers: ExerciseAnswers) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(question.text).font(AppFont.bodyBold)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
+        Text(question.text).font(AppFont.bodyBold)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+        Picker(question.text, selection: Binding<String?>(
+            get: { answers[question.id] },
+            set: { if let choice = $0 { answersStored = answers.choosing(choice, for: question.id) } })) {
             ForEach(question.choices) { choice in
-                let isOn = answers[question.id] == choice.id
-                Button {
-                    answersStored = answers.choosing(choice.id, for: question.id)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isOn ? ButtonBlue.text : Color.secondary)
-                            .accessibilityHidden(true)
-                        Text(choice.text).foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
-                    }
-                    .font(AppFont.body)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(choice.short)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
-                .accessibilityIdentifier("answer-\(question.id)-\(choice.id)")
+                Text(choice.text).font(AppFont.body).tag(Optional(choice.id))
+                    .accessibilityIdentifier("answer-\(question.id)-\(choice.id)")
             }
         }
+        .pickerStyle(.inline)
+        .labelsHidden()
     }
 }
 

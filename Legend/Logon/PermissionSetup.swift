@@ -261,7 +261,7 @@ struct HealthAccessRow: View {
                 .foregroundStyle(on ? Color.green : Color.secondary)
                 .accessibilityIdentifier("healthStatus")
             Button { Task { await tap() } } label: {
-                Text(on || notAsked ? "Access Health" : "Turn On").font(AppFont.bodyBold)
+                Text(on || notAsked ? "Access Health" : "Open Health")   // Amber 03.020 finding 8.font(AppFont.bodyBold)
             }
             .buttonStyle(.bordered)
             .tint(ButtonBlue.text)
@@ -309,7 +309,7 @@ struct NotificationAccessRow: View {
                 .foregroundStyle(on ? Color.green : Color.secondary)
                 .accessibilityIdentifier("notificationsStatus")
             Button { Task { await tap() } } label: {
-                Text(on || notAsked ? "Access Notifications" : "Turn On").font(AppFont.bodyBold)
+                Text(on || notAsked ? "Access Notifications" : "Open Settings")   // Amber 03.020 finding 8.font(AppFont.bodyBold)
             }
             .buttonStyle(.bordered)
             .tint(ButtonBlue.text)
