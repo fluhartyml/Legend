@@ -148,6 +148,22 @@ final class Session: ObservableObject {
         following[key] = on
     }
 
+    /// REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both".
+    /// Settings -> Show my real name.
+    func setSharesRealName(_ on: Bool) async throws {
+        guard let myKey, var caller = me else { return }
+        try await Board.saveShareRealName(on, myKey: myKey)
+        caller.sharesRealName = on
+        me = caller
+    }
+
+    /// The real name I may see for someone: mine, the head coach's and the coaches' view is the whole name (they validate
+    /// applications); everyone else sees it only when that crew member chose to share it.
+    func realName(of caller: Caller) -> String {
+        if caller.id == myKey || isSysop || isCoSysop { return caller.realName }
+        return caller.publicRealName
+    }
+
     /// Make my feed public or private.
     func setFeedPrivate(_ on: Bool) async throws {
         guard let myKey, var caller = me else { return }
@@ -359,13 +375,15 @@ final class Session: ObservableObject {
     }
 
     /// The new user application is sent, with the survey's answers and flags. The first caller ever becomes the Sysop.
-    func apply(handle: String, realName: String, survey: SurveyResult = SurveyResult()) async throws {
+    func apply(handle: String, realName: String, sharesRealName: Bool = false, survey: SurveyResult = SurveyResult()) async throws {
         guard let key = myKey else { return }
         // REM: a New users survey answered to the end counts as taken, so the same survey set to All users isn't asked again.
         let taken = survey.leftAt == nil && !survey.answers.isEmpty ? [newUserSurveyID?.uuidString].compactMap { $0 } : []
-        let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
+        var caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
                             flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt, surveysTaken: taken)
         try await Board.saveCaller(caller)
+        // REM: Amber 03.008: the share switch has its own save; a failure (field not deployed yet) leaves the name private.
+        if sharesRealName, (try? await Board.saveShareRealName(true, myKey: key)) != nil { caller.sharesRealName = true }
         // REM: amber 249 — the application is sent, so starting over is finished.
         UserDefaults.standard.set(false, forKey: StartOverKeys.startingOver)
         _ = try await Board.claimSysop()

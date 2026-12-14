@@ -88,8 +88,8 @@ struct UserList: View {
                     Text(caller.id == session.myKey ? "\(caller.handle) (you)" : caller.handle).font(AppFont.bodyBold)
                     VerifiedSeal(on: verified.contains(caller.id))   // amber 256
                 }
-                if !caller.realName.isEmpty {
-                    Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+                if !session.realName(of: caller).isEmpty {
+                    Text(session.realName(of: caller)).font(AppFont.body).foregroundStyle(.secondary)
                 }
             }
             Spacer()

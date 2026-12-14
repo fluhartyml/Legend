@@ -61,6 +61,12 @@ struct Caller: Identifiable, Hashable {
     /// REM: his feedback, build 56 (2026-11-02): "I want FaceTime user directories of something here" → "build both and
     /// include imessage".
     var contactAddress: String? = nil
+    /// REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both". Other crew
+    /// members see the user name only; the real name stays with the head coach (to validate the application) unless this
+    /// switch, Settings -> Show my real name, is on. Off until they turn it on.
+    var sharesRealName = false
+    /// The real name as another crew member may see it: empty unless they chose to share it.
+    var publicRealName: String { sharesRealName ? realName : "" }
 }
 
 enum Board {
@@ -165,7 +171,15 @@ enum Board {
                       feedPrivate: (record["feedPrivate"] as? Int ?? 0) == 1,
                       publicEmail: record["publicEmail"] as? String,
                       incognito: (record["incognito"] as? Int ?? 0) == 1,
-                      contactAddress: record["contactAddress"] as? String)
+                      contactAddress: record["contactAddress"] as? String,
+                      sharesRealName: (record["shareRealName"] as? Int ?? 0) == 1)
+    }
+
+    /// Settings -> Show my real name. Its own save (new field), so applying and other saves work before it is deployed.
+    static func saveShareRealName(_ on: Bool, myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["shareRealName"] = on ? 1 : 0
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 
     /// I make my feed public or private. Its own save, so other saves work before this field is deployed.

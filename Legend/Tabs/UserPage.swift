@@ -78,7 +78,7 @@ struct ProfileFrame: View {
                         Text(shown.handle).font(AppFont.title)
                         VerifiedSeal(on: isVerified)   // amber 256
                     }
-                    if !shown.realName.isEmpty { Text(shown.realName).font(AppFont.body).foregroundStyle(.secondary) }
+                    if !session.realName(of: shown).isEmpty { Text(session.realName(of: shown)).font(AppFont.body).foregroundStyle(.secondary) }
                 }
                 if session.system?.sysop == caller.id {
                     Text("Head Coach").font(AppFont.bodyBold)

@@ -31,7 +31,8 @@ enum UserAgreement {
     /// when Client.isRepCrew is off. Raised because the agreement's own Changes section promises a re-read on any change.
     /// REM: version 6 (2026-12-13, Amber 03.005, LOCKED): his Nov 10 names carried through, "Users become Crew Members" (GV-114),
     /// REM: so the Rep Crew text says "crew members" where it said "users". Raised so everyone agrees again, as Changes promises.
-    static let version = 6
+    /// REM: version 7 (2026-12-13, Amber 03.008, LOCKED): Your privacy now says the real name is private unless you share it.
+    static let version = 7
     static let storageKey = "agreementVersion"
 
     /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
@@ -66,7 +67,7 @@ enum UserAgreement {
         ("Our honest best effort",
          "The Head Coach, Coaches and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the app safe. If something worries you, report it, block the person, or contact the Head Coach."),
         ("Your privacy",
-         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Head Coach Log, which the Head Coach can read."),
+         "Your real name, email, phone number and location stay private unless you choose to show them in Settings; the Head Coach and Coaches can see your real name to check your application. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Head Coach Log, which the Head Coach can read."),
         ("Apple's terms",
          "Apple's standard license agreement for apps from the App Store also applies."),
         ("Changes",
@@ -90,7 +91,7 @@ enum UserAgreement {
         ("Our honest best effort",
          "The Head Coach, Coaches and moderators are people, not lawyers or police. They can't see everything or promise that every rule is always enforced, and they don't review every post. They make an honest best effort to keep the board safe. If something worries you, report it, block the person, or contact the Head Coach."),
         ("Your privacy",
-         "Your email, phone number and location stay private unless you choose to show them in Settings. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Legend APP system's Head Coach Log, which the Head Coach can read, as on the BBSes of old."),
+         "Your real name, email, phone number and location stay private unless you choose to show them in Settings; the Head Coach and Coaches can see your real name to check your application. Only your ZIP code is kept, never your exact GPS (or geo) location. Usage data (such as, but not limited to, logons, the pages you open, and what you post, say or do) is written to the Legend APP system's Head Coach Log, which the Head Coach can read, as on the BBSes of old."),
         ("Apple's terms",
          "Apple's standard license agreement for apps from the App Store also applies."),
         ("Changes",

@@ -113,7 +113,7 @@ struct SpotlightSearch: View {
 
     private var people: [Item] {
         callers.filter { !session.hidden.contains($0.id) }.map { caller in
-            Item(id: "who.\(caller.id)", group: .people, title: caller.handle, subtitle: caller.realName,
+            Item(id: "who.\(caller.id)", group: .people, title: caller.handle, subtitle: session.realName(of: caller),
                  icon: "person.crop.circle", open: { AnyView(UserCard(caller: caller)) })
         }
     }

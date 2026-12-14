@@ -302,6 +302,8 @@ final class LegendUITests: XCTestCase {
             for s in ["Crew member name and real name", "Email", "Hidden crew members", "Menus", "Incognito", "FaceTime and iMessage"] {
                 check("#7", "Settings section \(s)", textContaining(s))
             }
+            // Amber 03.008 (LOCKED): real name private unless the crew member turns this on.
+            check("03.008", "Settings: Show my real name switch", textContaining("Show my real name"))
             snapshot("06c-settings"); audit("Settings"); back()
         }
         if tap("About") {

@@ -48,7 +48,15 @@ struct CallerSettings: View {
                     TextField("Crew member name", text: $handle).font(AppFont.body).accessibilityLabel("Your crew member name")
                     TextField("Real name", text: $realName).font(AppFont.body).accessibilityLabel("Your real name")
                     if nameEdited || working { AutosaveStatus(working: working, dirty: nameEdited) }
-                } header: { header("Crew member name and real name") }
+                    // REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both".
+                    Toggle(isOn: Binding(get: { me.sharesRealName },
+                                         set: { on in run { try await session.setSharesRealName(on) } })) {
+                        Text("Show my real name to other crew members").font(AppFont.body)
+                    }
+                    .accessibilityIdentifier("settingsShareRealName")
+                } header: { header("Crew member name and real name") } footer: {
+                    Text("Other crew members see only your user name unless you turn this on. The head coach always sees your real name.").font(AppFont.body)
+                }
 
                 Section {
                     if let email {

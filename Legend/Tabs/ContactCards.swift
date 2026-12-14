@@ -40,7 +40,7 @@ struct ContactCard: Transferable {
 
     func vCard() -> Data {
         let card = CNMutableContact()
-        let real = caller.realName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let real = caller.publicRealName.trimmingCharacters(in: .whitespacesAndNewlines)
         if real.isEmpty {
             card.givenName = caller.handle
         } else {

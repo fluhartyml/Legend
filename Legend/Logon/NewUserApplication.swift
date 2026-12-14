@@ -19,6 +19,8 @@ struct NewUserApplication: View {
     @ObservedObject private var systemName = SystemName.shared
     @State private var handle = ""
     @State private var realName = ""
+    /// REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both".
+    @State private var sharesRealName = false
     @State private var survey = Survey()
     @State private var takingSurvey = false
     @State private var sending = false
@@ -68,7 +70,13 @@ struct NewUserApplication: View {
             } header: {
                 Text("Your real name").font(AppFont.body)
             } footer: {
-                Text("Other crew members can see both.").font(AppFont.body)
+                Text("Other crew members see only your user name. The head coach also sees your real name, to check your application.").font(AppFont.body)
+            }
+            Section {
+                Toggle("Show my real name to other crew members", isOn: $sharesRealName).font(AppFont.body)
+                    .accessibilityIdentifier("applicationShareRealName")
+            } footer: {
+                Text("Off by default. You can change this later in Settings.").font(AppFont.body)
             }
             Section {
                 Button {
@@ -101,6 +109,7 @@ struct NewUserApplication: View {
         do {
             try await session.apply(handle: handle.trimmingCharacters(in: .whitespaces),
                                     realName: realName.trimmingCharacters(in: .whitespaces),
+                                    sharesRealName: sharesRealName,
                                     survey: result)
         } catch {
             // REM: on a failure, back to the form with the reason; the survey is taken again on the next try.
@@ -153,7 +162,7 @@ struct YourApplication: View {
                     Text("Your real name").font(AppFont.body)
                 } footer: {
                     if let applied = session.me?.applied {
-                        Text("Sent \(applied.formatted(date: .abbreviated, time: .omitted)). Other crew members can see both.").font(AppFont.body)
+                        Text("Sent \(applied.formatted(date: .abbreviated, time: .omitted)). Other crew members see only your user name unless you turn on Show my real name in Settings.").font(AppFont.body)
                     }
                 }
                 Section {
