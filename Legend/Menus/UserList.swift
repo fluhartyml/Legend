@@ -77,7 +77,7 @@ struct UserList: View {
             }
         }
         .refreshable { await load() }
-        .task { if loading { await load() } }
+        .task { if loading { await load() }; await session.loadSealedNames() }
     }
 
     private func row(_ caller: Caller) -> some View {

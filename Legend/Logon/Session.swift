@@ -153,7 +153,7 @@ final class Session: ObservableObject {
     /// Settings -> Show my real name.
     func setSharesRealName(_ on: Bool) async throws {
         guard let myKey, var caller = me else { return }
-        try await Board.saveShareRealName(on, myKey: myKey)
+        try await Board.saveShareRealName(on, myKey: myKey, realName: caller.realName)
         caller.sharesRealName = on
         me = caller
     }
@@ -161,8 +161,43 @@ final class Session: ObservableObject {
     /// The real name I may see for someone: mine, the head coach's and the coaches' view is the whole name (they validate
     /// applications); everyone else sees it only when that crew member chose to share it.
     func realName(of caller: Caller) -> String {
-        if caller.id == myKey || isSysop || isCoSysop { return caller.realName }
+        if caller.id == myKey || isSysop || isCoSysop { return sealedNames[caller.id] ?? caller.realName }
         return caller.publicRealName
+    }
+
+    // REM: Amber 03.008, Michael Dec 14: "Its a security patch." The whole real name is sealed (LegendProfile.swift) to the owner, the
+    // REM: head coach and each coach; the plain realName on the public Caller record is only the share field.
+    /// Real names opened from the sealed copies: mine, and everyone's while I am a coach.
+    @Published private(set) var sealedNames: [String: String] = [:]
+
+    /// Opens the sealed real names this device is allowed to read (a coach: every caller's; anyone else: only their own).
+    func loadSealedNames() async {
+        #if !os(tvOS)
+        guard let myKey else { return }
+        var ids = [myKey]
+        if isSysop || isCoSysop, let all = try? await Board.allCallers() { ids = all.map(\.id) + [myKey] }
+        let opened = await LegendSeal.openRealNames(ids: Array(Set(ids)))
+        if !opened.isEmpty { sealedNames.merge(opened) { _, new in new } }
+        #endif
+    }
+
+    /// At each launch: this device's own real name goes into the sealed copy first, and only then is an old plain copy cleared
+    /// from the public Caller record if sharing is off. My own real name is kept here on this device from the sealed copy.
+    func protectMyRealName() async {
+        #if !os(tvOS)
+        guard let key = myKey, var caller = me else { return }
+        let coaches = system?.coSysops ?? []
+        let plain = caller.realName
+        if !plain.isEmpty {
+            guard await LegendSeal.ensureRealName(plain, legendKey: key, coaches: coaches) else { return }
+            sealedNames[key] = plain
+            if !caller.sharesRealName { try? await Board.clearPlainRealName(myKey: key) }
+        } else if let opened = await LegendSeal.openRealNames(ids: [key])[key] {
+            caller.realName = opened
+            sealedNames[key] = opened
+            me = caller
+        }
+        #endif
     }
 
     /// Make my feed public or private.
@@ -208,10 +243,13 @@ final class Session: ObservableObject {
     /// Change my handle and real name (edit in place on my profile).
     func rename(handle: String, realName: String) async throws {
         guard let myKey, var caller = me else { return }
-        try await Board.saveName(handle: handle, realName: realName, myKey: myKey)
+        try await Board.saveName(handle: handle, realName: realName, shares: caller.sharesRealName, myKey: myKey)
         caller.handle = handle
         caller.realName = realName
         me = caller
+        #if !os(tvOS)
+        if await LegendSeal.ensureRealName(realName, legendKey: myKey, coaches: system?.coSysops ?? []) { sealedNames[myKey] = realName }
+        #endif
     }
 
     var table: AccessTable { system?.table ?? .starter }
@@ -332,6 +370,8 @@ final class Session: ObservableObject {
                 blocked = Set((try? await Board.myBlocks()) ?? [])
                 await loadFriends()
                 try await refreshAccess()
+                await protectMyRealName()
+                await loadSealedNames()
                 if let key = myKey, let system, !system.isOfficer(key) {
                     let access = try await Board.access([key], sysop: system.sysop, myKey: key)
                     if let bans = try await Board.bans(on: [key], info: system, access: access, myKey: key)[key], !bans.isEmpty {
@@ -415,6 +455,12 @@ final class Session: ObservableObject {
                             sharesRealName: sharesRealName)
         // REM: Amber 03.008: the share switch rides in the flags list with the survey flags; off is the default.
         try await Board.saveCaller(caller)
+        #if !os(tvOS)
+        // REM: Amber 03.008 security patch: the real name is sealed for the coaches before anything else reads the application.
+        // The coaches are not known to this device yet, so the head coach's key and the owner's seal it (readers() adds each coach's).
+        _ = await LegendSeal.ensureRealName(realName, legendKey: key, coaches: system?.coSysops ?? [])
+        sealedNames[key] = realName
+        #endif
         // REM: amber 249 — the application is sent, so starting over is finished.
         UserDefaults.standard.set(false, forKey: StartOverKeys.startingOver)
         _ = try await Board.claimSysop()

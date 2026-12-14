@@ -70,6 +70,12 @@ struct Caller: Identifiable, Hashable {
     static let shareRealNameFlag = "shareRealName"
     /// The real name as another crew member may see it: empty unless they chose to share it.
     var publicRealName: String { sharesRealName ? realName : "" }
+    // REM: Amber 03.008, Michael Dec 14: "Its a security patch." The plain realName field on the public Caller record is the SHARE
+    // REM: field: it holds the name only when shareRealName is on and is empty otherwise. The whole name always lives sealed to
+    // REM: the owner, the head coach and each coach inside LegendPrivate (LegendProfile.swift). His word: "Rep crew should have a real
+    // REM: name feild" - so the field stays in the schema (no CloudKit change, nothing deployed to Production).
+    /// What goes into the public realName field.
+    var storedRealName: String { sharesRealName ? realName : "" }
 }
 
 enum Board {
@@ -128,7 +134,7 @@ enum Board {
     static func saveCaller(_ caller: Caller, clearingSurveyPlace: Bool = false, clearingZip: Bool = false) async throws {
         let record = CKRecord(recordType: "Caller", recordID: callerID(caller.id))
         record["handle"] = caller.handle
-        record["realName"] = caller.realName
+        record["realName"] = caller.storedRealName
         // REM: "kind" exists only so the Sysop can search for callers; CloudKit can't list a record type without a field to ask on.
         record["kind"] = "caller"
         // REM: Amber 03.008: the share-my-real-name word rides along with the survey flags, so saving never drops it.
@@ -182,11 +188,20 @@ enum Board {
 
     /// Settings -> Show my real name. Adds or removes the word "shareRealName" in the flags list and leaves every other
     /// flag (survey flags) exactly as it was. Off (not in the list) is the default.
-    static func saveShareRealName(_ on: Bool, myKey: String) async throws {
+    static func saveShareRealName(_ on: Bool, myKey: String, realName: String) async throws {
         let record = try await board.record(for: callerID(myKey))
+        // The share field is filled only while sharing is on (03.008 security patch).
+        if on, !realName.isEmpty { record["realName"] = realName } else if !on { record["realName"] = "" }
         var flags = (record["flags"] as? [String] ?? []).filter { $0 != Caller.shareRealNameFlag }
         if on { flags.append(Caller.shareRealNameFlag) }
         record["flags"] = flags.isEmpty ? nil : flags
+        _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
+    }
+
+    /// Empties the public realName field (the name stays sealed): the launch clean-up for a member who is not sharing.
+    static func clearPlainRealName(myKey: String) async throws {
+        let record = try await board.record(for: callerID(myKey))
+        record["realName"] = ""
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 
@@ -489,10 +504,10 @@ enum Board {
     }
 
     /// I change my handle and real name (edit in place on my own profile).
-    static func saveName(handle: String, realName: String, myKey: String) async throws {
+    static func saveName(handle: String, realName: String, shares: Bool, myKey: String) async throws {
         let record = try await board.record(for: callerID(myKey))
         record["handle"] = handle
-        record["realName"] = realName
+        record["realName"] = shares ? realName : ""
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 

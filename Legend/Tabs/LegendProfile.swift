@@ -96,7 +96,13 @@ enum LegendSeal {
     }
 
     static func open<T: Decodable>(_ type: T.Type, _ sealed: Data, as id: String) -> T? {
-        guard let key = myKey(), let envelopes = try? JSONDecoder().decode([Envelope].self, from: sealed),
+        guard let key = myKey() else { return nil }
+        return open(type, sealed, as: id, with: key)
+    }
+
+    /// The same, with the reader's key given (this is what the device's own key goes through).
+    static func open<T: Decodable>(_ type: T.Type, _ sealed: Data, as id: String, with key: Curve25519.KeyAgreement.PrivateKey) -> T? {
+        guard let envelopes = try? JSONDecoder().decode([Envelope].self, from: sealed),
               let mine = envelopes.first(where: { $0.to == id }),
               let eph = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: mine.eph),
               let secret = try? key.sharedSecretFromKeyAgreement(with: eph) else { return nil }
@@ -137,6 +143,55 @@ enum LegendSeal {
         return creator == reader || (creator == CKCurrentUserDefaultName && ownerID == reader)
     }
 
+    // MARK: The real name (Amber 03.008)
+
+    /// Keeps the whole real name sealed to the owner, the head coach and each coach, next to the phone and email in the same
+    /// LegendProfile record. Writes only when the name or the readers changed. False when it could not be sealed or saved;
+    /// a sealed copy this device cannot open is never overwritten (that would lose the phone and email in it).
+    static func ensureRealName(_ name: String, legendKey: String, coaches: [String]) async -> Bool {
+        await publishMyKey()
+        guard let id = await myID() else { return false }
+        let recordID = CKRecord.ID(recordName: "legendprofile.\(legendKey)")
+        let record = (try? await database.record(for: recordID)) ?? CKRecord(recordType: "LegendProfile", recordID: recordID)
+        var hidden = LegendPrivate(phone: nil)
+        let existing = record["sealed"] as? Data
+        if let existing {
+            guard let opened = open(LegendPrivate.self, existing, as: id) else { return false }
+            hidden = opened
+        }
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if existing == nil, clean.isEmpty { return true }
+        hidden.realName = clean.isEmpty ? nil : clean
+        let readers = await readers(ownerID: id, coaches: coaches)
+        if let existing, open(LegendPrivate.self, existing, as: id)?.realName == hidden.realName,
+           recipients(existing) == Set(readers.keys) { return true }
+        record["owner"] = id
+        record["updatedAt"] = Date.now
+        if hidden.isEmpty {
+            record["sealed"] = nil
+        } else {
+            guard let sealed = seal(hidden, to: readers) else { return false }
+            record["sealed"] = sealed
+        }
+        do { _ = try await database.save(record); return true } catch { return false }
+    }
+
+    /// The real names this device may open from the sealed copies: its own, and everyone's when it belongs to a coach.
+    static func openRealNames(ids: [String]) async -> [String: String] {
+        guard let me = await myID(), !ids.isEmpty else { return [:] }
+        var out: [String: String] = [:]
+        for chunk in stride(from: 0, to: ids.count, by: 100).map({ Array(ids[$0..<min($0 + 100, ids.count)]) }) {
+            let recordIDs = chunk.map { CKRecord.ID(recordName: "legendprofile.\($0)") }
+            let found = (try? await database.records(for: recordIDs)) ?? [:]
+            for (recordID, result) in found {
+                guard let record = try? result.get(), let sealed = record["sealed"] as? Data,
+                      let name = open(LegendPrivate.self, sealed, as: me)?.realName, !name.isEmpty else { continue }
+                out[String(recordID.recordName.dropFirst("legendprofile.".count))] = name
+            }
+        }
+        return out
+    }
+
     /// Who a sealed blob was sealed to, so a change in coaches can re-seal it.
     static func recipients(_ sealed: Data) -> Set<String> {
         Set((try? JSONDecoder().decode([Envelope].self, from: sealed))?.map(\.to) ?? [])
@@ -148,7 +203,10 @@ struct LegendPrivate: Codable, Equatable {
     var phone: String?
     /// Checklist #41: the email, when Show my email is off.
     var email: String? = nil
-    var isEmpty: Bool { phone == nil && email == nil }
+    /// Amber 03.008, Michael Dec 14: "Its a security patch." The whole real name, sealed to the owner, the head coach and each
+    /// coach. The plain realName on the Caller record is only the share field (filled while Show my real name is on).
+    var realName: String? = nil
+    var isEmpty: Bool { phone == nil && email == nil && realName == nil }
 }
 
 /// Settings → Phone: the number, and Coaches only (on by default). Also seals a hidden email for the coaches (#41).
@@ -158,6 +216,8 @@ struct LegendPhoneSection: View {
     var coaches: [String] = []
     /// Your email when Show my email is off, so the coaches can still read it. Nil = shown on your page, or none.
     var hiddenEmail: String? = nil
+    /// Your real name, sealed with the rest so saving the phone never drops it (Amber 03.008).
+    var hiddenRealName: String? = nil
     @AppStorage("legendPhoneSysopOnly") private var sysopOnly = true
     @State private var phone = ""
     @State private var saved = ""
@@ -202,7 +262,7 @@ struct LegendPhoneSection: View {
         }
         .task { await load() }
         // A change in coaches or in Show my email re-seals (Rep Crew's coachKeysSignature, ContactSeal.swift).
-        .onChange(of: "\(coaches.sorted())|\(hiddenEmail ?? "")") { _, _ in if loaded { Task { await save(quiet: true) } } }
+        .onChange(of: "\(coaches.sorted())|\(hiddenEmail ?? "")|\(hiddenRealName ?? "")") { _, _ in if loaded { Task { await save(quiet: true) } } }
     }
 
     private func load() async {
@@ -225,7 +285,8 @@ struct LegendPhoneSection: View {
     }
 
     private func privateFields(_ text: String) -> LegendPrivate {
-        LegendPrivate(phone: sysopOnly && !text.isEmpty ? text : nil, email: hiddenEmail)
+        LegendPrivate(phone: sysopOnly && !text.isEmpty ? text : nil, email: hiddenEmail,
+                      realName: (hiddenRealName ?? "").isEmpty ? nil : hiddenRealName)
     }
 
     private func save(quiet: Bool = false) async {

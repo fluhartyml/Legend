@@ -75,7 +75,7 @@ struct UserEditor: View {
             }
         }
         .refreshable { await load() }
-        .task { if loading { await load() } }
+        .task { if loading { await load() }; await session.loadSealedNames() }
     }
 
     private func level(_ row: CallerRow) -> Int {
@@ -187,7 +187,7 @@ struct CallerEditor: View {
                     .padding(.bottom, 8)
             }
             Section {
-                Text(row.caller.realName).font(AppFont.body)
+                Text(session.realName(of: row.caller)).font(AppFont.body)
                 let level = UserEditor.level(of: row, system: session.system)
                 Text("Level \(level) · \(session.table.name(for: level))").font(AppFont.bodyBold)
                 let flags = SurveyFlag.combined(row.caller.flags, session.isSysop ? setFlags : row.access.flags)

@@ -42,7 +42,7 @@ struct ValidationScreen: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(caller.handle).font(AppFont.bodyBold)
-                                Text(caller.realName).font(AppFont.body).foregroundStyle(.secondary)
+                                Text(session.realName(of: caller)).font(AppFont.body).foregroundStyle(.secondary)
                                 if !caller.flags.isEmpty {
                                     Text("Flags \(caller.flags.joined(separator: " "))").font(AppFont.body).monospaced()
                                 }
@@ -79,7 +79,7 @@ struct ValidationScreen: View {
             }
         }
         .refreshable { await load() }
-        .task { await load() }
+        .task { await load(); await session.loadSealedNames() }
     }
 
     private func load() async {

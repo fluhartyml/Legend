@@ -150,7 +150,7 @@ struct CallerSettings: View {
                 // REM: amber A-251: a separate phone, Sysop only by default (LegendProfile.swift, Rep Crew's container).
                 // REM: checklist #41 (blueprint 7.2): every coach reads it too, and a hidden email is sealed to them the same way.
                 LegendPhoneSection(legendKey: me.id, coaches: session.system?.coSysops ?? [],
-                                   hiddenEmail: me.publicEmail == nil ? email : nil)
+                                   hiddenEmail: me.publicEmail == nil ? email : nil, hiddenRealName: me.realName)
                 #endif
 
                 Section {
