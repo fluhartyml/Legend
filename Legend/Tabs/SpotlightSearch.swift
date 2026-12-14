@@ -187,7 +187,8 @@ struct SpotlightSearch: View {
             }
         }
         .navigationTitle("Search")
-        .searchable(text: $query, prompt: "Find or do anything")
+        // REM: Amber 03.018 (LOCKED), Michael Dec 13: "This is the magnifying glass". Search keeps finding and doing; the placeholder is Apple's plain "Search", which no longer cuts off.
+        .searchable(text: $query, prompt: "Search")
         #if !os(tvOS)
         .searchFocused($focused)   // the keyboard is up the moment it opens, like Spotlight
         #endif
