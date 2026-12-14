@@ -32,7 +32,7 @@ struct SuggestionBox: View {
             } else {
                 // REM: same dark headings and hints as Contact the Sysop (his build 25 note: "Fonts are too light to see").
                 Section {
-                    TextField(text: $text, prompt: Text("Your idea for the system").foregroundStyle(.secondary),
+                    TextField(text: $text, prompt: Text("Your idea for \(Client.place)").foregroundStyle(.secondary),
                               axis: .vertical) { Text("Suggestion") }
                         .font(AppFont.body)
                         .lineLimit(5...12)

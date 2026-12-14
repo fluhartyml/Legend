@@ -116,7 +116,7 @@ struct FitnessLevelSection: View {
         } header: {
             Text("Your Level").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("Sets the league you start in on High Scores. After your first week, the league moves with your points.").font(AppFont.body)
+            Text("Sets the league you start in on the Leaderboard. After your first week, the league moves with your points.").font(AppFont.body)
         }
         // An old saved level ("steady") matches no picker tag; rewrite it once as its new name.
         .onAppear { if stored != level.rawValue { stored = level.rawValue } }
@@ -493,7 +493,8 @@ struct HighScoresView: View {
             HighScoresSections(reload: reload)
             HighScoresExplainers()
         }
-        .navigationTitle("High Scores")
+        // REM: Amber 03.005 (LOCKED), his words: "they dont really play games as much as they exercise" - BBS game wording becomes exercise wording.
+        .navigationTitle("Points")
         #if !os(tvOS)
         .refreshable { reload += 1 }
         #endif

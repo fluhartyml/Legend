@@ -85,7 +85,8 @@ enum Command: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .messageMenu: return "Message Menu"
-        case .doorsMenu: return "Doors Menu"
+        // REM: Amber 03.005 (LOCKED), his words: "they dont really play games as much as they exercise" - BBS game wording becomes exercise wording.
+        case .doorsMenu: return "Workouts Menu"
         case .filesMenu: return "Files Menu"
         case .linkTreeMenu: return "Link Tree Menu"
         case .network: return "Network"

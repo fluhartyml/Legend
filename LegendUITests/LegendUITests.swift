@@ -294,7 +294,7 @@ final class LegendUITests: XCTestCase {
         check("#4", "Choose / Change Profile Picture", textContaining("Profile Picture"))
         snapshot("06-profile"); audit("Profile")
         if tap("Your Stats") {
-            check("#6", "Your Stats: Logons", textContaining("Logons,"))
+            check("#6", "Your Stats: Sign-ins", textContaining("Sign-ins,"))
             check("#32", "Flags shown to the Sysop", textContaining("Flags,"))
             snapshot("06b-your-stats"); audit("Your Stats"); back()
         }

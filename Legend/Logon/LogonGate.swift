@@ -56,7 +56,7 @@ struct LogonGate: View {
                     Text(message).font(AppFont.body).multilineTextAlignment(.center)
                     Button("Try Again") { Task { await session.enterBoard() } }
                         .font(AppFont.bodyBold)
-                    Button("Back to Logon") { session.logoff() }
+                    Button("Back to Sign In") { session.logoff() }
                         .font(AppFont.body)
                 }
                 .padding(24)

@@ -80,7 +80,8 @@ struct ProfileTab: View {
                     NavigationLink { CallerSettings() } label: { MenuRow(title: "Settings", icon: "gearshape") }
                     NavigationLink { AboutLegend() } label: { MenuRow(title: "About", icon: "info.circle") }
                     Button { session.logoff() } label: {
-                        MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
+                        // REM: Amber 03.005 (LOCKED), his words: "Survey for bbs words ... and update to rep crew nomenclature": Logoff is Sign Out.
+                        MenuRow(title: "Sign Out", icon: "rectangle.portrait.and.arrow.right", renegade: "HC")
                     }
                 }
                 // REM: HIS HYBRID 2026-11-15: Profile's lower frame holds your two feeds — "your private feed ( for your eyes

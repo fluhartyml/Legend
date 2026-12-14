@@ -71,7 +71,7 @@ struct SpotlightSearch: View {
         #endif
         out.append(Item(id: "do.message", group: .do, title: "Send a Message", icon: "envelope.fill", words: "mail write comms",
                         open: { AnyView(MessagesScreen()) }))
-        out.append(Item(id: "do.logoff", group: .do, title: "Logoff", icon: "rectangle.portrait.and.arrow.right", words: "sign out log out quit",
+        out.append(Item(id: "do.logoff", group: .do, title: "Sign Out", icon: "rectangle.portrait.and.arrow.right", words: "sign out log out quit",
                         act: { dismiss(); session.logoff() }))
         return out
     }
@@ -79,7 +79,7 @@ struct SpotlightSearch: View {
     private var screens: [Item] {
         var out: [Item] = [
             link("go.profile", "Your Profile", "person.crop.circle.fill", words: "me my page feed private public") { ProfileTab() },
-            link("go.leaderboard", "Leaderboard", "chart.bar.fill", words: "scores rank high") { LeaderboardTab() },
+            link("go.leaderboard", "Leaderboard", "chart.bar.fill", words: "points scores rank high") { LeaderboardTab() },
             link("go.comms", "Comms", "envelope.fill", words: "communications chat mail") { CommsTab() },
             link("go.inbox", "Inbox", "tray.full.fill", words: "replies announcements requests") { InboxScreen() },
             link("go.messages", "Messages", "bubble.left.and.bubble.right.fill", words: "mail email") { MessagesScreen() },

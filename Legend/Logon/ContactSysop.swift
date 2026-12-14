@@ -134,7 +134,7 @@ struct BannedScreen: View {
                     MenuRow(title: "Contact the Head Coach", icon: "envelope.fill")
                 }
                 Button { session.logoff() } label: {
-                    MenuRow(title: "Logoff", icon: "rectangle.portrait.and.arrow.right")
+                    MenuRow(title: "Sign Out", icon: "rectangle.portrait.and.arrow.right")
                 }
             } footer: {
                 Text("The head coach can lift any ban.").font(AppFont.body)

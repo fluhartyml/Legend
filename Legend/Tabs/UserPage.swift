@@ -103,7 +103,7 @@ struct ProfileFrame: View {
                     Text(email).font(AppFont.body).foregroundStyle(.secondary)
                 }
                 if let since = shown.applied {
-                    Text("On the system since \(since.formatted(date: .long, time: .omitted))")
+                    Text("Crew member since \(since.formatted(date: .long, time: .omitted))")
                         .font(AppFont.body).foregroundStyle(.secondary)
                 }
                 // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).

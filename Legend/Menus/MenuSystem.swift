@@ -24,7 +24,7 @@ enum MenuID: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "Home"
         case .message: return "Message Menu"
-        case .doors: return "Doors Menu"
+        case .doors: return "Workouts Menu"
         case .files: return "Files Menu"
         // REM: GV-111, his word (Legend 177 TestFlight): "Users is supposed to be crew members". GV-112: "Who is on should be who is
         // REM: exercising and the last on should be last exerciser or similar". GV-114: "Head coach and crew members find and replace
@@ -131,8 +131,9 @@ enum MenuID: String, CaseIterable, Identifiable {
             // REM: his word, 2026-10-30: "challenges are part of rep acountabilities vernacular not legend apps". Doors.
             // Quests: his "add quests to legend app" (Duolingo's Quests page as inspiration, not a copy).
             return [
-                MenuItemSpec(key: "doors", title: "Doors", icon: "flag.checkered", renegade: "DD", group: "Doors"),
-                MenuItemSpec(key: "newDoor", title: "New Door", icon: "plus.circle.fill", group: "Doors"),
+                // REM: Amber 03.005 (LOCKED), his words: "they dont really play games as much as they exercise" - BBS game wording becomes exercise wording.
+                MenuItemSpec(key: "doors", title: "Workouts", icon: "flag.checkered", renegade: "DD", group: "Workouts"),
+                MenuItemSpec(key: "newDoor", title: "New Workout", icon: "plus.circle.fill", group: "Workouts"),
                 MenuItemSpec(key: "myWeek", title: "My Week", icon: "calendar", group: "Plans") { AnyView(MyWeekScreen()) },  // amber 224
                 MenuItemSpec(key: "quests", title: "Quests", icon: "rosette", group: "Plans"),
             ]

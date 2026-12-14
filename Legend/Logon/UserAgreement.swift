@@ -29,7 +29,9 @@ enum UserAgreement {
     /// REM: version 5 (2026-11-11 08:5x), his word: "the EULA needs to be intellegently updaated to say RepCrew Accountabilty
     /// and remove Legend APP". The Rep Crew client gets its own wording (no BBS talk); Legend's v4 text is kept below for
     /// when Client.isRepCrew is off. Raised because the agreement's own Changes section promises a re-read on any change.
-    static let version = 5
+    /// REM: version 6 (2026-12-13, Amber 03.005, LOCKED): his Nov 10 names carried through, "Users become Crew Members" (GV-114),
+    /// REM: so the Rep Crew text says "crew members" where it said "users". Raised so everyone agrees again, as Changes promises.
+    static let version = 6
     static let storageKey = "agreementVersion"
 
     /// The app's formal name, underlined and never split across lines (Rep Crew, his "yes build it", 2026-10-26).
@@ -53,12 +55,12 @@ enum UserAgreement {
     static let repCrewSections: [(heading: String, body: String)] = [
         ("Using Rep Crew Accountability",
          "Rep Crew Accountability is a fitness accountability app: each crew is run by its Head Coach, with Coaches and moderators. By tapping I Agree, you agree to everything below. If you do not agree, please uninstall and discontinue use of Rep Crew Accountability."),
-        ("Respect other users",
+        ("Respect other crew members",
          "No nudity or sexual content, no harassment, bullying, threats, hate or violence, and no spam. There is zero tolerance for objectionable content or abusive behavior."),
         ("What you post",
-         "Other users see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
+         "Other crew members see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
         ("Anonymous posts and community notes",
-         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the Head Coach, Coaches and moderators: to keep Rep Crew Accountability and its affiliates safe for all users, they may see who wrote anything posted anonymously."),
+         "Some things you write, like community notes, are anonymous to other crew members. They are not anonymous to the Head Coach, Coaches and moderators: to keep Rep Crew Accountability and its affiliates safe for all crew members, they may see who wrote anything posted anonymously."),
         ("Reports, removal and bans",
          "You can report anything and block anyone. The Head Coach, Coaches and moderators can remove posts and notes, and anyone can be removed or banned from the app at any time, without notice. To appeal, use Contact the Head Coach on the sign-in screen."),
         ("Our honest best effort",
@@ -80,7 +82,7 @@ enum UserAgreement {
         ("What you post",
          "Other users see the posts, messages, pictures, notes and profile you share, as your settings allow. Post only what you have the right to share, and only pictures of people who said yes. You can delete what you posted."),
         ("Anonymous posts and community notes",
-         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the board's Head Coach, Coaches and moderators: to keep the Legend system and its affiliates safe for all users, they may see who wrote anything posted anonymously."),
+         "Some things you write, like community notes, are anonymous to other users. They are not anonymous to the board's Head Coach, Coaches and moderators: to keep the Legend system and its affiliates safe for all crew members, they may see who wrote anything posted anonymously."),
         // REM: amber 155, his feedback on build 65 (2026-11-02): "To keep board safe should be legend system and affiliates
         // REM: safe for all users." Was "to keep the board safe and secure".
         ("Reports, removal and bans",

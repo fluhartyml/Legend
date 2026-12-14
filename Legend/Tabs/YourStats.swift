@@ -25,12 +25,14 @@ struct YourStats: View {
                     row("Level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }
                     row("Status", session.isSysop ? "Head Coach" : session.isValidated ? "Member" : "Verified with Apple\(session.me?.zipVerified == true ? " and location" : "")")
-                    if let since = me.applied { row("On the system since", since.formatted(date: .long, time: .omitted)) }
+                    // REM: Amber 03.005 (LOCKED), his words: "Survey for bbs words like but not limited to sysop and co sysop and update to rep crew nomenclature" -
+                    // REM: "On the system since" is now "Crew member since"; Logons are Sign-ins.
+                    if let since = me.applied { row("Crew member since", since.formatted(date: .long, time: .omitted)) }
                 } header: { header("You") }
                 Section {
-                    row("Logons", "\(session.logonCount)")
-                    if let last = session.lastLogon { row("Last logon", last.formatted(date: .abbreviated, time: .shortened)) }
-                } header: { header("Logons") } footer: {
+                    row("Sign-ins", "\(session.logonCount)")
+                    if let last = session.lastLogon { row("Last sign-in", last.formatted(date: .abbreviated, time: .shortened)) }
+                } header: { header("Sign-ins") } footer: {
                     Text("Counted on this device.").font(AppFont.body)
                 }
                 Section {
