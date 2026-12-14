@@ -25,6 +25,10 @@ struct NewUserApplication: View {
     @State private var takingSurvey = false
     @State private var sending = false
     @State private var problem: String?
+    /// REM: Amber 03.007 (LOCKED), his words: "it should let you skip this screen and look around or somryhing shouldnt it? but
+    /// REM: not let you participate till applicaation is filled out and approved". Apple's guideline: let people explore before
+    /// REM: they commit. "Not Now" opens a read-only look around.
+    @State private var lookingAround = false
 
     private var ready: Bool {
         !handle.trimmingCharacters(in: .whitespaces).isEmpty && !realName.trimmingCharacters(in: .whitespaces).isEmpty
@@ -54,6 +58,11 @@ struct NewUserApplication: View {
     }
 
     private var form: some View {
+        applicationForm
+            .sheet(isPresented: $lookingAround) { LookAround() }
+    }
+
+    private var applicationForm: some View {
         MenuFrame(page: "New Crew Member Application") {
             Section {
                 TextField("Crew member name", text: $handle)
@@ -77,6 +86,14 @@ struct NewUserApplication: View {
                     .accessibilityIdentifier("applicationShareRealName")
             } footer: {
                 Text("Off by default. You can change this later in Settings.").font(AppFont.body)
+            }
+            Section {
+                Button("Not Now") { lookingAround = true }
+                    .font(AppFont.body)
+                    .accessibilityIdentifier("applicationNotNow")
+                    .accessibilityHint("Look around without applying. Joining and posting wait until your application is approved.")
+            } footer: {
+                Text("Look around first if you like. Taking part starts once the head coach approves your application.").font(AppFont.body)
             }
             Section {
                 Button {
@@ -204,5 +221,59 @@ struct YourApplication: View {
             problem = Board.explain(error)
         }
         sending = false
+    }
+}
+
+
+/// The read-only look around from "Not Now" on the application: public challenges to read, nothing to join, log or post.
+/// REM: Amber 03.007 (LOCKED), his words: "it should let you skip this screen and look around or somryhing shouldnt it? but not
+/// REM: let you participate till applicaation is filled out and approved". A standard row says to finish the application, with
+/// REM: a button back to it. No Join button, no logging, no posting: SharedBoardScreen is opened with showsJoin off.
+struct LookAround: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var listings: [SharedChallenge] = []
+    @State private var loaded = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Finish your application to take part.").font(AppFont.bodyBold)
+                    Button("Back to My Application") { dismiss() }
+                        .font(AppFont.body)
+                        .accessibilityIdentifier("lookAroundBack")
+                } footer: {
+                    Text("Joining, logging and posting open up once the head coach approves your application.").font(AppFont.body)
+                }
+                Section {
+                    if !loaded {
+                        ProgressView()
+                    } else if listings.isEmpty {
+                        Text("No public challenges right now.").font(AppFont.body).foregroundStyle(.secondary)
+                    }
+                    ForEach(listings) { listing in
+                        NavigationLink { SharedBoardScreen(challenge: listing, showsJoin: false) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(listing.title).font(AppFont.bodyBold)
+                                Text("\(listing.leaderName.isEmpty ? "A member" : listing.leaderName) · \(listing.days) days")
+                                    .font(AppFont.body).foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                } header: {
+                    Text("Public challenges").font(AppFont.body)
+                }
+            }
+            .navigationTitle("Look Around")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.large)
+            #endif
+        }
+        .task {
+            let key = await SharedChallenges.crewKey() ?? ""
+            listings = await SharedChallenges.publicChallenges(crewKey: key)
+            loaded = true
+        }
     }
 }
