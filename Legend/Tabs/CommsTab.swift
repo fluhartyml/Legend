@@ -28,15 +28,14 @@ struct CommsTab: View {
                     MenuRow(title: "Messages", icon: "bubble.left.and.bubble.right.fill")
                 }
             }
+            // REM: Amber 03.016 (LOCKED), Michael Dec 13: "This is comms the live chat is via FaceTime or messages not via the app. We only
+            // REM: provide quick links to their shared contact information". Live Chat and FaceTime Directory are one row; the chat room
+            // REM: is no longer offered (its code and permission stay). No contact cards are stored (Nov 26-27 ruling).
             Section {
-                if session.can(.teleconference) {
-                    NavigationLink { Teleconference() } label: {
-                        MenuRow(title: "Live Chat", icon: "bubble.left.and.bubble.right.fill")
-                    }
-                }
                 NavigationLink { FaceTimeDirectory() } label: {
-                    MenuRow(title: "FaceTime Directory", icon: "video.fill")
+                    MenuRow(title: "Crew Contacts", icon: "person.crop.circle.badge.checkmark")
                 }
+                .accessibilityIdentifier("crewContacts")
             }
         }
     }
@@ -137,18 +136,18 @@ struct FaceTimeDirectory: View {
     @State private var problem: String?
 
     var body: some View {
-        MenuFrame(page: "FaceTime Directory") {
+        MenuFrame(page: "Crew Contacts") {
             Section {
                 if let callers {
                     if callers.isEmpty {
-                        EmptyLine("Nobody is listed yet. Add your address in Profile → Settings.", icon: "envelope")
+                        EmptyLine("Nobody has shared yet. You can share yours in Profile → Settings.", icon: "envelope")
                     }
                     ForEach(callers) { caller in row(caller) }
                 } else if problem == nil {
                     ProgressView()
                 }
             } footer: {
-                Text("Crew members who listed a FaceTime and iMessage address in Settings.").font(AppFont.body)
+                Text("Crew members who chose to share. Message and FaceTime open Apple's apps.").font(AppFont.body)
             }
             if let problem { Section { Text(problem).font(AppFont.body).foregroundStyle(.red) } }
         }
@@ -172,19 +171,12 @@ struct FaceTimeDirectory: View {
             if let address = caller.contactAddress, caller.id != session.myKey {
                 // REM: his word, 2026-11-02: "legend can be a initiiator or auto dialer of sorts opening apple apps that handle
                 // chats facetimes or telephone calls emails and texting". Legend only starts it; Apple's app does the rest.
-                let isEmail = address.contains("@")
+                // REM: Amber 03.016 (LOCKED): each person gets Apple's standard Message and FaceTime buttons that open Apple's apps.
                 HStack(spacing: 16) {
-                    contactButton("FaceTime", icon: "video.fill", url: "facetime:\(address)")
-                    contactButton("Audio", icon: "phone.badge.waveform.fill", url: "facetime-audio:\(address)")
                     contactButton("Message", icon: "message.fill", url: "sms:\(address)")
-                    if isEmail {
-                        contactButton("Email", icon: "envelope.fill", url: "mailto:\(address)")
-                    } else {
-                        #if os(iOS)
-                        contactButton("Call", icon: "phone.fill", url: "tel:\(address)")
-                        #endif
-                    }
+                    contactButton("FaceTime", icon: "video.fill", url: "facetime:\(address)")
                 }
+                .accessibilityElement(children: .contain)
             }
             #endif
         }

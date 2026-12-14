@@ -83,7 +83,7 @@ struct SpotlightSearch: View {
             link("go.comms", "Comms", "envelope.fill", words: "communications chat mail") { CommsTab() },
             link("go.inbox", "Inbox", "tray.full.fill", words: "replies announcements requests") { InboxScreen() },
             link("go.messages", "Messages", "bubble.left.and.bubble.right.fill", words: "mail email") { MessagesScreen() },
-            link("go.facetime", "FaceTime Directory", "video.fill", words: "call video") { FaceTimeDirectory() },
+            link("go.facetime", "Crew Contacts", "person.crop.circle.badge.checkmark", words: "call video facetime message contacts") { FaceTimeDirectory() },
             link("go.challenges", "Challenges", "figure.strengthtraining.traditional", words: "reps workouts join") { ChallengesScreen() },
             link("go.groups", "Find a Group", "person.3.fill", words: "groups conferences") { ConferencesScreen() },
             link("go.stats", "Your Stats", "chart.line.uptrend.xyaxis", words: "level points") { YourStats() },
@@ -91,9 +91,6 @@ struct SpotlightSearch: View {
             link("go.settings", "Settings", "gearshape", words: "preferences options open on reminders") { CallerSettings() },
             link("go.about", "About", "info.circle", words: "version build help") { AboutLegend() },
         ]
-        if session.can(.teleconference) {
-            out.append(link("go.chat", "Live Chat", "bubble.left.and.bubble.right.fill", words: "chat room talk") { Teleconference() })
-        }
         if session.can(.writeNotes) {
             out.append(link("go.notes", "Community Notes Requested", "flag.fill", words: "notes moderate") { NotesRequested() })
         }

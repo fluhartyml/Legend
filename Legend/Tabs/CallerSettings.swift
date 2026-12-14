@@ -141,7 +141,7 @@ struct CallerSettings: View {
                         .font(AppFont.bodyBold).disabled(working)
                     }
                 } header: { header("FaceTime and iMessage") } footer: {
-                    Text("Filled in, you're listed in Comms → FaceTime Directory so crew members can FaceTime or iMessage you. Empty, you're not listed.")
+                    Text("Filled in, you're listed in Comms → Crew Contacts so crew members can FaceTime or message you. Empty, you're not listed.")
                         .font(AppFont.body)
                 }
 

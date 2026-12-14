@@ -266,14 +266,11 @@ final class LegendUITests: XCTestCase {
 
     func test04_Comms() {
         tab("Comms")
-        check("#12", "Teleconference row", button("Live Chat").exists)
-        check("#12", "FaceTime Directory row", button("FaceTime Directory").exists)
+        // Amber 03.016: Live Chat and FaceTime Directory are one row, Crew Contacts.
+        check("#12", "Crew Contacts row", button("Crew Contacts").exists || app.radioButtons["Crew Contacts"].exists)
+        check("#12", "No Live Chat row", !button("Live Chat").exists)
         snapshot("04-comms"); audit("Comms")
-        if tap("FaceTime Directory") { snapshot("04b-facetime"); audit("FaceTime Directory"); back() }
-        if tap("Live Chat") {
-            check("#12", "Chat box", app.textFields["Your message"].exists || app.textViews["Your message"].exists || textContaining("Say"))
-            snapshot("04c-teleconference"); audit("Live Chat"); back()
-        }
+        if tap("Crew Contacts") { snapshot("04b-crew-contacts"); audit("Crew Contacts"); back() }
     }
 
     // REM: 11-15, his hybrid: no Feed tab — Home's lower frame holds Public / Following / Your Level (HomeFeeds).
