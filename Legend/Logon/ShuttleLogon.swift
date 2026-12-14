@@ -31,6 +31,8 @@ struct ShuttleLogon: View {
         // application next" → that line shares a glass card with Sign in with Apple. System Info → Shuttle Picture as
         // Background turns it off.
         let background = systemName.shuttleBackground
+        // REM: Amber 03.004: the built-in Welcome picture (ShuttleDefault) is now a calm, low-detail running track at dusk,
+        // REM: replacing the cockpit with its drawn keyboard, which made "Contact the Head Coach" hard to read.
         VStack(alignment: .leading, spacing: 24) {
             // REM: his word, 2026-10-31: the Legend logo sits to the left of the board name, build line and page name.
             // REM: Amber 03.003, LOCKED. His words: "Resize." and "its truncated so its against apple human interface
@@ -189,16 +191,17 @@ private extension View {
     /// A frosted-glass card behind a group of Shuttle words and buttons, when the picture is the background.
     /// Liquid Glass on OS 26 and later; the system's thick material before that. Both blur what's behind them.
     @ViewBuilder
-    func shuttleGlass(_ on: Bool) -> some View {
-        if on {
-            let card = padding(16)
-            if #available(iOS 26, macOS 26, tvOS 26, *) {
-                card.glassEffect(.regular, in: .rect(cornerRadius: 20))
-            } else {
-                card.background(.thickMaterial, in: RoundedRectangle(cornerRadius: 20))
-            }
+    func shuttleGlass(_ on: Bool) -> AnyView {
+        // REM: Amber 03.004, LOCKED. His words: "Need a new welcome screen wallpaper", "we need a new menu walpaper",
+        // REM: "lets go with your suggestion". Locked: a calm, low-detail gym or track picture, with the welcome cards on
+        // REM: Apple's standard material. The cards now always sit on the material (glass), so every label keeps its
+        // REM: contrast in light and dark mode even when the picture isn't the background.
+        _ = on
+        let card = padding(16)
+        if #available(iOS 26, macOS 26, tvOS 26, *) {
+            return AnyView(card.glassEffect(.regular, in: .rect(cornerRadius: 20)))
         } else {
-            self
+            return AnyView(card.background(.thickMaterial, in: RoundedRectangle(cornerRadius: 20)))
         }
     }
 }
