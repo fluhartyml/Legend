@@ -319,7 +319,9 @@ struct AboutLegend: View {
     var body: some View {
         MenuFrame(page: "About") {
             Section {
-                row("Crew", session.system?.name ?? System.starterName)
+                // REM: Amber 03.019 finding 3: "This crew: Crew, Rep Crew Accountability" showed the app's name as the crew's name.
+                // REM: The crew row shows only a name the head coach chose, never the app's own name.
+                if let crew = session.system?.name, !crew.isEmpty, crew != System.starterName, crew != Client.appName { row("Crew", crew) }
                 if let tagline = session.system?.tagline, !tagline.isEmpty { row("Motto", tagline) }
                 if let sysop = session.system?.sysopName, !sysop.isEmpty { row("Head Coach", sysop) }
                 if let web = session.system?.webAddress, !web.isEmpty { row("Web", web) }
