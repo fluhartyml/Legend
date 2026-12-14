@@ -495,7 +495,8 @@ struct HighScoresView: View {
         }
         // REM: Amber 03.015 restore, Michael Dec 14: "Baseball leags are still exercising." and "Games i meant were bbs door games." Leagues, weekly points,
         // REM: moving up and down, places like "3rd of 30" and the awards (Most Reps, Early Bird) are exercise, so they are back. Only BBS door-game wording changed (03.005).
-        .navigationTitle("High Scores")
+        // REM: Amber 03.015, Michael Dec 14: "I think points are better than scores because you earn points for doing things like email verification or logging weight"
+        .navigationTitle("Points")
         #if !os(tvOS)
         .refreshable { reload += 1 }
         #endif
