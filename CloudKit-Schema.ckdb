@@ -188,7 +188,6 @@ DEFINE SCHEMA
         handle          STRING,
         kind            STRING QUERYABLE,
         realName        STRING,
-        shareRealName   INT64,
         surveyLeftAt    STRING,
         surveysTaken    LIST<STRING>,
         feedPrivate     INT64,

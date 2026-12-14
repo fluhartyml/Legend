@@ -64,7 +64,10 @@ struct Caller: Identifiable, Hashable {
     /// REM: Amber 03.008 (LOCKED), his words: "Crew members should only see one unless they opt in for both". Other crew
     /// members see the user name only; the real name stays with the head coach (to validate the application) unless this
     /// switch, Settings -> Show my real name, is on. Off until they turn it on.
+    /// REM: his words, 2026-12-13: "Cant you use rep crews schema?" It rides as the word "shareRealName" in the Caller's
+    /// REM: existing flags list (Rep Crew's deployed Production schema already has it), so no new CloudKit field.
     var sharesRealName = false
+    static let shareRealNameFlag = "shareRealName"
     /// The real name as another crew member may see it: empty unless they chose to share it.
     var publicRealName: String { sharesRealName ? realName : "" }
 }
@@ -128,7 +131,9 @@ enum Board {
         record["realName"] = caller.realName
         // REM: "kind" exists only so the Sysop can search for callers; CloudKit can't list a record type without a field to ask on.
         record["kind"] = "caller"
-        if !caller.flags.isEmpty { record["flags"] = caller.flags }
+        // REM: Amber 03.008: the share-my-real-name word rides along with the survey flags, so saving never drops it.
+        let stored = caller.flags + (caller.sharesRealName ? [Caller.shareRealNameFlag] : [])
+        if !stored.isEmpty { record["flags"] = stored }
         if !caller.answers.isEmpty, let json = try? JSONEncoder().encode(caller.answers) {
             record["answers"] = String(decoding: json, as: UTF8.self)
         }
@@ -172,13 +177,16 @@ enum Board {
                       publicEmail: record["publicEmail"] as? String,
                       incognito: (record["incognito"] as? Int ?? 0) == 1,
                       contactAddress: record["contactAddress"] as? String,
-                      sharesRealName: (record["shareRealName"] as? Int ?? 0) == 1)
+                      sharesRealName: (record["flags"] as? [String] ?? []).contains(Caller.shareRealNameFlag))
     }
 
-    /// Settings -> Show my real name. Its own save (new field), so applying and other saves work before it is deployed.
+    /// Settings -> Show my real name. Adds or removes the word "shareRealName" in the flags list and leaves every other
+    /// flag (survey flags) exactly as it was. Off (not in the list) is the default.
     static func saveShareRealName(_ on: Bool, myKey: String) async throws {
         let record = try await board.record(for: callerID(myKey))
-        record["shareRealName"] = on ? 1 : 0
+        var flags = (record["flags"] as? [String] ?? []).filter { $0 != Caller.shareRealNameFlag }
+        if on { flags.append(Caller.shareRealNameFlag) }
+        record["flags"] = flags.isEmpty ? nil : flags
         _ = try await board.modifyRecords(saving: [record], deleting: [], savePolicy: .changedKeys)
     }
 

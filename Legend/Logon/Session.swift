@@ -379,11 +379,11 @@ final class Session: ObservableObject {
         guard let key = myKey else { return }
         // REM: a New users survey answered to the end counts as taken, so the same survey set to All users isn't asked again.
         let taken = survey.leftAt == nil && !survey.answers.isEmpty ? [newUserSurveyID?.uuidString].compactMap { $0 } : []
-        var caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
-                            flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt, surveysTaken: taken)
+        let caller = Caller(id: key, handle: handle, realName: realName, applied: Date(),
+                            flags: survey.flags, answers: survey.answers, surveyLeftAt: survey.leftAt, surveysTaken: taken,
+                            sharesRealName: sharesRealName)
+        // REM: Amber 03.008: the share switch rides in the flags list with the survey flags; off is the default.
         try await Board.saveCaller(caller)
-        // REM: Amber 03.008: the share switch has its own save; a failure (field not deployed yet) leaves the name private.
-        if sharesRealName, (try? await Board.saveShareRealName(true, myKey: key)) != nil { caller.sharesRealName = true }
         // REM: amber 249 — the application is sent, so starting over is finished.
         UserDefaults.standard.set(false, forKey: StartOverKeys.startingOver)
         _ = try await Board.claimSysop()
