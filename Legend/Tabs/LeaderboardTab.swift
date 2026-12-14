@@ -16,7 +16,7 @@ import SwiftUI
 // REM: personal statistics page "Statistics" instead of "leaderboard" so you compete against yourself". Smitty: "not really like
 // REM: a leaderboard". E-002: everyone is measured against their own goal. So the tab is Statistics (a chart icon): your own
 // REM: progress against your own goals (the Swift Charts cards), then Your Stats, moved here from Profile so each thing lives in
-// REM: one place. A group's board shows here only when that group's leader turned it on. 03.015 trims the rest.
+// REM: one place. A group's board shows here only when that group's leader turned it on. 03.015 restored the leagues and awards (Michael: "Baseball leags are still exercising.").
 struct LeaderboardTab: View {
     @State private var reload = 0
     @Query(sort: \Challenge.startDate, order: .reverse) private var challenges: [Challenge]

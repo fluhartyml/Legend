@@ -116,7 +116,7 @@ struct FitnessLevelSection: View {
         } header: {
             Text("Your Level").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("Helps suggest challenges that fit you. You can change it any time.").font(AppFont.body)
+            Text("Sets the league you start in on Statistics. After your first week, the league moves with your points.").font(AppFont.body)
         }
         // An old saved level ("steady") matches no picker tag; rewrite it once as its new name.
         .onAppear { if stored != level.rawValue { stored = level.rawValue } }
@@ -127,10 +127,6 @@ enum Award: String, CaseIterable, Codable, Identifiable {
     case mostReps, ironStreak, earlyBird, everyDay
 
     var id: String { rawValue }
-
-    /// Amber 03.015: the awards that are about you. Most Reps and Early Bird are who-beat-whom, so they are no longer shown or
-    /// given; ones already won stay in the points total.
-    static let personal: [Award] = [.ironStreak, .everyDay]
 
     var title: String {
         switch self {
@@ -334,7 +330,9 @@ enum Rewards {
 
         var won: [Award] = []
         let hasRivals = people.count > 1
+        if hasRivals, let best = totals.values.max(), best > 0, totals[myID] == best { won.append(.mostReps) }
         if hasRivals, let best = streaks.values.max(), best >= 2, streaks[myID] == best { won.append(.ironStreak) }
+        if hasRivals, let best = earlyWins.values.max(), best > 0, earlyWins[myID] == best { won.append(.earlyBird) }
         if challenge.completedDays >= challenge.days || doneDays[myID]?.count == challenge.days { won.append(.everyDay) }
         return won
     }
@@ -495,8 +493,9 @@ struct HighScoresView: View {
             HighScoresSections(reload: reload)
             HighScoresExplainers()
         }
-        // REM: Amber 03.005 (LOCKED), his words: "they dont really play games as much as they exercise" - BBS game wording becomes exercise wording.
-        .navigationTitle("Points")
+        // REM: Amber 03.015 restore, Michael Dec 14: "Baseball leags are still exercising." and "Games i meant were bbs door games." Leagues, weekly points,
+        // REM: moving up and down, places like "3rd of 30" and the awards (Most Reps, Early Bird) are exercise, so they are back. Only BBS door-game wording changed (03.005).
+        .navigationTitle("High Scores")
         #if !os(tvOS)
         .refreshable { reload += 1 }
         #endif
@@ -532,25 +531,41 @@ struct HighScoresSections: View {
         Array(entries.sorted { $0.card.total != $1.card.total ? $0.card.total > $1.card.total : $0.name < $1.name }.prefix(30))
     }
 
-    // REM: Amber 03.015 (LOCKED), Michael Dec 13: "Current leader board". Smitty said "not really like a leaderboard" and the Oct 22
-    // REM: rules say no places or medals, so the weekly leagues, the This Week and All Time rankings are gone from this page.
-    // REM: What stays is personal: your Rep Level, your points, and your own awards (Iron Streak, Every Day).
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Rep Level \(me?.repLevel ?? 1)").font(AppFont.title)
+                Text("\(league.title) League").font(AppFont.title)
                 Text("This week: \(me?.weekPoints ?? 0) points").font(AppFont.bodyBold)
-                Text("\(me?.total ?? 0) points in all").font(AppFont.body).foregroundStyle(.secondary)
+                Text("Rep Level \(me?.repLevel ?? 1) · \(me?.total ?? 0) points in all").font(AppFont.body).foregroundStyle(.secondary)
                 if let me { AwardBadges(awards: me.awards) }
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
             // One load per appearance or refresh: the card is always there, so the task lives on it.
             .task(id: reload) { await load() }
+        }
+
+        Section {
+            if !loaded {
+                EmptyLine("Loading…", icon: "star.circle")
+            } else if weekly.isEmpty {
+                EmptyLine("No one has points in your league this week yet.", icon: "star.circle")
+            }
+            ForEach(weekly) { entry in row(entry, value: "\(entry.card.weekPoints) points") }
         } header: {
-            Text("Your Points").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
+            Text("This Week").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         } footer: {
-            Text("You are measured against your own goals, not against other people.").font(AppFont.body)
+            let moving = Rewards.movers(weekly.count)
+            Text(moving > 0
+                 ? "Starts fresh every Monday. At the end of the week the top \(moving) move up a league and the bottom \(moving) move down."
+                 : "Starts fresh every Monday. Once your group has a few more people, the top and bottom of each week move up and down a league.")
+                .font(AppFont.body)
+        }
+
+        Section {
+            ForEach(allTime) { entry in row(entry, value: "Rep Level \(entry.card.repLevel)") }
+        } header: {
+            Text("All Time").font(AppFont.bodyBold).foregroundStyle(.primary).textCase(nil)
         }
     }
 
@@ -588,7 +603,7 @@ struct HighScoresExplainers: View {
         }
 
         Section {
-            ForEach(Award.personal) { award in
+            ForEach(Award.allCases) { award in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: award.symbol).font(AppFont.heading).foregroundStyle(.orange).frame(width: 30)
                     VStack(alignment: .leading, spacing: 2) {
@@ -618,7 +633,7 @@ struct AwardBadges: View {
     let awards: [String: Int]
 
     var body: some View {
-        let won = Award.personal.filter { (awards[$0.rawValue] ?? 0) > 0 }
+        let won = Award.allCases.filter { (awards[$0.rawValue] ?? 0) > 0 }
         if !won.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(won) { award in
