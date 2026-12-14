@@ -39,15 +39,11 @@ enum UserAgreement {
     static var formalName: String { Client.isRepCrew ? "Rep Crew Accountability" : "Legend APP" }
     static let eulaLine = "End User License Agreement (EULA)"
 
+    /// REM: Amber 03.009 (LOCKED), Michael's Dec 13 screenshot: "Every Rep Crew Accountability is underlined like a link".
+    /// REM: Underlines mean links in iOS, so the app's name is plain text now. It still never splits across lines.
     static func styled(_ text: String) -> AttributedString {
         let whole = formalName.replacingOccurrences(of: " ", with: "\u{00A0}")
-        var result = AttributedString(text.replacingOccurrences(of: formalName, with: whole))
-        var searchFrom = result.startIndex
-        while let range = result[searchFrom...].range(of: whole) {
-            result[range].underlineStyle = .single
-            searchFrom = range.upperBound
-        }
-        return result
+        return AttributedString(text.replacingOccurrences(of: formalName, with: whole))
     }
 
     static var sections: [(heading: String, body: String)] { Client.isRepCrew ? repCrewSections : legendSections }
@@ -165,11 +161,13 @@ struct UserAgreementView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
+                    // REM: Amber 03.009 (LOCKED): "The I Agree button is dark on dark and nearly invisible". Apple's standard
+                    // REM: prominent button in the app's accent color, in its standard dimmed look until the end is reached.
                     Button { agreed = UserAgreement.version } label: {
                         Text("I Agree").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(ButtonBlue.filled)
+                    .controlSize(.large)
                     .disabled(!readToEnd)
                     if !readToEnd {
                         Text("Scroll to the end to agree.").font(AppFont.body).foregroundStyle(.secondary)
@@ -178,7 +176,8 @@ struct UserAgreementView: View {
                 .padding()
                 .background(.regularMaterial)
             }
-            .navigationTitle("User Agreement")
+            // REM: Amber 03.009 (LOCKED): the title "User Agreem…" was cut off, so a short one that never truncates.
+            .navigationTitle("Agreement")
         }
     }
 }
@@ -187,6 +186,6 @@ struct UserAgreementView: View {
 struct AgreementReadView: View {
     var body: some View {
         ScrollView { AgreementText().padding() }
-            .navigationTitle("User Agreement")
+            .navigationTitle("Agreement")
     }
 }
