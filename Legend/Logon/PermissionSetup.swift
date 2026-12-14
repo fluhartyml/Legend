@@ -59,6 +59,10 @@ enum PermissionSetup {
 
 #if os(iOS)
 
+/// REM: Amber 03.012 (LOCKED), his words: "The next screen the what you like probably needs refinement" and "what about a third
+/// REM: screen?" then "lock that in". One thing per screen: (1) Notifications, (2) Apple Health, (3) What do you enjoy?
+/// REM: Each has a short heading, one or two sentences, a standard prominent Allow (Continue on the third) and a plain Not Now.
+/// REM: The HIG favors explaining one permission at a time, right before the system asks.
 struct PermissionSetupView: View {
     @AppStorage(PermissionSetup.doneKey) private var done = false
     @Environment(\.scenePhase) private var scenePhase
@@ -66,122 +70,113 @@ struct PermissionSetupView: View {
     @State private var status: UNAuthorizationStatus = .notDetermined
     @State private var health: HKAuthorizationStatus = .notDetermined
     @State private var asking = false
+    private enum Step { case notifications, health, enjoy }
+    @State private var step: Step = .notifications
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Before you start").font(AppFont.title)
-                    .accessibilityAddTraits(.isHeader)
-                Text(HealthSets.available
-                     ? "Rep Crew Accountability asks for two things. Here's what each one is for. You can change either one later in Settings."
-                     : "Rep Crew Accountability asks for one thing. Here's what it's for. You can change it later in Settings.")
-                    .font(AppFont.body)
-
-                HStack(alignment: .top, spacing: 16) {
-                    Image(systemName: "bell.badge.fill").font(AppFont.heading).foregroundStyle(.tint).frame(width: 36)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Notifications").font(AppFont.heading)
-                        Text("Lets Rep Crew Accountability tell you on your lock screen when something happens for you, like a new follower.")
-                            .font(AppFont.body)
-                        if status == .notDetermined {
-                            Button { Task { asking = true; await PermissionSetup.askNotifications(); await refresh(); asking = false } } label: {
-                                Text("Allow Notifications").font(AppFont.bodyBold)
-                            }
-                            .buttonStyle(.bordered)
-                            .tint(ButtonBlue.text)
-                            .accessibilityIdentifier("allowNotifications")
-                        } else if PermissionSetup.isOn(status) {
-                            Label("On", systemImage: "checkmark.circle.fill")
-                                .font(AppFont.bodyBold).foregroundStyle(.green)
-                        } else {
-                            Label("Notifications are off", systemImage: "xmark.circle.fill")
-                                .font(AppFont.body).foregroundStyle(.secondary)
-                            Button { open() } label: { Text("Turn On").font(AppFont.bodyBold) }
-                                .buttonStyle(.bordered)
-                                .tint(ButtonBlue.text)
-                        }
-                    }
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
-                .accessibilityElement(children: .contain)
-
-                if HealthSets.available {
-                    healthRow
-                }
-
-                // REM: amber 003: pick what you do. Changeable in Settings → Exercises.
-                // REM: LF-003, his words: "What do you do? It's not a job application. What are your interests or what can
-                // REM: rep crew accountability do to assist your health journey" · "a grandma mall walker would be scared
-                // REM: away from the app". Asked as interests, warmly, every pace welcome; the questions open under each pick.
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("What do you enjoy?").font(AppFont.heading)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Every pace counts here, from a stroll around the mall to training for a race. Turn on anything you like doing, or would like to try, and answer a quick question or two so your challenges fit you.")
-                        .font(AppFont.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("New Challenge offers one-tap exercises from what you pick. You can skip this, change it any time in Settings, and still type any exercise.")
-                        .font(AppFont.body).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ExerciseKindsChecklist()
-                }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
-                .accessibilityElement(children: .contain)
-
-                Button { done = true } label: {
-                    Text("Continue").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(ButtonBlue.filled)
-                .padding(.top, 8)
-                .accessibilityIdentifier("permissionSetupContinue")
+        Group {
+            switch step {
+            case .notifications: notificationsPage
+            case .health: healthPage
+            case .enjoy: enjoyPage
             }
-            .padding(24)
         }
         .disabled(asking)
         // Back from Settings: show what changed there.
         .task(id: scenePhase) { if scenePhase == .active { await refresh() } }
     }
 
-    /// Amber line 001: the Health row. Apple tells an app only whether it may SAVE to Health, so the check mark
-    /// is for saving, and the note says so plainly about reading rather than show a check mark that might be false.
-    private var healthRow: some View {
-        HStack(alignment: .top, spacing: 16) {
-            Image(systemName: "heart.fill").font(AppFont.heading).foregroundStyle(.tint).frame(width: 36)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Apple Health").font(AppFont.heading)
-                Text("Saves each set you time in a challenge as a workout, checks your workouts so one done with another app isn't saved twice, and shows your exercise minutes, flights climbed and VO₂ max on Challenges. It stays on this \(device).")
-                    .font(AppFont.body)
-                switch health {
-                case .notDetermined:
-                    Button { Task { asking = true; await HealthSets.ask(); await refresh(); asking = false } } label: {
-                        Text("Allow Health").font(AppFont.bodyBold)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(ButtonBlue.text)
-                    .accessibilityIdentifier("allowHealth")
-                case .sharingAuthorized:
-                    Label("Saving your sets is on", systemImage: "checkmark.circle.fill")
-                        .font(AppFont.bodyBold).foregroundStyle(.green)
-                default:
-                    Label("Saving your sets is off. Turn it on in the Health app, your picture, Apps, \(Client.appName).", systemImage: "xmark.circle.fill")
-                        .font(AppFont.body).foregroundStyle(.secondary)
-                }
-                if health != .notDetermined {
-                    Text("Apple doesn't tell any app whether it may read your Health data, to protect your privacy.")
-                        .font(AppFont.body).foregroundStyle(.secondary)
-                }
+    private func advance(from: Step) {
+        switch from {
+        case .notifications: step = HealthSets.available ? .health : .enjoy
+        case .health: step = .enjoy
+        case .enjoy: done = true
+        }
+    }
+
+    private var notificationsPage: some View {
+        let undecided = status == .notDetermined
+        return SetupPage(icon: "bell.badge.fill", title: "Notifications",
+                         text: "Lets Rep Crew Accountability tell you on your lock screen when something happens for you, like a new follower. You can change this later in Settings.",
+                         primary: undecided ? "Allow" : "Continue",
+                         primaryID: undecided ? "allowNotifications" : "continueNotifications",
+                         primaryAction: {
+                             guard undecided else { advance(from: .notifications); return }
+                             Task { asking = true; await PermissionSetup.askNotifications(); await refresh(); asking = false; advance(from: .notifications) }
+                         },
+                         notNowID: "notNowNotifications",
+                         showsNotNow: undecided,
+                         notNow: { advance(from: .notifications) }) {
+            if PermissionSetup.isOn(status) {
+                Label("On", systemImage: "checkmark.circle.fill").font(AppFont.bodyBold).foregroundStyle(.green)
+            } else if !undecided {
+                Label("Notifications are off", systemImage: "xmark.circle.fill").font(AppFont.body).foregroundStyle(.secondary)
+                Button("Turn On") { open() }.font(AppFont.bodyBold).buttonStyle(.bordered)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .contain)
+    }
+
+    /// Apple tells an app only whether it may SAVE to Health, so the check mark is for saving, and the note says so plainly
+    /// about reading rather than show a check mark that might be false (amber line 001).
+    private var healthPage: some View {
+        let undecided = health == .notDetermined
+        return SetupPage(icon: "heart.fill", title: "Apple Health",
+                         text: "Saves each set you time in a challenge as a workout, and checks your workouts so one done with another app isn't saved twice. You can change this later in Settings.",
+                         primary: undecided ? "Allow" : "Continue",
+                         primaryID: undecided ? "allowHealth" : "continueHealth",
+                         primaryAction: {
+                             guard undecided else { advance(from: .health); return }
+                             Task { asking = true; await HealthSets.ask(); await refresh(); asking = false; advance(from: .health) }
+                         },
+                         notNowID: "notNowHealth",
+                         showsNotNow: undecided,
+                         notNow: { advance(from: .health) }) {
+            switch health {
+            case .notDetermined:
+                EmptyView()
+            case .sharingAuthorized:
+                Label("Saving your sets is on", systemImage: "checkmark.circle.fill").font(AppFont.bodyBold).foregroundStyle(.green)
+            default:
+                Label("Saving your sets is off. Turn it on in the Health app, your picture, Apps, \(Client.appName).", systemImage: "xmark.circle.fill")
+                    .font(AppFont.body).foregroundStyle(.secondary)
+            }
+            if !undecided {
+                Text("Apple doesn't tell any app whether it may read your Health data, to protect your privacy.")
+                    .font(AppFont.body).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // REM: amber 003: pick what you do. Changeable in Settings → Exercises.
+    // REM: LF-003, his words: "What do you do? It's not a job application. What are your interests or what can
+    // REM: rep crew accountability do to assist your health journey" · "a grandma mall walker would be scared
+    // REM: away from the app". Asked as interests, warmly, every pace welcome; the questions open under each pick.
+    // REM: Amber 03.012: Apple's standard grouped list, one section, one short footer, each row a label with its icon and a switch.
+    private var enjoyPage: some View {
+        VStack(spacing: 0) {
+            List {
+                Section {
+                    ExerciseKindsChecklist()
+                } header: {
+                    Text("What do you enjoy?").font(AppFont.title).foregroundStyle(.primary).textCase(nil)
+                        .accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text("Turn on anything you like or want to try. You can change this later in Settings.").font(AppFont.body)
+                }
+            }
+            VStack(spacing: 8) {
+                Button { advance(from: .enjoy) } label: {
+                    Text("Continue").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("permissionSetupContinue")
+                Button("Not Now") { advance(from: .enjoy) }
+                    .font(AppFont.body)
+                    .accessibilityIdentifier("notNowEnjoy")
+            }
+            .padding()
+        }
     }
 
     /// "iPad" on an iPad (the Mediaworks iPad catch, build 243: "It says 'on this iPhone' i am on an ipad").
@@ -194,6 +189,47 @@ struct PermissionSetupView: View {
     private func refresh() async {
         status = await PermissionSetup.notificationStatus()
         health = HealthSets.savingStatus
+    }
+}
+
+/// One permission screen: an icon, a short heading, one or two sentences, a standard prominent button and a plain Not Now.
+private struct SetupPage<Extra: View>: View {
+    let icon: String
+    let title: String
+    let text: String
+    let primary: String
+    let primaryID: String
+    let primaryAction: () -> Void
+    let notNowID: String
+    let showsNotNow: Bool
+    let notNow: () -> Void
+    @ViewBuilder let extra: Extra
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(systemName: icon).font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
+                    Text(title).font(AppFont.title).accessibilityAddTraits(.isHeader)
+                    Text(text).font(AppFont.body).fixedSize(horizontal: false, vertical: true)
+                    extra
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            VStack(spacing: 8) {
+                Button(action: primaryAction) {
+                    Text(primary).font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier(primaryID)
+                if showsNotNow {
+                    Button("Not Now", action: notNow).font(AppFont.body).accessibilityIdentifier(notNowID)
+                }
+            }
+            .padding()
+        }
     }
 }
 
