@@ -300,7 +300,7 @@ final class LegendUITests: XCTestCase {
         }
         tab("Profile")
         if tap("Settings") {
-            for s in ["Crew member name and real name", "Email", "Hidden crew members", "Menus", "Incognito", "FaceTime and iMessage"] {
+            for s in ["Crew member name and real name", "Email", "Hidden crew members", "Incognito", "FaceTime and iMessage"] {
                 check("#7", "Settings section \(s)", textContaining(s))
             }
             // Amber 03.008 (LOCKED): real name private unless the crew member turns this on.

@@ -39,7 +39,8 @@ struct ProfileTab: View {
                         if session.isSysop, !me.flags.isEmpty {
                             Text("Flags \(me.flags.joined(separator: " "))").font(AppFont.body).monospaced()
                         }
-                        Text("Level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
+                        // REM: Amber 03.017 finding 4: the membership number is "Access level"; "Rep Level" on Statistics is your points.
+                        Text("Access level \(session.level) · \(session.table.name(for: session.level))\(session.title.isEmpty ? "" : " · " + session.title)")
                             .font(AppFont.body)
                         Text(session.isSysop ? "Head Coach" : session.isValidated ? "Member" : "Verified with Apple\(me.zipVerified ? " and location" : "")")
                             .font(AppFont.body)

@@ -25,7 +25,6 @@ struct CallerSettings: View {
     @State private var callers: [String: Caller] = [:]
     @State private var working = false
     @State private var problem: String?
-    @AppStorage("expertMode") private var expertMode = false
     @State private var followerAlerts = false
     @State private var contactAddress = ""
     /// Verify your email (amber A-118): the address to send the link to, and what happened.
@@ -167,12 +166,6 @@ struct CallerSettings: View {
                     }
                 } header: { header("Hidden crew members") } footer: {
                     Text("People you blocked. Only you see this list.").font(AppFont.body)
-                }
-
-                Section {
-                    Toggle(isOn: $expertMode) { Text("Expert mode").font(AppFont.body) }
-                } header: { header("Menus") } footer: {
-                    Text("Hides the gray command codes on menu rows, on this device.").font(AppFont.body)
                 }
 
                 #if os(iOS)

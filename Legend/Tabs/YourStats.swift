@@ -22,7 +22,7 @@ struct YourStats: View {
                     // REM: amber 250: the BBS user number, Sysop 01 (UserNumbers.swift).
                     if let userNumber { row("Crew member number", Board.numberText(userNumber)) }
                     if !me.realName.isEmpty { row("Real name", me.realName) }
-                    row("Level", "\(session.level) · \(session.table.name(for: session.level))")
+                    row("Access level", "\(session.level) · \(session.table.name(for: session.level))")
                     if !session.title.isEmpty { row("Title", session.title) }
                     row("Status", session.isSysop ? "Head Coach" : session.isValidated ? "Member" : "Verified with Apple\(session.me?.zipVerified == true ? " and location" : "")")
                     // REM: Amber 03.005 (LOCKED), his words: "Survey for bbs words like but not limited to sysop and co sysop and update to rep crew nomenclature" -

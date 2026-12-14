@@ -159,8 +159,8 @@ struct MenuRow: View {
     /// The picture of the menu this row opens; when it's set, it takes the glyph's place at glyph size.
     var picture: BoardImageSlot? = nil
     @ObservedObject private var images = BoardImages.shared
-    /// Settings → Expert mode hides the gray codes on this device.
-    @AppStorage("expertMode") private var expertMode = false
+    // REM: Amber 03.017 (LOCKED), Michael Dec 13: "the two letter orphaned words were menu commands left over from the legend bbs app", so they
+    // REM: come out everywhere. The codes stay in the data (renegade:) but are never drawn, so Expert mode, which hid them, is gone too (03.020).
 
     var body: some View {
         HStack(spacing: 14) {
@@ -174,9 +174,6 @@ struct MenuRow: View {
             }
             Text(title).font(AppFont.bodyBold).foregroundStyle(.primary)
             Spacer()
-            if !renegade.isEmpty && !expertMode {
-                Text(renegade).font(AppFont.body).foregroundStyle(.secondary).monospaced()
-            }
         }
         .padding(.vertical, 4)
     }
