@@ -374,7 +374,7 @@ private struct GroupTodaySection: View {
 /// REM: 19:23, which replaces C-006's "resets each morning"): members rank by points (Rewards.swift cards), nothing resets
 /// REM: automatically, and a "This Week" view counts only this week (it never subtracts). No places or medals (his
 /// REM: 2026-10-22 rule; Rewards REM "No place labels").
-private struct GroupLeaderboardSection: View {
+struct GroupLeaderboardSection: View {
     let conference: Conference
     let groupID: String
     @ObservedObject private var groups = RepCrewGroups.shared

@@ -79,7 +79,7 @@ struct SpotlightSearch: View {
     private var screens: [Item] {
         var out: [Item] = [
             link("go.profile", "Your Profile", "person.crop.circle.fill", words: "me my page feed private public") { ProfileTab() },
-            link("go.leaderboard", "Leaderboard", "chart.bar.fill", words: "points scores rank high") { LeaderboardTab() },
+            link("go.leaderboard", "Statistics", "chart.xyaxis.line", words: "statistics stats progress streak points scores leaderboard") { LeaderboardTab() },
             link("go.comms", "Comms", "envelope.fill", words: "communications chat mail") { CommsTab() },
             link("go.inbox", "Inbox", "tray.full.fill", words: "replies announcements requests") { InboxScreen() },
             link("go.messages", "Messages", "bubble.left.and.bubble.right.fill", words: "mail email") { MessagesScreen() },

@@ -293,11 +293,15 @@ final class LegendUITests: XCTestCase {
         check("#22", "Private / Public feeds on Profile (11-15)", text("Private") && text("Public"))
         check("#4", "Choose / Change Profile Picture", textContaining("Profile Picture"))
         snapshot("06-profile"); audit("Profile")
+        // Amber 03.014: Your Stats lives on the Statistics tab now.
+        tab("Statistics")
+        snapshot("06a-statistics")
         if tap("Your Stats") {
             check("#6", "Your Stats: Sign-ins", textContaining("Sign-ins,"))
             check("#32", "Flags shown to the Sysop", textContaining("Flags,"))
             snapshot("06b-your-stats"); audit("Your Stats"); back()
         }
+        tab("Profile")
         if tap("Settings") {
             for s in ["Crew member name and real name", "Email", "Hidden crew members", "Menus", "Incognito", "FaceTime and iMessage"] {
                 check("#7", "Settings section \(s)", textContaining(s))

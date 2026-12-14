@@ -64,10 +64,7 @@ struct ProfileTab: View {
                     }
                 }
                 Section {
-                    // REM: his "build your stats and keep the codes" (2026-11-02).
-                    NavigationLink { YourStats() } label: {
-                        MenuRow(title: "Your Stats", icon: "person.crop.circle.fill", renegade: "OB")
-                    }
+                    // REM: his "build your stats and keep the codes" (2026-11-02). Amber 03.014: Your Stats moved to the Statistics tab.
                     // REM: his word, 2026-11-01: conferences by ZIP code, read once, never tracked.
                     NavigationLink { ZipCodeScreen() } label: {
                         HStack {

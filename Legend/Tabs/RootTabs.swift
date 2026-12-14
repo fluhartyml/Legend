@@ -36,7 +36,8 @@ struct RootTabs: View {
             Tab("Home", systemImage: "house.fill", value: "home") {
                 HomeRoot()
             }
-            Tab("Leaderboard", systemImage: "chart.bar.fill", value: "leaderboard") {
+            // REM: Amber 03.014: renamed Statistics; the stored value stays "leaderboard" so a remembered tab still opens.
+            Tab("Statistics", systemImage: "chart.xyaxis.line", value: "leaderboard") {
                 NavigationStack { LeaderboardTab().modifier(SearchButton()) }
             }
             #if os(tvOS)
