@@ -8,6 +8,7 @@
 
 import AuthenticationServices
 import Foundation
+import Security
 
 @MainActor
 final class Session: ObservableObject {
@@ -307,7 +308,25 @@ final class Session: ObservableObject {
             let key = try await Board.myKey()
             myKey = key
             CallerPictures.shared.myKey = key
-            if let caller = try await Board.caller(key) {
+            // REM: Amber 03.010 (LOCKED), his words: "i deleted the app from my phone so it must have gotten rid of my repcrew
+            // REM: account" · "yes it should be persistent". The account is the Caller record in CloudKit under your iCloud key, so a
+            // REM: reinstall must find it again. A lookup that comes back empty is tried twice more (iCloud can answer late right
+            // REM: after a clean install). If this iCloud key has a crew account on record (kept in iCloud Keychain, which survives
+            // REM: a reinstall) but the lookup still finds none, the application is never shown: it says so and offers Try Again.
+            var found = try await Board.caller(key)
+            if found == nil {
+                for _ in 0..<2 {
+                    try? await Task.sleep(for: .seconds(1.5))
+                    found = try await Board.caller(key)
+                    if found != nil { break }
+                }
+            }
+            if found == nil, AccountMemory.knows(key), !UserDefaults.standard.bool(forKey: StartOverKeys.startingOver) {
+                stage = .trouble("Your crew account didn't load. You are not a new member and nothing was reset. Tap Try Again.")
+                return
+            }
+            if let caller = found {
+                AccountMemory.remember(key)
                 me = caller
                 // REM: if the block list can't be read, the board still opens; nobody is hidden until it can.
                 blocked = Set((try? await Board.myBlocks()) ?? [])
@@ -596,5 +615,33 @@ final class Session: ObservableObject {
                 done.resume(returning: state)
             }
         }
+    }
+}
+
+
+/// REM: Amber 03.010 (LOCKED): remembers, in iCloud Keychain (it survives deleting the app and syncs across your devices),
+/// which iCloud keys already have a crew account, so a reinstall is never mistaken for a new member.
+enum AccountMemory {
+    private static func query(_ key: String) -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: "com.legend.crewAccount",
+                                kSecAttrAccount as String: key,
+                                kSecAttrSynchronizable as String: kCFBooleanTrue as Any]
+        #if os(iOS) || os(macOS) || os(tvOS)
+        q[kSecUseDataProtectionKeychain as String] = kCFBooleanTrue as Any
+        #endif
+        return q
+    }
+
+    static func knows(_ key: String) -> Bool {
+        SecItemCopyMatching(query(key) as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func remember(_ key: String) {
+        guard !knows(key) else { return }
+        var add = query(key)
+        add[kSecValueData as String] = Data("1".utf8)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        _ = SecItemAdd(add as CFDictionary, nil)
     }
 }
