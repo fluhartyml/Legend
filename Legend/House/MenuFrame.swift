@@ -71,28 +71,37 @@ struct MenuFrame<Rows: View>: View {
     }
 
     var body: some View {
+        // REM: Amber 03.001 / 03.002, LOCKED. His words: "Discuss this screen" and "Should resize automatically relative to
+        // REM: screensize"; then "my november 19th was not in alignment with todays rule. HIG is the tie breaker over me".
+        // REM: Locked: Apple's standard large navigation title "Home" (every menu gets its own page name the same way),
+        // REM: which fits and wraps by whole words at every text size. The house icon, the app name and the build line
+        // REM: leave the screen (the tab and the app icon already say both; the build is in Settings and About, and the
+        // REM: board's motto is in About). Only the Menu Editor keeps the picture slot, because that is where the Head
+        // REM: Coach sees where a menu's picture goes.
         List {
-            Section {
-                // REM: 2026-11-11 his 16e: "Accountabil / ity" split mid-word because the picture squeezed the name into a
-                // REM: narrow column. When the name won't fit beside the picture on one line, the picture goes above it and
-                // REM: the name gets the full width, so it wraps only between words.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
-                        headerPicture
-                        headerText
+            if placeholder {
+                Section {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 14) {
+                            headerPicture
+                            headerText
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            headerPicture
+                            headerText
+                        }
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        headerPicture
-                        headerText
-                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
             }
             rows
         }
-        .inlineTitleOnPhone()
+        .navigationTitle(page)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+        #endif
         // The Sysop's own log pages aren't logged, so watching doesn't fill the log with itself.
         .onAppear { if !["Reports", "Head Coach Log"].contains(page) { Movements.opened?(page) } }
     }
