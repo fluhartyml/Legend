@@ -342,11 +342,18 @@ struct FeedFrame: View {
             } else {
                 ForEach(posts) { post in
                     VStack(alignment: .leading, spacing: 4) {
-                        if showsAuthors {
-                            Text(post.author == session.myKey ? "You" : handles[post.author] ?? post.handle)
-                                .font(AppFont.bodyBold)
+                        // REM: Amber 03.021, Michael Dec 14: "It says "you" changed "their" banner". A picture post is one sentence in the
+                        // REM: reader's point of view: "You changed your banner." for me, "<display name> changed their banner." for others.
+                        // REM: The name is the display handle, never the sealed real name.
+                        if let sentence = pictureSentence(post) {
+                            Text(sentence).font(AppFont.body)
+                        } else {
+                            if showsAuthors {
+                                Text(post.author == session.myKey ? "You" : handles[post.author] ?? post.handle)
+                                    .font(AppFont.bodyBold)
+                            }
+                            if !post.text.isEmpty { Text(post.text).font(AppFont.body) }
                         }
-                        if !post.text.isEmpty { Text(post.text).font(AppFont.body) }
                         if let image = post.image, !pictureDown(post) { PostPicture(data: image) }
                         Text(post.posted?.formatted(date: .abbreviated, time: .shortened) ?? "")
                             .font(AppFont.body).foregroundStyle(.secondary)
@@ -516,6 +523,14 @@ struct FeedFrame: View {
             problem = Board.explain(error)
         }
         working = false
+    }
+
+    /// The sentence for an automatic profile-picture or banner post, or nil for an ordinary post.
+    private func pictureSentence(_ post: Board.Post) -> String? {
+        guard let record = post.pictureOf else { return nil }
+        let what = record.hasPrefix(CallerPictureKind.banner.rawValue) ? "banner" : "profile picture"
+        if post.author == session.myKey { return "You changed your \(what)." }
+        return "\(handles[post.author] ?? post.handle) changed their \(what)."
     }
 
     /// A post's picture is hidden if the post was taken down, or (for a profile-picture post) that picture was.
