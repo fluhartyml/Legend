@@ -505,6 +505,9 @@ enum Board {
     /// REM: his build 18 note, refined 2026-11-01: "If new user survey, or any survey, is set \"all users\" new and old
     /// that havnt taken it get it in their next login routine".
     static let allUsersUse = SurveyUse(key: "allUsers", label: "All crew members")
+    /// REM: amber 03.013 (LOCKED): the "What do you enjoy?" questions on the setup screens are a survey the Head Coach can edit.
+    static let enjoyUse = SurveyUse(key: "enjoy", label: "What do you enjoy? (setup)")
+    static let surveyUses = [newUserUse, allUsersUse, enjoyUse]
 
     /// Every survey the Sysop has written; empty when there are none.
     /// REM: anyone could create a record named "survey", so it counts only when the Sysop made it.

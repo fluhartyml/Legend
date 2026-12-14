@@ -393,6 +393,18 @@ final class Session: ObservableObject {
         return survey
     }
 
+    /// Amber 03.013 (LOCKED): the "What do you enjoy?" survey for the setup screens. The Head Coach's own, when one is put to
+    /// that use; otherwise the starter the app ships. Only the Head Coach's survey is kept with the account.
+    func enjoySurvey() async -> (id: UUID, survey: Survey, fromLibrary: Bool) {
+        if let key = myKey, let sysop = try? await Board.sysopKey(myKey: key),
+           let library = try? await Board.surveyLibrary(sysop: sysop, myKey: key),
+           let id = library.assignments[Board.enjoyUse.key] {
+            let survey = library.survey(for: Board.enjoyUse.key)
+            if !survey.isEmpty { return (id, survey, true) }
+        }
+        return (EnjoySurvey.starterID, EnjoySurvey.starter, false)
+    }
+
     /// The new user application is sent, with the survey's answers and flags. The first caller ever becomes the Sysop.
     func apply(handle: String, realName: String, sharesRealName: Bool = false, survey: SurveyResult = SurveyResult()) async throws {
         guard let key = myKey else { return }

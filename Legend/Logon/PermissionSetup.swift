@@ -152,31 +152,11 @@ struct PermissionSetupView: View {
     // REM: rep crew accountability do to assist your health journey" · "a grandma mall walker would be scared
     // REM: away from the app". Asked as interests, warmly, every pace welcome; the questions open under each pick.
     // REM: Amber 03.012: Apple's standard grouped list, one section, one short footer, each row a label with its icon and a switch.
+    // REM: Amber 03.013 (LOCKED), his words: "yes but we provide the first new crew member survey the head coach either uses
+    // REM: it or modifys it" and "031 lock it". This screen runs the survey engine: one question per screen, standard rows
+    // REM: with a check mark, Continue and Not Now at the bottom. The checklist stays in Settings, Exercises.
     private var enjoyPage: some View {
-        VStack(spacing: 0) {
-            List {
-                Section {
-                    ExerciseKindsChecklist()
-                } header: {
-                    Text("What do you enjoy?").font(AppFont.title).foregroundStyle(.primary).textCase(nil)
-                        .accessibilityAddTraits(.isHeader)
-                } footer: {
-                    Text("Turn on anything you like or want to try. You can change this later in Settings.").font(AppFont.body)
-                }
-            }
-            VStack(spacing: 8) {
-                Button { advance(from: .enjoy) } label: {
-                    Text("Continue").font(AppFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .accessibilityIdentifier("permissionSetupContinue")
-                Button("Not Now") { advance(from: .enjoy) }
-                    .font(AppFont.body)
-                    .accessibilityIdentifier("notNowEnjoy")
-            }
-            .padding()
-        }
+        EnjoyStep { advance(from: .enjoy) }
     }
 
     /// "iPad" on an iPad (the Mediaworks iPad catch, build 243: "It says 'on this iPhone' i am on an ipad").
@@ -189,6 +169,34 @@ struct PermissionSetupView: View {
     private func refresh() async {
         status = await PermissionSetup.notificationStatus()
         health = HealthSets.savingStatus
+    }
+}
+
+/// "What do you enjoy?" as the survey engine runs it (amber 03.013). Answers go to this device; a Head Coach's own survey is
+/// also kept with the account, like any survey.
+private struct EnjoyStep: View {
+    @EnvironmentObject private var session: Session
+    let finished: () -> Void
+    @State private var loaded: (id: UUID, survey: Survey, fromLibrary: Bool)?
+
+    var body: some View {
+        NavigationStack {
+            if let loaded {
+                SurveyRunner(survey: loaded.survey, standard: true) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("What do you enjoy?").font(AppFont.title).accessibilityAddTraits(.isHeader)
+                        Text("Turn on anything you like or want to try. You can change this later in Settings.").font(AppFont.body)
+                    }
+                } onFinish: { result in
+                    EnjoySurvey.apply(result)
+                    if loaded.fromLibrary { Task { try? await session.recordSurvey(result, id: loaded.id) } }
+                    finished()
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .task { if loaded == nil { loaded = await session.enjoySurvey() } }
     }
 }
 

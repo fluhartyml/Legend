@@ -107,7 +107,7 @@ struct SurveyScreen: View {
                 Section {
                     ForEach(SurveyStatus.allCases, id: \.self) { status in
                         NavigationLink {
-                            SurveyList(library: $store.library, status: status, uses: [Board.newUserUse, Board.allUsersUse], results: results)
+                            SurveyList(library: $store.library, status: status, uses: Board.surveyUses, results: results)
                         } label: {
                             HStack {
                                 MenuRow(title: status.label, icon: icon(status))
@@ -125,6 +125,11 @@ struct SurveyScreen: View {
                             MenuRow(title: "Add the Readiness Survey", icon: "figure.walk")
                         }
                         .accessibilityIdentifier("addReadinessSurvey")
+                        // REM: amber 03.013 (LOCKED): the starter "What do you enjoy?" survey, for the Head Coach to use or edit.
+                        Button { addEnjoy() } label: {
+                            MenuRow(title: "Add the What Do You Enjoy Survey", icon: "figure.mixed.cardio")
+                        }
+                        .accessibilityIdentifier("addEnjoySurvey")
                     }
                 }
                 Section {
@@ -148,7 +153,7 @@ struct SurveyScreen: View {
         .navigationDestination(item: $opened) { id in
             if let saved = store.library.surveys.first(where: { $0.id == id }) {
                 SavedSurveyEditor(saved: .element(id, in: $store.library.surveys, fallback: saved),
-                                  library: $store.library, uses: [Board.newUserUse, Board.allUsersUse], results: results)
+                                  library: $store.library, uses: Board.surveyUses, results: results)
             }
         }
         .task {
@@ -167,6 +172,13 @@ struct SurveyScreen: View {
     /// Blueprint 5.1: a copy of the readiness survey opens straight away, under Not in Use until he puts it to a use.
     private func addReadiness() {
         let survey = ReadinessSurvey.make()
+        store.library.surveys.insert(survey, at: 0)
+        opened = survey.id
+    }
+
+    /// Amber 03.013: a copy of the starter "What do you enjoy?" survey opens straight away, under Not in Use until it is put to the setup use.
+    private func addEnjoy() {
+        let survey = EnjoySurvey.make()
         store.library.surveys.insert(survey, at: 0)
         opened = survey.id
     }

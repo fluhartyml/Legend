@@ -15,6 +15,15 @@ struct SurveyRunner<Header: View>: View {
     let survey: Survey
     /// Pick up at this question (a survey left with End / Come back later). Nil, or a question since removed: the first.
     var startAt: UUID? = nil
+    /// Apple's standard list look on iPhone and iPad (amber 03.013): rows with a check mark, and Continue, Back and Not Now at the bottom.
+    var standard = false
+    private var isStandard: Bool {
+        #if os(iOS)
+        return standard
+        #else
+        return false
+        #endif
+    }
     @ViewBuilder let header: Header
     let onFinish: (SurveyResult) -> Void
 
@@ -44,6 +53,7 @@ struct SurveyRunner<Header: View>: View {
                         .accessibilityLabel("Question \(trail.count) of \(trail.count + stepsAhead(from: question))")
                 }
                 Section { answerRows(question) }
+                if !isStandard {
                 Section {
                     // REM: GV-001: a pick-one card moves on by itself, so Next shows there only once it has an answer
                     // REM: (coming back with Back), to go on without changing it.
@@ -69,8 +79,10 @@ struct SurveyRunner<Header: View>: View {
                     Text("Skip saves \"\(SurveyAnswer.noComment)\". End / Come back later keeps your place.")
                         .font(SurveyFont.body)
                 }
+                }
             }
         }
+        .safeAreaInset(edge: .bottom) { bottomBar() }
         .onAppear {
             if trail.isEmpty {
                 let start = startAt.flatMap(survey.question) ?? survey.questions.first
@@ -94,6 +106,9 @@ struct SurveyRunner<Header: View>: View {
         case .pickOne, .pickSeveral:
             // REM: GV-001: big tap cards. Tapping a pick-one card moves on by itself after a short beat, so the check
             // REM: shows first; pick-several cards stay put (more than one can be picked) and use Next.
+            if isStandard {
+                ForEach(question.choices) { choice in standardRow(choice, in: question) }
+            } else {
             ForEach(question.choices) { choice in
                 let chosen = picks[question.id, default: []].contains(choice.id)
                 Button { tapCard(choice, in: question) } label: {
@@ -121,6 +136,7 @@ struct SurveyRunner<Header: View>: View {
                 .surveyCardRow()
                 .accessibilityAddTraits(chosen ? .isSelected : [])
             }
+            }
         case .shortAnswer:
             TextField("Your answer", text: typedBinding(question.id), axis: .vertical)
                 .font(SurveyFont.body)
@@ -129,6 +145,53 @@ struct SurveyRunner<Header: View>: View {
                 .font(SurveyFont.body)
                 .phoneKeyboard(.decimalPad)
         }
+    }
+
+    /// Standard row (amber 03.013): the answer in plain text with a check mark on the right when it is chosen, like Settings.
+    private func standardRow(_ choice: SurveyChoice, in question: SurveyQuestion) -> some View {
+        let chosen = picks[question.id, default: []].contains(choice.id)
+        return Button { toggle(choice, in: question) } label: {
+            HStack {
+                Text(choice.label).font(SurveyFont.body).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func bottomBar() -> some View {
+        #if os(iOS)
+        if isStandard, let question = current {
+            VStack(spacing: 8) {
+                Button {
+                    skipped.remove(question.id)
+                    advance(from: question)
+                } label: {
+                    Text("Continue").font(SurveyFont.bodyBold).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!answered(question))
+                .accessibilityIdentifier("enjoyContinue")
+                if trail.count > 1 {
+                    Button("Back") { trail.removeLast() }.font(SurveyFont.body)
+                }
+                Button("Not Now") { onFinish(result(leftAt: question.id)) }
+                    .font(SurveyFont.body)
+                    .accessibilityIdentifier("notNowEnjoy")
+            }
+            .padding()
+            .background(.bar)
+        }
+        #endif
     }
 
     private func typedBinding(_ id: UUID) -> Binding<String> {
