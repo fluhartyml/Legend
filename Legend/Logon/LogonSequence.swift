@@ -297,30 +297,10 @@ struct LogonSequenceView: View {
                 Section { continueButton }
             }
         case .standings(let s):
-            MenuFrame(page: "Standings") {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("\(s.league) League").font(AppFont.title)
-                        Text("You're \(s.place.ordinalText) of \(s.of) this week · \(s.points) points").font(AppFont.bodyBold)
-                        Text(s.moveText).font(AppFont.body).foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                    .accessibilityElement(children: .combine)
-                }
-                Section {
-                    ForEach(Array(s.top.enumerated()), id: \.offset) { i, line in
-                        HStack {
-                            Text("\(i + 1). \(line.name)").font(line.isMe ? AppFont.bodyBold : AppFont.body).lineLimit(1)
-                            Spacer()
-                            Text("\(line.points) points").font(AppFont.bodyBold).monospacedDigit()
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                } header: {
-                    Text("Top of your group").font(AppFont.body)
-                }
-                Section { continueButton }
-            }
+            // REM: Amber 03.006 (LOCKED), his words: "Looks like its just a portrait model in landscape not optimized for the
+            // REM: iphone duo with opened screen". Wide screens (the opened Duo, iPad, a wide Mac window) get two columns:
+            // REM: your place on the left, the group's top three on the right; a narrow phone keeps the one column.
+            StandingsPage(s: s) { continueButton }
         }
     }
 
@@ -413,6 +393,62 @@ struct LogonSequenceView: View {
         pages = built
         loaded = true
         if built.isEmpty { session.finishLogon() }
+    }
+}
+
+
+/// The Standings logon page. Two columns on a wide screen (700 pt or more, or a regular-width size class, like Home),
+/// one column on a phone. REM: Amber 03.006 (LOCKED).
+private struct StandingsPage<Continue: View>: View {
+    let s: Standings
+    @ViewBuilder let continueButton: Continue
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    private var wide: Bool { width >= 700 || (sizeClass == .regular && width == 0) }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(s.league) League").font(AppFont.title)
+            Text("You're \(s.place.ordinalText) of \(s.of) this week · \(s.points) points").font(AppFont.bodyBold)
+            Text(s.moveText).font(AppFont.body).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var topRows: some View {
+        ForEach(Array(s.top.enumerated()), id: \.offset) { i, line in
+            HStack {
+                Text("\(i + 1). \(line.name)").font(line.isMe ? AppFont.bodyBold : AppFont.body).lineLimit(1)
+                Spacer()
+                Text("\(line.points) points").font(AppFont.bodyBold).monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if wide {
+                HStack(alignment: .top, spacing: 0) {
+                    MenuFrame(page: "Standings") {
+                        Section { summary }
+                        Section { continueButton }
+                    }
+                    List {
+                        Section { topRows } header: { Text("Top of your group").font(AppFont.body) }
+                    }
+                }
+            } else {
+                MenuFrame(page: "Standings") {
+                    Section { summary }
+                    Section { topRows } header: { Text("Top of your group").font(AppFont.body) }
+                    Section { continueButton }
+                }
+            }
+        }
+        .background(GeometryReader { geo in Color.clear.onAppear { width = geo.size.width }.onChange(of: geo.size.width) { _, w in width = w } })
     }
 }
 
