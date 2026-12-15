@@ -53,6 +53,7 @@ struct TVBoardView: View {
     @State private var shownNew: [TVAnnouncement]?
     @FocusState private var focused: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var distribution = Distribution.shared
 
     private var running: [Challenge] { all.filter { !$0.isFinished } }
     /// Boards: challenges with a board (shared) that are on today.
@@ -75,8 +76,11 @@ struct TVBoardView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            Text("Build \(BuildStamp.number) · \(BuildStamp.commit)").font(TVFont.small).foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            // REM: his word 2026-12-15 07:5x: "yes fix the Legend build number everywhere" — App Store copies never show build or commit.
+            if !distribution.isAppStore {
+                Text("Build \(BuildStamp.number) · \(BuildStamp.commit)").font(TVFont.small).foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(.horizontal, 90)
         .padding(.vertical, 60)

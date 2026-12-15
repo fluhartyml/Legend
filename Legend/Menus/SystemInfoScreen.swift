@@ -33,6 +33,7 @@ struct SystemInfoScreen: View {
     @State private var confirmingMove = false
     @State private var moving = false
     @State private var moveNote: String?
+    @ObservedObject private var distribution = Distribution.shared
 
     var body: some View {
         MenuFrame(page: "System Settings") {
@@ -121,11 +122,14 @@ struct SystemInfoScreen: View {
                     Text(moveNote ?? "Copies the setup you made in the earlier test copy. The earlier copy is left as it was.")
                         .font(AppFont.body)
                 }
-                // REM: standing order — every copy can show its build. App Store copies show it here, not under the name.
-                Section {
-                    BuildStampText()
-                } header: {
-                    Text("This copy of Rep Crew Accountability").font(AppFont.body)
+                // REM: standing order — every test copy shows its build.
+                // REM: his word 2026-12-15 07:5x: "yes fix the Legend build number everywhere" — App Store copies never show build or commit.
+                if !distribution.isAppStore {
+                    Section {
+                        BuildStampText()
+                    } header: {
+                        Text("This copy of Rep Crew Accountability").font(AppFont.body)
+                    }
                 }
                 // REM: GV-127, his word (Legend 177 TestFlight): "Save system settings should be the last nine at the bottom"
                 // (read as "last line"). The Save button and its "Saved." line are the very last row, after every setting.

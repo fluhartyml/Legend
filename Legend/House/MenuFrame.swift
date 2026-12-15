@@ -141,13 +141,18 @@ struct PicturePlaceholder: View {
     }
 }
 
-/// "Build N · commit", always.
+/// "Build N · commit" — test copies only (Xcode, TestFlight); nothing in an App Store copy.
+// REM: his word 2026-12-15 07:5x: "yes fix the Legend build number everywhere" — App Store copies never show build or commit.
 struct BuildStampText: View {
+    @ObservedObject private var distribution = Distribution.shared
+
     var body: some View {
-        Text("Build \(BuildStamp.number) · \(BuildStamp.commit)")
-            .font(AppFont.body)
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
+        if !distribution.isAppStore {
+            Text("Build \(BuildStamp.number) · \(BuildStamp.commit)")
+                .font(AppFont.body)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
     }
 }
 

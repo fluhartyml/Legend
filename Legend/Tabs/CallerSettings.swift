@@ -317,6 +317,7 @@ struct CallerSettings: View {
 /// Profile → About: which board this is, who runs it, and which build of Legend you're on.
 struct AboutLegend: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var distribution = Distribution.shared
 
     var body: some View {
         MenuFrame(page: "About") {
@@ -330,8 +331,11 @@ struct AboutLegend: View {
             } header: { header("This crew") }
             Section {
                 row("App", "Rep Crew Accountability")
-                row("Build", BuildStamp.number)
-                row("Commit", BuildStamp.commit)
+                // REM: his word 2026-12-15 07:5x: "yes fix the Legend build number everywhere" — App Store copies never show build or commit.
+                if !distribution.isAppStore {
+                    row("Build", BuildStamp.number)
+                    row("Commit", BuildStamp.commit)
+                }
                 NavigationLink { AgreementReadView() } label: { Text("User Agreement").font(AppFont.body) }
             } header: { header("Rep Crew Accountability") } footer: {
                 Text("Daily accountability").font(AppFont.body)
@@ -351,7 +355,9 @@ struct AboutLegend: View {
                 .accessibilityIdentifier("emailSupport")
                 #endif
             } header: { header("Need help?") } footer: {
-                Text("For help with the app. The build number goes with your email. For help with this crew, use Feedback to Head Coach.")
+                Text(distribution.isAppStore
+                     ? "For help with the app. The app version goes with your email. For help with this crew, use Feedback to Head Coach."
+                     : "For help with the app. The build number goes with your email. For help with this crew, use Feedback to Head Coach.")
                     .font(AppFont.body)
             }
         }
@@ -363,7 +369,13 @@ struct AboutLegend: View {
         var parts = URLComponents()
         parts.scheme = "mailto"
         parts.path = Self.supportEmail
-        parts.queryItems = [URLQueryItem(name: "subject", value: "Rep Crew Accountability build \(BuildStamp.number) (\(BuildStamp.commit))")]
+        // REM: his word 2026-12-15 07:5x: "yes fix the Legend build number everywhere" — App Store copies never show build or commit.
+        // REM: App Store copies send the version people see on the App Store instead.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        let subject = distribution.isAppStore
+            ? "Rep Crew Accountability \(version)"
+            : "Rep Crew Accountability build \(BuildStamp.number) (\(BuildStamp.commit))"
+        parts.queryItems = [URLQueryItem(name: "subject", value: subject)]
         return parts.url ?? URL(string: "mailto:\(Self.supportEmail)")!
     }
 
